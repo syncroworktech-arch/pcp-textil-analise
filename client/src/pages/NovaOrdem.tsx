@@ -6,10 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getTodosTeares, getTearesCompatíveis, calcularTempoProducao, recomendarTear, produtos } from "@/data/teares";
+import { useOrdens } from "@/contexts/OrdensContext";
 import { AlertCircle, CheckCircle2, Clock, Lightbulb, Zap } from "lucide-react";
 import { useState } from "react";
 
 export default function NovaOrdem() {
+  const { adicionarOrdem } = useOrdens();
   const [formData, setFormData] = useState({
     op: '',
     cliente: '',
@@ -23,6 +25,7 @@ export default function NovaOrdem() {
 
   const [recomendacao, setRecomendacao] = useState<any>(null);
   const [erro, setErro] = useState('');
+  const [ordemConfirmada, setOrdemConfirmada] = useState(false);
 
   const todasTeares = getTodosTeares();
   const produtoSelecionado = produtos[formData.referencia];
@@ -275,7 +278,35 @@ export default function NovaOrdem() {
                   </div>
 
                   <div className="pt-4 border-t-2 border-border space-y-2">
-                    <Button className="brutalist-btn w-full h-10 text-sm">
+                    <Button
+                      className="brutalist-btn w-full h-10 text-sm"
+                      onClick={() => {
+                        if (recomendacao) {
+                          const novaOrdem = {
+                            op: formData.op,
+                            cliente: formData.cliente,
+                            referencia: formData.referencia,
+                            largura: parseFloat(formData.largura),
+                            cor: formData.cor,
+                            metros: parseFloat(formData.metros),
+                            dataEntrega: formData.dataEntrega,
+                            tearAtribuido: recomendacao.tear.id,
+                            bocasUtilizadas: recomendacao.bocasRecomendadas,
+                            tempoProducaoMinutos: recomendacao.tempoMinutos,
+                            status: 'AGUARDANDO' as const,
+                            observacoes: formData.observacoes,
+                            sequencia: 999,
+                          };
+                          adicionarOrdem(novaOrdem);
+                          setOrdemConfirmada(true);
+                          setTimeout(() => {
+                            setFormData({ op: '', cliente: '', referencia: '', largura: '', cor: '', metros: '', dataEntrega: '', observacoes: '' });
+                            setRecomendacao(null);
+                            setOrdemConfirmada(false);
+                          }, 2000);
+                        }
+                      }}
+                    >
                       <Zap className="mr-2 h-4 w-4" />
                       CONFIRMAR PROGRAMAÇÃO
                     </Button>
@@ -287,7 +318,21 @@ export default function NovaOrdem() {
               </Card>
             )}
 
-            {!recomendacao && !erro && (
+            {ordemConfirmada && (
+              <Card className="brutalist-card border-green-300 bg-green-50 dark:bg-green-900/20">
+                <CardContent className="pt-6">
+                  <div className="flex gap-3 items-center">
+                    <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
+                    <div>
+                      <p className="font-mono font-bold text-green-800 dark:text-green-300">Ordem adicionada com sucesso!</p>
+                      <p className="font-mono text-sm text-green-700 dark:text-green-400">A programação foi atualizada automaticamente</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {!recomendacao && !erro && !ordemConfirmada && (
               <Card className="brutalist-card">
                 <CardContent className="pt-6">
                   <div className="text-center space-y-3">
