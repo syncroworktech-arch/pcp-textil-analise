@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Home from "./pages/Home";
 import Performance from "./pages/Performance";
 import Praticas from "./pages/Praticas";
+import Relatorio from "./pages/Relatorio";
 
 function Router() {
   return (
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/analise" component={Analise} />
       <Route path="/performance" component={Performance} />
+      <Route path="/relatorio" component={Relatorio} />
       <Route path="/praticas" component={Praticas} />
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
