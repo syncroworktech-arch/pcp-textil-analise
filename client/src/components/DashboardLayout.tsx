@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Activity, BarChart3, FileSpreadsheet, Home, LayoutDashboard, Menu, Printer, Settings, X } from "lucide-react";
+import { Activity, BarChart3, FileSpreadsheet, Home, LayoutDashboard, Menu, Plus, Printer, Settings, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 
@@ -15,6 +15,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const navItems = [
     { icon: Home, label: "Início", href: "/" },
+    { icon: Plus, label: "Nova Ordem", href: "/nova-ordem", highlight: true },
     { icon: LayoutDashboard, label: "Dashboard PCP", href: "/dashboard" },
     { icon: FileSpreadsheet, label: "Análise Planilha", href: "/analise" },
     { icon: Activity, label: "Performance", href: "/performance" },
@@ -66,7 +67,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                       "flex items-center gap-3 px-4 py-3 font-mono text-sm font-medium transition-all cursor-pointer border-2 border-transparent hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                       isActive 
                         ? "bg-sidebar-primary text-sidebar-primary-foreground border-border shadow-[2px_2px_0px_0px_var(--color-border)]" 
-                        : "text-sidebar-foreground"
+                        : "text-sidebar-foreground",
+                      (item as any).highlight && "bg-yellow-400/20 border-yellow-500 text-yellow-700 dark:text-yellow-300"
                     )}
                   >
                     <item.icon className="w-5 h-5" />

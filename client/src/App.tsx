@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Analise from "./pages/Analise";
 import Dashboard from "./pages/Dashboard";
 import Home from "./pages/Home";
+import NovaOrdem from "./pages/NovaOrdem";
 import Performance from "./pages/Performance";
 import Praticas from "./pages/Praticas";
 import Relatorio from "./pages/Relatorio";
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/analise" component={Analise} />
+      <Route path="/nova-ordem" component={NovaOrdem} />
       <Route path="/performance" component={Performance} />
       <Route path="/relatorio" component={Relatorio} />
       <Route path="/praticas" component={Praticas} />
