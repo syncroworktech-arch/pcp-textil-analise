@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Analise from "./pages/Analise";
 import Dashboard from "./pages/Dashboard";
 import Home from "./pages/Home";
+import Performance from "./pages/Performance";
 import Praticas from "./pages/Praticas";
 
 function Router() {
@@ -15,6 +16,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/analise" component={Analise} />
+      <Route path="/performance" component={Performance} />
       <Route path="/praticas" component={Praticas} />
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
