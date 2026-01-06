@@ -1,36 +1,200 @@
 import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useProgramacaoRelatorio } from "@/hooks/useProgramacaoRelatorio";
+import { useOrdens } from "@/contexts/OrdensContext";
+import { getTodosTeares } from "@/data/teares";
 import { CheckSquare2, Download, Printer, Square } from "lucide-react";
 import { useState } from "react";
 
 export default function Relatorio() {
-  const {
-    machines,
-    selectedMachines,
-    toggleMachine,
-    selectAllMachines,
-    clearMachines,
-    getMachineInfo,
-    printReport,
-    downloadReport,
-  } = useProgramacaoRelatorio();
+  const { ordens } = useOrdens();
+  const teares = getTodosTeares();
+  const [selectedTears, setSelectedTears] = useState<string[]>([]);
 
-  const [previewMachine, setPreviewMachine] = useState<string | null>(null);
+  const toggleTear = (tearId: string) => {
+    setSelectedTears((prev) =>
+      prev.includes(tearId) ? prev.filter((id) => id !== tearId) : [...prev, tearId]
+    );
+  };
 
-  const allSelected = machines.length > 0 && selectedMachines.length === machines.length;
-  const someSelected = selectedMachines.length > 0 && !allSelected;
+  const selectAllTears = () => {
+    setSelectedTears(teares.map((t) => t.id));
+  };
 
-  const previewData = previewMachine ? getMachineInfo(previewMachine) : null;
+  const clearTears = () => {
+    setSelectedTears([]);
+  };
+
+  const getTearOrdens = (tearId: string) => {
+    return ordens.filter((o) => o.tearAtribuido === tearId);
+  };
+
+  const printReport = (tearId: string) => {
+    const tear = teares.find((t) => t.id === tearId);
+    const tearOrdens = getTearOrdens(tearId);
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8">
+        <title>Programação ${tearId}</title>
+        <style>
+          body { font-family: 'Courier New', monospace; margin: 20px; }
+          h1 { text-align: center; border-bottom: 3px solid #000; padding-bottom: 10px; font-size: 24px; }
+          .tear-info { margin: 10px 0; font-weight: bold; }
+          .date { margin: 10px 0; font-size: 12px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th { background-color: #2E75B6; color: white; padding: 12px; text-align: left; border: 2px solid #000; font-weight: bold; }
+          td { padding: 10px; border: 1px solid #000; }
+          tr:nth-child(even) { background-color: #f5f5f5; }
+          .status-em-producao { background-color: #B4C7E7; font-weight: bold; }
+          .status-concluido { background-color: #C6EFCE; font-weight: bold; }
+          .status-aguardando { background-color: #FFC7CE; font-weight: bold; }
+          .status-cancelada { background-color: #E2EFDA; font-weight: bold; }
+          .notes { margin-top: 30px; border: 2px solid #000; padding: 15px; min-height: 100px; }
+          .signature { margin-top: 40px; display: flex; justify-content: space-between; }
+          .sig-line { border-top: 1px solid #000; width: 150px; text-align: center; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <h1>PROGRAMAÇÃO DE PRODUÇÃO</h1>
+        <div class="tear-info">TEAR: ${tearId} - ${tear?.descricao || ''}</div>
+        <div class="date">Data: ${new Date().toLocaleDateString('pt-BR')} - Hora: ${new Date().toLocaleTimeString('pt-BR')}</div>
+        
+        <table>
+          <thead>
+            <tr>
+              <th>SEQ</th>
+              <th>OP</th>
+              <th>CLIENTE</th>
+              <th>PRODUTO</th>
+              <th>LARGURA</th>
+              <th>COR</th>
+              <th>BOCA</th>
+              <th>QTD (m)</th>
+              <th>ENTREGA</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tearOrdens.map((ordem, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${ordem.op}</td>
+                <td>${ordem.cliente}</td>
+                <td>${ordem.referencia}</td>
+                <td>${ordem.largura}mm</td>
+                <td>${ordem.cor}</td>
+                <td>${ordem.bocasUtilizadas}</td>
+                <td>${ordem.metros}</td>
+                <td>${ordem.dataEntrega}</td>
+                <td class="status-${ordem.status.toLowerCase().replace(' ', '-')}">${ordem.status}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="notes">
+          <strong>OBSERVAÇÕES:</strong><br><br><br>
+        </div>
+
+        <div class="signature">
+          <div class="sig-line">Programador</div>
+          <div class="sig-line">Supervisor</div>
+          <div class="sig-line">Gerente</div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '', 'width=1000,height=700');
+    if (printWindow) {
+      printWindow.document.write(html);
+      printWindow.document.close();
+      setTimeout(() => printWindow.print(), 250);
+    }
+  };
+
+  const downloadReport = (tearId: string) => {
+    const tear = teares.find((t) => t.id === tearId);
+    const tearOrdens = getTearOrdens(tearId);
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8">
+        <title>Programação ${tearId}</title>
+        <style>
+          body { font-family: 'Courier New', monospace; margin: 20px; }
+          h1 { text-align: center; border-bottom: 3px solid #000; padding-bottom: 10px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th { background-color: #2E75B6; color: white; padding: 12px; text-align: left; border: 2px solid #000; }
+          td { padding: 10px; border: 1px solid #000; }
+          tr:nth-child(even) { background-color: #f5f5f5; }
+        </style>
+      </head>
+      <body>
+        <h1>PROGRAMAÇÃO DE PRODUÇÃO - ${tearId}</h1>
+        <p><strong>${tear?.descricao}</strong></p>
+        <p>Data: ${new Date().toLocaleDateString('pt-BR')}</p>
+        <table>
+          <thead>
+            <tr>
+              <th>SEQ</th>
+              <th>OP</th>
+              <th>CLIENTE</th>
+              <th>PRODUTO</th>
+              <th>LARGURA</th>
+              <th>COR</th>
+              <th>BOCA</th>
+              <th>QTD (m)</th>
+              <th>ENTREGA</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tearOrdens.map((ordem, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${ordem.op}</td>
+                <td>${ordem.cliente}</td>
+                <td>${ordem.referencia}</td>
+                <td>${ordem.largura}mm</td>
+                <td>${ordem.cor}</td>
+                <td>${ordem.bocasUtilizadas}</td>
+                <td>${ordem.metros}</td>
+                <td>${ordem.dataEntrega}</td>
+                <td>${ordem.status}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Programacao_${tearId}_${new Date().toISOString().split('T')[0]}.html`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  };
+
+  const allSelected = teares.length > 0 && selectedTears.length === teares.length;
 
   return (
     <DashboardLayout>
       <div className="space-y-8 animate-in fade-in duration-500">
         <div className="border-b-2 border-border pb-6">
-          <h1 className="text-3xl font-mono font-bold tracking-tight">RELATÓRIO DE PROGRAMAÇÃO</h1>
+          <h1 className="text-3xl font-mono font-bold tracking-tight">RELATÓRIO DIÁRIO</h1>
           <p className="text-muted-foreground font-mono text-sm mt-1">
-            GERAR E IMPRIMIR PROGRAMAÇÃO DIÁRIA POR MÁQUINA
+            VISUALIZAR E IMPRIMIR PROGRAMAÇÃO DIÁRIA POR TEAR
           </p>
         </div>
 
@@ -39,16 +203,14 @@ export default function Relatorio() {
           <div className="lg:col-span-1">
             <Card className="brutalist-card sticky top-4">
               <CardHeader>
-                <CardTitle className="font-mono text-sm flex items-center gap-2">
-                  MÁQUINAS
-                </CardTitle>
+                <CardTitle className="font-mono text-sm">TEARES</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex gap-2">
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={selectAllMachines}
+                    onClick={selectAllTears}
                     className="h-7 px-2 font-mono text-xs border-border flex-1"
                   >
                     Todas
@@ -56,48 +218,48 @@ export default function Relatorio() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={clearMachines}
+                    onClick={clearTears}
                     className="h-7 px-2 font-mono text-xs border-border flex-1"
                   >
                     Limpar
                   </Button>
                 </div>
 
-                <div className="space-y-2">
-                  {machines.map((machine) => (
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {teares.map((tear) => (
                     <button
-                      key={machine}
-                      onClick={() => toggleMachine(machine)}
+                      key={tear.id}
+                      onClick={() => toggleTear(tear.id)}
                       className={`w-full flex items-center gap-2 p-3 border-2 transition-all text-sm font-mono text-left ${
-                        selectedMachines.includes(machine)
+                        selectedTears.includes(tear.id)
                           ? 'border-primary bg-primary/10 text-primary font-bold'
                           : 'border-border bg-card text-foreground hover:border-primary/50'
                       }`}
                     >
-                      {selectedMachines.includes(machine) ? (
+                      {selectedTears.includes(tear.id) ? (
                         <CheckSquare2 className="h-4 w-4 flex-shrink-0" />
                       ) : (
                         <Square className="h-4 w-4 flex-shrink-0" />
                       )}
-                      <span className="truncate">{machine}</span>
+                      <span className="truncate">{tear.id}</span>
                     </button>
                   ))}
                 </div>
 
-                {selectedMachines.length > 0 && (
+                {selectedTears.length > 0 && (
                   <div className="text-xs font-mono text-muted-foreground bg-secondary/30 p-2 border border-border">
-                    {selectedMachines.length} máquina(s) selecionada(s)
+                    {selectedTears.length} tear(s) selecionado(s)
                   </div>
                 )}
 
-                {selectedMachines.length > 0 && (
+                {selectedTears.length > 0 && (
                   <div className="flex gap-2 pt-4 border-t-2 border-border">
                     <Button
                       size="sm"
                       className="brutalist-btn flex-1 h-9 text-xs"
                       onClick={() => {
-                        selectedMachines.forEach((machineId) => {
-                          printReport(machineId);
+                        selectedTears.forEach((tearId) => {
+                          printReport(tearId);
                         });
                       }}
                     >
@@ -109,8 +271,8 @@ export default function Relatorio() {
                       variant="outline"
                       className="border-border flex-1 h-9 text-xs"
                       onClick={() => {
-                        selectedMachines.forEach((machineId) => {
-                          downloadReport(machineId);
+                        selectedTears.forEach((tearId) => {
+                          downloadReport(tearId);
                         });
                       }}
                     >
@@ -125,32 +287,32 @@ export default function Relatorio() {
 
           {/* Coluna de Preview */}
           <div className="lg:col-span-3 space-y-6">
-            {selectedMachines.length === 0 ? (
+            {selectedTears.length === 0 ? (
               <Card className="brutalist-card">
                 <CardContent className="p-12 text-center">
                   <p className="text-muted-foreground font-mono mb-4">
-                    Selecione uma ou mais máquinas para visualizar a programação
+                    Selecione um ou mais teares para visualizar a programação
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Você pode imprimir um relatório por máquina ou vários de uma vez
+                    Você pode imprimir um relatório por tear ou vários de uma vez
                   </p>
                 </CardContent>
               </Card>
             ) : (
-              selectedMachines.map((machineId) => {
-                const machineInfo = getMachineInfo(machineId);
-                if (!machineInfo) return null;
+              selectedTears.map((tearId) => {
+                const tear = teares.find((t) => t.id === tearId);
+                const tearOrdens = getTearOrdens(tearId);
 
                 return (
-                  <Card key={machineId} className="brutalist-card">
+                  <Card key={tearId} className="brutalist-card">
                     <CardHeader>
                       <CardTitle className="font-mono flex items-center justify-between">
-                        <span>{machineId} - {machineInfo.name}</span>
+                        <span>{tearId} - {tear?.descricao}</span>
                         <div className="flex gap-2">
                           <Button
                             size="sm"
                             className="brutalist-btn h-8 px-3 text-xs"
-                            onClick={() => printReport(machineId)}
+                            onClick={() => printReport(tearId)}
                           >
                             <Printer className="h-4 w-4 mr-1" />
                             Imprimir
@@ -159,7 +321,7 @@ export default function Relatorio() {
                             size="sm"
                             variant="outline"
                             className="border-border h-8 px-3 text-xs"
-                            onClick={() => downloadReport(machineId)}
+                            onClick={() => downloadReport(tearId)}
                           >
                             <Download className="h-4 w-4 mr-1" />
                             Download
@@ -169,23 +331,23 @@ export default function Relatorio() {
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-4">
-                        {/* Info da Máquina */}
+                        {/* Info do Tear */}
                         <div className="grid grid-cols-4 gap-3">
                           <div className="border-2 border-border p-3 bg-secondary/20">
-                            <div className="text-xs font-mono text-muted-foreground mb-1">MÁQUINA</div>
-                            <div className="font-mono font-bold">{machineInfo.id}</div>
+                            <div className="text-xs font-mono text-muted-foreground mb-1">TEAR</div>
+                            <div className="font-mono font-bold">{tearId}</div>
                           </div>
                           <div className="border-2 border-border p-3 bg-secondary/20">
                             <div className="text-xs font-mono text-muted-foreground mb-1">TIPO</div>
-                            <div className="font-mono font-bold text-sm">{machineInfo.type}</div>
+                            <div className="font-mono font-bold text-sm">{tear?.tipo}</div>
                           </div>
                           <div className="border-2 border-border p-3 bg-secondary/20">
-                            <div className="text-xs font-mono text-muted-foreground mb-1">CAPACIDADE</div>
-                            <div className="font-mono font-bold">{machineInfo.capacity}</div>
+                            <div className="text-xs font-mono text-muted-foreground mb-1">BOCAS</div>
+                            <div className="font-mono font-bold">{tear?.bocas}</div>
                           </div>
                           <div className="border-2 border-border p-3 bg-secondary/20">
-                            <div className="text-xs font-mono text-muted-foreground mb-1">STATUS</div>
-                            <div className="font-mono font-bold text-green-600">DISPONÍVEL</div>
+                            <div className="text-xs font-mono text-muted-foreground mb-1">ORDENS</div>
+                            <div className="font-mono font-bold">{tearOrdens.length}</div>
                           </div>
                         </div>
 
@@ -198,36 +360,48 @@ export default function Relatorio() {
                                 <th className="border-2 border-border p-2 text-left font-mono font-bold text-xs">OP</th>
                                 <th className="border-2 border-border p-2 text-left font-mono font-bold text-xs">CLIENTE</th>
                                 <th className="border-2 border-border p-2 text-left font-mono font-bold text-xs">PRODUTO</th>
+                                <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">LARGURA</th>
+                                <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">COR</th>
+                                <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">BOCA</th>
                                 <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">QTD (m)</th>
-                                <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">PERÍODO</th>
+                                <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">ENTREGA</th>
                                 <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">STATUS</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {machineInfo.orders.map((order, idx) => {
-                                const statusColors: Record<string, string> = {
-                                  'CONCLUÍDO': 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
-                                  'EM PRODUÇÃO': 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300',
-                                  'MONTAGEM': 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
-                                  'AGUARDANDO': 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
-                                };
+                              {tearOrdens.length === 0 ? (
+                                <tr>
+                                  <td colSpan={10} className="border-2 border-border p-4 text-center text-muted-foreground font-mono">
+                                    Nenhuma ordem programada para este tear
+                                  </td>
+                                </tr>
+                              ) : (
+                                tearOrdens.map((ordem, idx) => {
+                                  const statusColors: Record<string, string> = {
+                                    'CONCLUÍDO': 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
+                                    'EM PRODUÇÃO': 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300',
+                                    'AGUARDANDO': 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
+                                    'CANCELADA': 'bg-gray-100 dark:bg-gray-900/30 text-gray-800 dark:text-gray-300',
+                                  };
 
-                                return (
-                                  <tr key={idx} className="border-b border-border hover:bg-secondary/30">
-                                    <td className="border-2 border-border p-2 font-mono text-xs">{idx + 1}</td>
-                                    <td className="border-2 border-border p-2 font-mono text-xs font-bold">{order.op}</td>
-                                    <td className="border-2 border-border p-2 font-mono text-xs">{order.client}</td>
-                                    <td className="border-2 border-border p-2 font-mono text-xs">{order.product}</td>
-                                    <td className="border-2 border-border p-2 font-mono text-xs text-center">{order.qty}</td>
-                                    <td className="border-2 border-border p-2 font-mono text-xs text-center">
-                                      {order.startDate} a {order.endDate}
-                                    </td>
-                                    <td className={`border-2 border-border p-2 font-mono text-xs text-center font-bold ${statusColors[order.status]}`}>
-                                      {order.status}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
+                                  return (
+                                    <tr key={ordem.id} className="border-b border-border hover:bg-secondary/30">
+                                      <td className="border-2 border-border p-2 font-mono text-xs">{idx + 1}</td>
+                                      <td className="border-2 border-border p-2 font-mono text-xs font-bold">{ordem.op}</td>
+                                      <td className="border-2 border-border p-2 font-mono text-xs">{ordem.cliente}</td>
+                                      <td className="border-2 border-border p-2 font-mono text-xs">{ordem.referencia}</td>
+                                      <td className="border-2 border-border p-2 font-mono text-xs text-center">{ordem.largura}mm</td>
+                                      <td className="border-2 border-border p-2 font-mono text-xs text-center">{ordem.cor}</td>
+                                      <td className="border-2 border-border p-2 font-mono text-xs text-center font-bold">{ordem.bocasUtilizadas}</td>
+                                      <td className="border-2 border-border p-2 font-mono text-xs text-center">{ordem.metros}</td>
+                                      <td className="border-2 border-border p-2 font-mono text-xs text-center">{ordem.dataEntrega}</td>
+                                      <td className={`border-2 border-border p-2 font-mono text-xs text-center font-bold ${statusColors[ordem.status]}`}>
+                                        {ordem.status}
+                                      </td>
+                                    </tr>
+                                  );
+                                })
+                              )}
                             </tbody>
                           </table>
                         </div>
