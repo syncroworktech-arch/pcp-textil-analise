@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 
 export interface OrdemProducao {
   id: string;
@@ -32,61 +32,82 @@ interface OrdensContextType {
 
 const OrdensContext = createContext<OrdensContextType | undefined>(undefined);
 
+const DADOS_PADRAO: OrdemProducao[] = [
+  {
+    id: 'ORD-001',
+    op: '14960',
+    cliente: 'USAFLEX',
+    referencia: 'EL389',
+    largura: 30,
+    cor: 'TURMALINA',
+    metros: 250,
+    dataEntrega: '2026-01-12',
+    tearAtribuido: 'TEAR-01',
+    bocasUtilizadas: 1,
+    tempoProducaoMinutos: 600,
+    status: 'CONCLUÍDO',
+    dataLancamento: '2025-12-11',
+    observacoes: 'Revestida',
+    sequencia: 1,
+  },
+  {
+    id: 'ORD-002',
+    op: '14958',
+    cliente: 'USAFLEX',
+    referencia: 'EL389',
+    largura: 30,
+    cor: 'PRETO',
+    metros: 300,
+    dataEntrega: '2026-01-12',
+    tearAtribuido: 'TEAR-01',
+    bocasUtilizadas: 1,
+    tempoProducaoMinutos: 720,
+    status: 'EM PRODUÇÃO',
+    dataLancamento: '2025-12-11',
+    observacoes: 'Revestida',
+    sequencia: 2,
+  },
+  {
+    id: 'ORD-003',
+    op: '14959',
+    cliente: 'USAFLEX',
+    referencia: 'EL389',
+    largura: 30,
+    cor: 'SIENNA',
+    metros: 140,
+    dataEntrega: '2026-01-12',
+    tearAtribuido: 'TEAR-01',
+    bocasUtilizadas: 1,
+    tempoProducaoMinutos: 336,
+    status: 'EM PRODUÇÃO',
+    dataLancamento: '2025-12-11',
+    observacoes: 'Revestida',
+    sequencia: 3,
+  },
+];
+
 export function OrdensProvider({ children }: { children: React.ReactNode }) {
-  const [ordens, setOrdens] = useState<OrdemProducao[]>([
-    // Dados de exemplo baseados na planilha
-    {
-      id: 'ORD-001',
-      op: '14960',
-      cliente: 'USAFLEX',
-      referencia: 'EL389',
-      largura: 30,
-      cor: 'TURMALINA',
-      metros: 250,
-      dataEntrega: '2026-01-12',
-      tearAtribuido: 'TEAR-01',
-      bocasUtilizadas: 1,
-      tempoProducaoMinutos: 600,
-      status: 'CONCLUÍDO',
-      dataLancamento: '2025-12-11',
-      observacoes: 'Revestida',
-      sequencia: 1,
-    },
-    {
-      id: 'ORD-002',
-      op: '14958',
-      cliente: 'USAFLEX',
-      referencia: 'EL389',
-      largura: 30,
-      cor: 'PRETO',
-      metros: 300,
-      dataEntrega: '2026-01-12',
-      tearAtribuido: 'TEAR-01',
-      bocasUtilizadas: 1,
-      tempoProducaoMinutos: 720,
-      status: 'EM PRODUÇÃO',
-      dataLancamento: '2025-12-11',
-      observacoes: 'Revestida',
-      sequencia: 2,
-    },
-    {
-      id: 'ORD-003',
-      op: '14959',
-      cliente: 'USAFLEX',
-      referencia: 'EL389',
-      largura: 30,
-      cor: 'SIENNA',
-      metros: 140,
-      dataEntrega: '2026-01-12',
-      tearAtribuido: 'TEAR-01',
-      bocasUtilizadas: 1,
-      tempoProducaoMinutos: 336,
-      status: 'EM PRODUÇÃO',
-      dataLancamento: '2025-12-11',
-      observacoes: 'Revestida',
-      sequencia: 3,
-    },
-  ]);
+  const [ordens, setOrdens] = useState<OrdemProducao[]>(() => {
+    // Carregar ordens do localStorage ao inicializar
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('ordens-pcp');
+        if (stored) {
+          return JSON.parse(stored);
+        }
+      } catch (e) {
+        console.error('Erro ao carregar ordens do localStorage', e);
+      }
+    }
+    return DADOS_PADRAO;
+  });
+
+  // Sincronizar ordens com localStorage sempre que mudam
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ordens-pcp', JSON.stringify(ordens));
+    }
+  }, [ordens]);
 
   const adicionarOrdem = useCallback((ordem: Omit<OrdemProducao, 'id' | 'dataLancamento'>) => {
     const novoId = `ORD-${String(ordens.length + 1).padStart(3, '0')}`;

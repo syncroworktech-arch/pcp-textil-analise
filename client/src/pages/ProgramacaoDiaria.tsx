@@ -179,6 +179,7 @@ export default function ProgramacaoDiaria() {
                         <th className="border-2 border-border p-2 text-left font-mono font-bold text-xs">PRODUTO</th>
                         <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">LARGURA</th>
                         <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">COR</th>
+                        <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">BOCA</th>
                         <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">QTD (m)</th>
                         <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">ENTREGA</th>
                         <th className="border-2 border-border p-2 text-center font-mono font-bold text-xs">STATUS</th>
@@ -230,6 +231,14 @@ export default function ProgramacaoDiaria() {
                               <td className="border-2 border-border p-2">
                                 <Input
                                   type="number"
+                                  value={dadosEdicao.bocasUtilizadas || ''}
+                                  onChange={(e) => setDadosEdicao({ ...dadosEdicao, bocasUtilizadas: parseInt(e.target.value) })}
+                                  className="h-8 text-xs text-center"
+                                />
+                              </td>
+                              <td className="border-2 border-border p-2">
+                                <Input
+                                  type="number"
                                   value={dadosEdicao.metros || ''}
                                   onChange={(e) => setDadosEdicao({ ...dadosEdicao, metros: parseInt(e.target.value) })}
                                   className="h-8 text-xs text-center"
@@ -276,6 +285,7 @@ export default function ProgramacaoDiaria() {
                               <td className="border-2 border-border p-2 font-mono text-xs">{ordem.referencia}</td>
                               <td className="border-2 border-border p-2 font-mono text-xs text-center">{ordem.largura}mm</td>
                               <td className="border-2 border-border p-2 font-mono text-xs text-center">{ordem.cor}</td>
+                              <td className="border-2 border-border p-2 font-mono text-xs text-center font-bold">{ordem.bocasUtilizadas}</td>
                               <td className="border-2 border-border p-2 font-mono text-xs text-center">{ordem.metros}</td>
                               <td className="border-2 border-border p-2 font-mono text-xs text-center">{ordem.dataEntrega}</td>
                               <td className={`border-2 border-border p-2 font-mono text-xs text-center font-bold ${statusColors[ordem.status]}`}>

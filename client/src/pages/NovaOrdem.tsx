@@ -335,10 +335,10 @@ export default function NovaOrdem() {
                     className="brutalist-input h-8 text-xs"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className={`grid gap-2 ${novoReferencia.toUpperCase().startsWith('EL') ? 'grid-cols-4' : 'grid-cols-3'}`}>
                   <Input
                     type="number"
-                    placeholder="Velocidade (m/h)"
+                    placeholder="Produção por Hora (m/h)"
                     value={novaVelocidade}
                     onChange={(e) => setNovaVelocidade(e.target.value)}
                     className="brutalist-input h-8 text-xs"
@@ -356,6 +356,12 @@ export default function NovaOrdem() {
                     onChange={(e) => setNovaCor(e.target.value)}
                     className="brutalist-input h-8 text-xs"
                   />
+                  {novoReferencia.toUpperCase().startsWith('EL') && (
+                    <Input
+                      placeholder="Cor Borracha"
+                      className="brutalist-input h-8 text-xs"
+                    />
+                  )}
                 </div>
                 <Button
                   size="sm"
