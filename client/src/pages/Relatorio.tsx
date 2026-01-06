@@ -97,10 +97,7 @@ export default function Relatorio() {
                       className="brutalist-btn flex-1 h-9 text-xs"
                       onClick={() => {
                         selectedMachines.forEach((machineId) => {
-                          const machineInfo = getMachineInfo(machineId);
-                          if (machineInfo) {
-                            printReport(machineInfo);
-                          }
+                          printReport(machineId);
                         });
                       }}
                     >
@@ -113,10 +110,7 @@ export default function Relatorio() {
                       className="border-border flex-1 h-9 text-xs"
                       onClick={() => {
                         selectedMachines.forEach((machineId) => {
-                          const machineInfo = getMachineInfo(machineId);
-                          if (machineInfo) {
-                            downloadReport(machineInfo);
-                          }
+                          downloadReport(machineId);
                         });
                       }}
                     >
@@ -156,7 +150,7 @@ export default function Relatorio() {
                           <Button
                             size="sm"
                             className="brutalist-btn h-8 px-3 text-xs"
-                            onClick={() => printReport(machineInfo)}
+                            onClick={() => printReport(machineId)}
                           >
                             <Printer className="h-4 w-4 mr-1" />
                             Imprimir
@@ -165,7 +159,7 @@ export default function Relatorio() {
                             size="sm"
                             variant="outline"
                             className="border-border h-8 px-3 text-xs"
-                            onClick={() => downloadReport(machineInfo)}
+                            onClick={() => downloadReport(machineId)}
                           >
                             <Download className="h-4 w-4 mr-1" />
                             Download

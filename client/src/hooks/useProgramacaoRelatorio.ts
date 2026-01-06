@@ -19,7 +19,7 @@ export interface MaquinaInfo {
   orders: OrdemProducao[];
 }
 
-// Dados simulados de máquinas
+// Dados simulados de máquinas - TODOS OS 16 TEARES
 const machinesDatabase: Record<string, MaquinaInfo> = {
   'TEAR-01': {
     id: 'TEAR-01',
@@ -45,24 +45,6 @@ const machinesDatabase: Record<string, MaquinaInfo> = {
         startDate: '11/12',
         endDate: '15/12',
       },
-      {
-        op: '14959',
-        client: 'USAFLEX',
-        product: 'Elástico 30mm Sienna',
-        qty: 140,
-        status: 'EM PRODUÇÃO',
-        startDate: '11/12',
-        endDate: '12/12',
-      },
-      {
-        op: '14834',
-        client: 'USAFLEX',
-        product: 'Elástico 30mm Baunilha',
-        qty: 375,
-        status: 'AGUARDANDO',
-        startDate: '02/12',
-        endDate: '05/12',
-      },
     ],
   },
   'TEAR-02': {
@@ -79,15 +61,6 @@ const machinesDatabase: Record<string, MaquinaInfo> = {
         status: 'MONTAGEM',
         startDate: '12/12',
         endDate: '15/12',
-      },
-      {
-        op: '14962',
-        client: 'USAFLEX',
-        product: 'Elástico 30mm Blush',
-        qty: 220,
-        status: 'AGUARDANDO',
-        startDate: '16/12',
-        endDate: '18/12',
       },
     ],
   },
@@ -106,15 +79,6 @@ const machinesDatabase: Record<string, MaquinaInfo> = {
         startDate: '10/12',
         endDate: '12/12',
       },
-      {
-        op: '14851',
-        client: 'RIZLLEP',
-        product: 'Fita 15mm Branco',
-        qty: 400,
-        status: 'AGUARDANDO',
-        startDate: '13/12',
-        endDate: '15/12',
-      },
     ],
   },
   'TEAR-04': {
@@ -131,15 +95,6 @@ const machinesDatabase: Record<string, MaquinaInfo> = {
         status: 'EM PRODUÇÃO',
         startDate: '01/12',
         endDate: '05/12',
-      },
-      {
-        op: '14864',
-        client: 'BEIRA RIO',
-        product: 'Elástico 9mm Coral',
-        qty: 800,
-        status: 'AGUARDANDO',
-        startDate: '06/12',
-        endDate: '10/12',
       },
     ],
   },
@@ -176,6 +131,76 @@ const machinesDatabase: Record<string, MaquinaInfo> = {
         endDate: '05/12',
       },
     ],
+  },
+  'TEAR-07': {
+    id: 'TEAR-07',
+    name: 'Chinesa 10 bocas até 27mm',
+    type: 'Tear Chinesa',
+    capacity: '32 m/h',
+    orders: [],
+  },
+  'TEAR-08': {
+    id: 'TEAR-08',
+    name: 'Chinesa 6 bocas até 55mm',
+    type: 'Tear Chinesa',
+    capacity: '25 m/h',
+    orders: [],
+  },
+  'TEAR-09': {
+    id: 'TEAR-09',
+    name: 'Chinesa 8 bocas até 35mm',
+    type: 'Tear Chinesa',
+    capacity: '28 m/h',
+    orders: [],
+  },
+  'TEAR-10': {
+    id: 'TEAR-10',
+    name: 'Chinesa 6 bocas até 55mm',
+    type: 'Tear Chinesa',
+    capacity: '25 m/h',
+    orders: [],
+  },
+  'TEAR-11': {
+    id: 'TEAR-11',
+    name: 'Ivasa 2 bocas até 190mm',
+    type: 'Tear Ivasa',
+    capacity: '20 m/h',
+    orders: [],
+  },
+  'TEAR-12': {
+    id: 'TEAR-12',
+    name: 'Chinesa 4 bocas até 95mm',
+    type: 'Tear Chinesa',
+    capacity: '22 m/h',
+    orders: [],
+  },
+  'TEAR-13': {
+    id: 'TEAR-13',
+    name: 'Chinesa 6 bocas até 55mm',
+    type: 'Tear Chinesa',
+    capacity: '25 m/h',
+    orders: [],
+  },
+  'TEAR-14': {
+    id: 'TEAR-14',
+    name: 'Chinesa 10 bocas até 27mm',
+    type: 'Tear Chinesa',
+    capacity: '32 m/h',
+    orders: [],
+  },
+  'TEAR-15': {
+    id: 'TEAR-15',
+    name: 'Ivasa 2 bocas até 190mm',
+    type: 'Tear Ivasa',
+    capacity: '20 m/h',
+    orders: [],
+  },
+  'TEAR-16': {
+    id: 'TEAR-16',
+    name: 'Ivasa 2 bocas até 190mm',
+    type: 'Tear Ivasa',
+    capacity: '20 m/h',
+    orders: [],
   },
 };
 
@@ -403,15 +428,12 @@ export const useProgramacaoRelatorio = () => {
         <div class="container">
           <div class="header">
             <h1>PROGRAMAÇÃO DE PRODUÇÃO</h1>
-            <h2>${machineInfo.id} - ${machineInfo.name}</h2>
+            <h2>${machineInfo.id}</h2>
+            <p>${machineInfo.name}</p>
             <p>Data: ${dateStr} | Hora: ${timeStr}</p>
           </div>
           
           <div class="machine-info">
-            <div class="info-box">
-              <strong>MÁQUINA</strong>
-              <span>${machineInfo.id}</span>
-            </div>
             <div class="info-box">
               <strong>TIPO</strong>
               <span>${machineInfo.type}</span>
@@ -421,60 +443,66 @@ export const useProgramacaoRelatorio = () => {
               <span>${machineInfo.capacity}</span>
             </div>
             <div class="info-box">
-              <strong>STATUS</strong>
-              <span>DISPONÍVEL</span>
+              <strong>TOTAL ORDENS</strong>
+              <span>${machineInfo.orders.length}</span>
+            </div>
+            <div class="info-box">
+              <strong>METROS TOTAL</strong>
+              <span>${machineInfo.orders.reduce((sum, o) => sum + o.qty, 0)}</span>
             </div>
           </div>
           
-          <div class="section-title">ORDENS DE PRODUÇÃO</div>
+          <div class="section-title">ORDENS PROGRAMADAS</div>
           <table>
             <thead>
               <tr>
-                <th style="width: 5%;">SEQ</th>
-                <th style="width: 8%;">OP</th>
-                <th style="width: 15%;">CLIENTE</th>
-                <th style="width: 35%;">PRODUTO</th>
-                <th style="width: 10%;">QTD (m)</th>
-                <th style="width: 15%;">PERÍODO</th>
-                <th style="width: 12%;">STATUS</th>
+                <th>SEQ</th>
+                <th>OP</th>
+                <th>CLIENTE</th>
+                <th>PRODUTO</th>
+                <th>QTD (m)</th>
+                <th>INÍCIO</th>
+                <th>ENTREGA</th>
+                <th>STATUS</th>
               </tr>
             </thead>
             <tbody>
-    `;
-
-    machineInfo.orders.forEach((order, idx) => {
-      const statusClass = `status-${order.status.toLowerCase().replace(' ', '-')}`;
-      html += `
-        <tr>
-          <td>${idx + 1}</td>
-          <td>${order.op}</td>
-          <td>${order.client}</td>
-          <td>${order.product}</td>
-          <td>${order.qty}</td>
-          <td>${order.startDate} a ${order.endDate}</td>
-          <td class="${statusClass}">${order.status}</td>
-        </tr>
-      `;
-    });
-
-    html += `
+              ${machineInfo.orders.length === 0 
+                ? '<tr><td colspan="8" style="text-align: center; padding: 20px;">Nenhuma ordem programada</td></tr>'
+                : machineInfo.orders.map((order, idx) => `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td>${order.op}</td>
+                  <td>${order.client}</td>
+                  <td>${order.product}</td>
+                  <td>${order.qty}</td>
+                  <td>${order.startDate}</td>
+                  <td>${order.endDate}</td>
+                  <td class="status-${order.status.toLowerCase().replace(' ', '-')}">${order.status}</td>
+                </tr>
+              `).join('')
+              }
             </tbody>
           </table>
           
-          <div class="section-title">OBSERVAÇÕES E ANOTAÇÕES</div>
-          <div class="notes-box"></div>
+          <div class="section-title">OBSERVAÇÕES E NOTAS</div>
+          <div class="notes-box">
+            <p>_____________________________________________________________________________</p>
+            <p>_____________________________________________________________________________</p>
+            <p>_____________________________________________________________________________</p>
+          </div>
           
           <div class="footer">
             <div class="footer-item">
-              <strong>Assinado por:</strong>
+              <strong>OPERADOR</strong>
               <div class="signature-line"></div>
             </div>
             <div class="footer-item">
-              <strong>Data:</strong>
+              <strong>SUPERVISOR</strong>
               <div class="signature-line"></div>
             </div>
             <div class="footer-item">
-              <strong>Hora:</strong>
+              <strong>GERENTE</strong>
               <div class="signature-line"></div>
             </div>
           </div>
@@ -486,34 +514,33 @@ export const useProgramacaoRelatorio = () => {
     return html;
   };
 
-  const printReport = (machineInfo: MaquinaInfo) => {
+  const printReport = (machineId: string) => {
+    const machineInfo = getMachineInfo(machineId);
+    if (!machineInfo) return;
+
     const html = generateHTMLReport(machineInfo);
-    const printWindow = window.open('', '', 'width=800,height=600');
+    const printWindow = window.open('', '', 'width=900,height=600');
     if (printWindow) {
       printWindow.document.write(html);
       printWindow.document.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-      }, 250);
+      setTimeout(() => printWindow.print(), 250);
     }
   };
 
-  const downloadReport = (machineInfo: MaquinaInfo) => {
+  const downloadReport = (machineId: string) => {
+    const machineInfo = getMachineInfo(machineId);
+    if (!machineInfo) return;
+
     const html = generateHTMLReport(machineInfo);
-    const element = document.createElement('a');
-    element.setAttribute(
-      'href',
-      'data:text/html;charset=utf-8,' + encodeURIComponent(html)
-    );
-    element.setAttribute(
-      'download',
-      `Programacao_${machineInfo.id}_${new Date().toISOString().split('T')[0]}.html`
-    );
-    element.style.display = 'none';
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Programacao_${machineId}_${new Date().toISOString().split('T')[0]}.html`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return {
@@ -523,7 +550,6 @@ export const useProgramacaoRelatorio = () => {
     toggleMachine,
     selectAllMachines,
     clearMachines,
-    setSelectedDate,
     getMachineInfo,
     getAllMachinesInfo,
     getSelectedMachinesInfo,

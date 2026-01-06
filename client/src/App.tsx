@@ -4,6 +4,7 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { OrdensProvider } from "./contexts/OrdensContext";
+import { ProdutosProvider } from "./contexts/ProdutosContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Analise from "./pages/Analise";
 import Dashboard from "./pages/Dashboard";
@@ -39,12 +40,14 @@ function App() {
         defaultTheme="light"
         // switchable
       >
-        <OrdensProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
-        </OrdensProvider>
+        <ProdutosProvider>
+          <OrdensProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+            </TooltipProvider>
+          </OrdensProvider>
+        </ProdutosProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
