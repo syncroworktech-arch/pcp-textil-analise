@@ -10,6 +10,7 @@ import { getTodosTeares, getTearesCompatíveis, calcularTempoProducao, recomenda
 import { AlertCircle, CheckCircle2, Clock, Plus, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { calcularDistribuicaoBocas } from "@/lib/bocasDistribution";
 
 export default function NovaOrdem() {
   const { adicionarOrdem } = useOrdens();
@@ -131,30 +132,38 @@ export default function NovaOrdem() {
       return;
     }
 
+    // Calcular distribuição de bocas do meio para fora
+    const bocasDistribuidas = calcularDistribuicaoBocas(
+      recomendacao.tear.bocas,
+      bocasEditadas
+    );
+
     const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
     
-    for (let i = 0; i < bocasEditadas; i++) {
+    bocasDistribuidas.forEach((boca, index) => {
       const novaOrdem = {
-        op: `${formData.op}-BOCA${i + 1}`,
+        op: `${formData.op}-BOCA${boca}`,
         cliente: formData.cliente,
         referencia: formData.referencia,
         largura: parseFloat(formData.largura),
         cor: formData.cor,
-        metros: metrosPorBoca,
+        metros: index === bocasDistribuidas.length - 1 
+          ? parseFloat(formData.metros) - (metrosPorBoca * (bocasDistribuidas.length - 1))
+          : metrosPorBoca,
         dataEntrega: formData.dataEntrega,
         tearAtribuido: tearEditado,
         bocasUtilizadas: 1,
         tempoProducaoMinutos: calcularTempoProducao(metrosPorBoca, formData.referencia, 1),
         status: 'AGUARDANDO' as const,
         observacoes: formData.observacoes,
-        sequencia: 999 + i,
+        sequencia: 999 + index,
         dataEntrada: formData.dataEntrada,
         dataSaida: dataSaidaCalculada,
-        numeroBoca: i + 1,
+        numeroBoca: boca,
       };
       
       adicionarOrdem(novaOrdem);
-    }
+    });
 
     setOrdemConfirmada(true);
     toast.success(`Ordem lançada em ${bocasEditadas} boca(s) no ${tearEditado}!`);
