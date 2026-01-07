@@ -39,6 +39,7 @@ export default function NovaOrdem() {
   const [novaVelocidade, setNovaVelocidade] = useState('');
   const [novaLargura, setNovaLargura] = useState('');
   const [novaCor, setNovaCor] = useState('');
+  const [novaCorBorracha, setNovaCorBorracha] = useState('');
   
   // Estados para editar recomendação
   const [tearEditado, setTearEditado] = useState<string | null>(null);
@@ -82,6 +83,7 @@ export default function NovaOrdem() {
       larguras: novaLargura ? [parseFloat(novaLargura)] : [],
       cores: novaCor ? [novaCor] : [],
       velocidadeProducao: parseFloat(novaVelocidade),
+      corBorracha: novoReferencia.startsWith('EL') ? novaCorBorracha : undefined,
     };
 
     adicionarProduto(novoProduto);
@@ -92,6 +94,7 @@ export default function NovaOrdem() {
     setNovaVelocidade('');
     setNovaLargura('');
     setNovaCor('');
+    setNovaCorBorracha('');
   };
 
   const analisarOrdem = () => {
@@ -402,6 +405,16 @@ export default function NovaOrdem() {
                     className="brutalist-input text-xs"
                   />
                 </div>
+                {novoReferencia.startsWith('EL') && (
+                  <div className="grid grid-cols-1 gap-2 mb-3">
+                    <Input
+                      placeholder="Cor da Borracha"
+                      value={novaCorBorracha}
+                      onChange={(e) => setNovaCorBorracha(e.target.value)}
+                      className="brutalist-input text-xs border-2 border-yellow-400"
+                    />
+                  </div>
+                )}
                 <Button
                   onClick={adicionarNovoProduto}
                   className="brutalist-btn w-full"
@@ -451,14 +464,23 @@ export default function NovaOrdem() {
                   <p className="font-mono text-xs text-muted-foreground mt-1">{recomendacao.tear.descricao}</p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-3">
                   <div className="bg-secondary/50 p-3 rounded border border-border">
                     <p className="font-mono font-bold text-xs mb-1">BOCAS</p>
-                    <p className="font-mono text-2xl font-bold">{recomendacao.bocasRecomendadas}</p>
+                    <p className="font-mono text-2xl font-bold">{bocasEditadas || recomendacao.bocasRecomendadas}</p>
                   </div>
                   <div className="bg-secondary/50 p-3 rounded border border-border">
                     <p className="font-mono font-bold text-xs mb-1">TEMPO TOTAL</p>
-                    <p className="font-mono text-lg font-bold">{(recomendacao.tempoProducaoMinutos / 60).toFixed(1)}h</p>
+                    <p className="font-mono text-lg font-bold">
+                      {bocasEditadas 
+                        ? ((parseFloat(formData.metros) / bocasEditadas) / (obterProduto(formData.referencia)?.velocidadeProducao || 1)).toFixed(1)
+                        : (recomendacao.tempoProducaoMinutos / 60).toFixed(1)
+                      }h
+                    </p>
+                  </div>
+                  <div className="bg-secondary/50 p-3 rounded border border-border">
+                    <p className="font-mono font-bold text-xs mb-1">DATA SAÍDA</p>
+                    <p className="font-mono text-sm font-bold">{dataSaidaCalculada || '-'}</p>
                   </div>
                 </div>
 
@@ -492,6 +514,16 @@ export default function NovaOrdem() {
                       value={bocasEditadas || ''}
                       onChange={(e) => setBocasEditadas(parseInt(e.target.value) || 1)}
                       className="brutalist-input text-sm mt-1"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="font-mono font-bold text-xs">DATA SAÍDA CALCULADA</Label>
+                    <Input
+                      type="date"
+                      value={dataSaidaCalculada}
+                      disabled
+                      className="brutalist-input text-sm mt-1 bg-muted"
                     />
                   </div>
                 </div>
