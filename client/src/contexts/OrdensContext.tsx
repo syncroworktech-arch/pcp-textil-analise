@@ -7,6 +7,7 @@ export interface OrdemProducao {
   referencia: string;
   largura: number;
   cor: string;
+  corBorracha?: string; // Cor da borracha para produtos EL
   metros: number;
   dataEntrega: string;
   tearAtribuido: string;
