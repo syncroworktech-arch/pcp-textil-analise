@@ -3,7 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DashboardLayout from "@/components/DashboardLayout";
+import AlertasPanel from "@/components/AlertasPanel";
 import { useOrdens, OrdemProducao } from "@/contexts/OrdensContext";
+import { useAlertas } from "@/hooks/useAlertas";
 import { getTodosTeares } from "@/data/teares";
 import { Download, GripVertical, Printer, Save, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -13,6 +15,7 @@ export default function ProgramacaoDiaria() {
   
   const teares = getTodosTeares();
   const [tearSelecionado, setTearSelecionado] = useState<string>(teares[0]?.id || '');
+  const alertas = useAlertas(ordens, tearSelecionado);
   const [celulaEditando, setCelulaEditando] = useState<string | null>(null);
   const [valorEdicao, setValorEdicao] = useState<string>('');
   const [draggedItem, setDraggedItem] = useState<{ id: string; idx: number } | null>(null);
@@ -185,6 +188,9 @@ export default function ProgramacaoDiaria() {
           </p>
         </div>
 
+        {/* Alertas */}
+        <AlertasPanel alertas={alertas} titulo={`ALERTAS - ${tearSelecionado}`} />
+
         {/* Seletor de Tear */}
         <Card className="brutalist-card">
           <CardHeader className="pb-3">
@@ -302,6 +308,33 @@ export default function ProgramacaoDiaria() {
                 </table>
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Resumo de Horas */}
+        <Card className="brutalist-card">
+          <CardHeader className="pb-3">
+            <CardTitle className="font-mono text-sm">RESUMO DE HORAS - {tearSelecionado}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="text-center">
+                <p className="font-mono text-xs text-muted-foreground mb-1">TOTAL PROGRAMADO</p>
+                <p className="font-mono text-lg font-bold">
+                  {(ordensTear.reduce((total, o) => total + (o.metros / 1200), 0)).toFixed(1)}h
+                </p>
+              </div>
+              <div className="text-center">
+                <p className="font-mono text-xs text-muted-foreground mb-1">LIMITE DIARIO</p>
+                <p className="font-mono text-lg font-bold">12h</p>
+              </div>
+              <div className="text-center">
+                <p className="font-mono text-xs text-muted-foreground mb-1">DISPONIVEL</p>
+                <p className="font-mono text-lg font-bold">
+                  {Math.max(0, 12 - (ordensTear.reduce((total, o) => total + (o.metros / 1200), 0))).toFixed(1)}h
+                </p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
