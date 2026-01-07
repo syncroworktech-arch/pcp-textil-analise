@@ -23,7 +23,12 @@ export default function ProgramacaoDiaria() {
 
   const ordensTear = ordens
     .filter((o) => o.tearAtribuido === tearSelecionado)
-    .sort((a, b) => a.sequencia - b.sequencia);
+    .sort((a, b) => {
+      if (a.numeroBoca !== b.numeroBoca) {
+        return a.numeroBoca - b.numeroBoca;
+      }
+      return a.sequencia - b.sequencia;
+    });
 
   const handleDragStart = (ordemId: string, idx: number) => {
     setDraggedItem({ id: ordemId, idx });
@@ -79,13 +84,20 @@ export default function ProgramacaoDiaria() {
     setValorEdicao('');
   };
 
-  const renderCelula = (ordem: OrdemProducao, campo: string, valor: any) => {
+  const ehPrimeiraDaBoca = (ordem: OrdemProducao, idx: number): boolean => {
+    if (idx === 0) return true;
+    return ordensTear[idx - 1].numeroBoca !== ordem.numeroBoca;
+  };
+
+  const renderCelula = (ordem: OrdemProducao, campo: string, valor: any, isPrimeira: boolean = true) => {
     const isEditando = celulaEditando === `${ordem.id}-${campo}`;
     
     return (
       <td
         key={`${ordem.id}-${campo}`}
-        className="border-2 border-border p-1 text-xs cursor-pointer hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
+        className={`border-2 border-border p-1 text-xs cursor-pointer hover:bg-yellow-100 dark:hover:bg-yellow-900/30 ${
+          isPrimeira ? 'text-black dark:text-white font-bold' : 'text-blue-600 dark:text-blue-400'
+        }`}
         onClick={() => iniciarEdicaoCelula(ordem.id, campo, valor)}
       >
         {isEditando ? (
@@ -268,7 +280,9 @@ export default function ProgramacaoDiaria() {
                     </tr>
                   </thead>
                   <tbody>
-                    {ordensTear.map((ordem, idx) => (
+                    {ordensTear.map((ordem, idx) => {
+                      const isPrimeira = ehPrimeiraDaBoca(ordem, idx);
+                      return (
                       <tr
                         key={ordem.id}
                         draggable
@@ -285,15 +299,15 @@ export default function ProgramacaoDiaria() {
                         <td className="border-2 border-border p-1 text-center cursor-move">
                           <GripVertical className="h-3 w-3 mx-auto" />
                         </td>
-                        {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca)}
-                        {renderCelula(ordem, 'cliente', ordem.cliente)}
-                        {renderCelula(ordem, 'referencia', ordem.referencia)}
-                        {renderCelula(ordem, 'largura', `${ordem.largura}mm`)}
-                        {renderCelula(ordem, 'cor', ordem.cor)}
-                        {renderCelula(ordem, 'dataEntrada', ordem.dataEntrada)}
-                        {renderCelula(ordem, 'dataSaida', ordem.dataSaida)}
-                        {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega)}
-                        {renderCelula(ordem, 'status', ordem.status)}
+                        {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
+                        {renderCelula(ordem, 'cliente', ordem.cliente, isPrimeira)}
+                        {renderCelula(ordem, 'referencia', ordem.referencia, isPrimeira)}
+                        {renderCelula(ordem, 'largura', `${ordem.largura}mm`, isPrimeira)}
+                        {renderCelula(ordem, 'cor', ordem.cor, isPrimeira)}
+                        {renderCelula(ordem, 'dataEntrada', ordem.dataEntrada, isPrimeira)}
+                        {renderCelula(ordem, 'dataSaida', ordem.dataSaida, isPrimeira)}
+                        {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}
+                        {renderCelula(ordem, 'status', isPrimeira ? 'EM PRODUÇÃO' : 'AGUARDANDO', isPrimeira)}
                         <td className="border-2 border-border p-1 text-center bg-gray-50 dark:bg-gray-900/30">
                           {/* Coluna em branco para assinatura */}
                         </td>
@@ -308,7 +322,8 @@ export default function ProgramacaoDiaria() {
                           </Button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
