@@ -8,6 +8,7 @@ import { useDragDrop } from "@/hooks/useDragDrop";
 import { getTodosTeares } from "@/data/teares";
 import { Download, GripVertical, Printer, Save, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import DashboardLayout from "@/components/DashboardLayout";
 
 export default function Relatorio() {
   const { ordens, atualizarOrdem, removerOrdem, reordenarOrdensTear } = useOrdens();
@@ -108,9 +109,8 @@ export default function Relatorio() {
           <p>Data: ${new Date().toLocaleDateString('pt-BR')}</p>
           <table>
             <thead>
-              <tr>
-                <th class="seq">SEQ</th>
-                <th class="boca">BOCA</th>
+                      <tr>
+                        <th class="boca">BOCA</th>
                 <th>CLIENTE</th>
                 <th>REFERÊNCIA</th>
                 <th>LARGURA</th>
@@ -125,7 +125,6 @@ export default function Relatorio() {
             <tbody>
               ${ordensTear.map((ordem, idx) => `
                 <tr>
-                  <td class="seq">${idx + 1}</td>
                   <td class="boca">${ordem.numeroBoca}</td>
                   <td>${ordem.cliente}</td>
                   <td>${ordem.referencia}</td>
@@ -238,7 +237,8 @@ export default function Relatorio() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 animate-in fade-in duration-500 p-6">
       <div className="border-b-2 border-border pb-4">
         <h1 className="text-3xl font-mono font-bold tracking-tight">RELATÓRIO DIÁRIO</h1>
         <p className="text-muted-foreground font-mono text-xs mt-1">
@@ -319,7 +319,6 @@ export default function Relatorio() {
                     <thead>
                       <tr className="bg-primary text-primary-foreground">
                         <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
-                        <th className="border-2 border-border p-1 text-center font-mono font-bold">SEQ</th>
                         <th className="border-2 border-border p-1 text-center font-mono font-bold">BOCA</th>
                         <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
                         <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÊNCIA</th>
@@ -349,7 +348,6 @@ export default function Relatorio() {
                           <td className="border-2 border-border p-1 text-center cursor-move">
                             <GripVertical className="h-3 w-3 mx-auto" />
                           </td>
-                          <td className="border-2 border-border p-1 text-center font-mono text-xs">{idx + 1}</td>
                           {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca)}
                           {renderCelula(ordem, 'cliente', ordem.cliente)}
                           {renderCelula(ordem, 'referencia', ordem.referencia)}
@@ -382,6 +380,7 @@ export default function Relatorio() {
           </Card>
         );
       })}
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }
