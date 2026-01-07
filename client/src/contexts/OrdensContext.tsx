@@ -16,6 +16,9 @@ export interface OrdemProducao {
   dataLancamento: string;
   observacoes: string;
   sequencia: number; // Ordem de execução na máquina
+  dataEntrada: string; // Data de início da produção
+  dataSaida: string; // Data de término da produção (calculada)
+  numeroBoca: number; // Número da boca (1, 2, 3, ...)
 }
 
 interface OrdensContextType {
@@ -49,6 +52,9 @@ const DADOS_PADRAO: OrdemProducao[] = [
     dataLancamento: '2025-12-11',
     observacoes: 'Revestida',
     sequencia: 1,
+    dataEntrada: '2026-01-10',
+    dataSaida: '2026-01-11',
+    numeroBoca: 1,
   },
   {
     id: 'ORD-002',
@@ -66,6 +72,9 @@ const DADOS_PADRAO: OrdemProducao[] = [
     dataLancamento: '2025-12-11',
     observacoes: 'Revestida',
     sequencia: 2,
+    dataEntrada: '2026-01-11',
+    dataSaida: '2026-01-12',
+    numeroBoca: 1,
   },
   {
     id: 'ORD-003',
@@ -83,6 +92,9 @@ const DADOS_PADRAO: OrdemProducao[] = [
     dataLancamento: '2025-12-11',
     observacoes: 'Revestida',
     sequencia: 3,
+    dataEntrada: '2026-01-11',
+    dataSaida: '2026-01-12',
+    numeroBoca: 1,
   },
 ];
 

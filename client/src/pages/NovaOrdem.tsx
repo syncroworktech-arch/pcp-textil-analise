@@ -1,4 +1,3 @@
-import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,7 +8,7 @@ import { useOrdens } from "@/contexts/OrdensContext";
 import { useProdutos } from "@/contexts/ProdutosContext";
 import { getTodosTeares, getTearesCompatíveis, calcularTempoProducao, recomendarTear } from "@/data/teares";
 import { AlertCircle, CheckCircle2, Clock, Plus, Zap } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 
 export default function NovaOrdem() {
@@ -23,10 +22,12 @@ export default function NovaOrdem() {
     largura: '',
     cor: '',
     metros: '',
+    dataEntrada: '',
     dataEntrega: '',
     observacoes: '',
   });
 
+  const [dataSaidaCalculada, setDataSaidaCalculada] = useState<string>('');
   const [recomendacao, setRecomendacao] = useState<any>(null);
   const [erro, setErro] = useState('');
   const [ordemConfirmada, setOrdemConfirmada] = useState(false);
@@ -44,6 +45,24 @@ export default function NovaOrdem() {
 
   const todasTeares = getTodosTeares();
   const produtoSelecionado = produtos[formData.referencia];
+
+  // Calcular data de saída quando data de entrada, metros ou bocas mudam
+  useEffect(() => {
+    if (formData.dataEntrada && formData.metros && bocasEditadas && formData.referencia) {
+      const produto = obterProduto(formData.referencia);
+      if (produto) {
+        const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
+        const horasProducao = metrosPorBoca / produto.velocidadeProducao;
+        const diasProducao = Math.ceil(horasProducao / 12);
+        
+        const dataEntradaObj = new Date(formData.dataEntrada);
+        dataEntradaObj.setDate(dataEntradaObj.getDate() + diasProducao);
+        const dataSaida = dataEntradaObj.toISOString().split('T')[0];
+        
+        setDataSaidaCalculada(dataSaida);
+      }
+    }
+  }, [formData.dataEntrada, formData.metros, bocasEditadas, formData.referencia, obterProduto]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -75,7 +94,7 @@ export default function NovaOrdem() {
   };
 
   const analisarOrdem = () => {
-    if (!formData.op || !formData.cliente || !formData.referencia || !formData.largura || !formData.cor || !formData.metros || !formData.dataEntrega) {
+    if (!formData.op || !formData.cliente || !formData.referencia || !formData.largura || !formData.cor || !formData.metros || !formData.dataEntrada || !formData.dataEntrega) {
       setErro('Preencha todos os campos obrigatórios');
       return;
     }
@@ -114,7 +133,6 @@ export default function NovaOrdem() {
 
     const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
     
-    // Criar uma ordem para cada boca
     for (let i = 0; i < bocasEditadas; i++) {
       const novaOrdem = {
         op: `${formData.op}-BOCA${i + 1}`,
@@ -130,6 +148,9 @@ export default function NovaOrdem() {
         status: 'AGUARDANDO' as const,
         observacoes: formData.observacoes,
         sequencia: 999 + i,
+        dataEntrada: formData.dataEntrada,
+        dataSaida: dataSaidaCalculada,
+        numeroBoca: i + 1,
       };
       
       adicionarOrdem(novaOrdem);
@@ -139,7 +160,8 @@ export default function NovaOrdem() {
     toast.success(`Ordem lançada em ${bocasEditadas} boca(s) no ${tearEditado}!`);
     
     setTimeout(() => {
-      setFormData({ op: '', cliente: '', referencia: '', largura: '', cor: '', metros: '', dataEntrega: '', observacoes: '' });
+      setFormData({ op: '', cliente: '', referencia: '', largura: '', cor: '', metros: '', dataEntrada: '', dataEntrega: '', observacoes: '' });
+      setDataSaidaCalculada('');
       setRecomendacao(null);
       setTearEditado(null);
       setBocasEditadas(null);
@@ -148,286 +170,302 @@ export default function NovaOrdem() {
   };
 
   return (
-    <DashboardLayout>
-      <div className="space-y-8 animate-in fade-in duration-500">
-        <div className="border-b-2 border-border pb-6">
-          <h1 className="text-3xl font-mono font-bold tracking-tight">NOVA ORDEM DE PRODUÇÃO</h1>
-          <p className="text-muted-foreground font-mono text-sm mt-1">
-            LANÇAR NOVA ORDEM COM IA ESPECIALIZADA EM PCP TÊXTIL
-          </p>
-        </div>
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="border-b-2 border-border pb-6">
+        <h1 className="text-3xl font-mono font-bold tracking-tight">NOVA ORDEM DE PRODUÇÃO</h1>
+        <p className="text-muted-foreground font-mono text-sm mt-1">
+          LANÇAR NOVA ORDEM COM IA ESPECIALIZADA EM PCP TÊXTIL
+        </p>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Coluna Principal - Formulário */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Dados da Ordem */}
-            <Card className="brutalist-card">
-              <CardHeader>
-                <CardTitle className="font-mono">DADOS DA ORDEM</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="font-mono font-bold text-sm">OP *</Label>
-                    <Input
-                      value={formData.op}
-                      onChange={(e) => handleInputChange('op', e.target.value)}
-                      placeholder="Ex: 15000"
-                      className="brutalist-input"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="font-mono font-bold text-sm">CLIENTE *</Label>
-                    <Input
-                      value={formData.cliente}
-                      onChange={(e) => handleInputChange('cliente', e.target.value)}
-                      placeholder="Ex: USAFLEX"
-                      className="brutalist-input"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="font-mono font-bold text-sm">METROS *</Label>
-                    <Input
-                      type="number"
-                      value={formData.metros}
-                      onChange={(e) => handleInputChange('metros', e.target.value)}
-                      placeholder="Ex: 500"
-                      className="brutalist-input"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="font-mono font-bold text-sm">DATA ENTREGA *</Label>
-                    <Input
-                      type="date"
-                      value={formData.dataEntrega}
-                      onChange={(e) => handleInputChange('dataEntrega', e.target.value)}
-                      className="brutalist-input"
-                    />
-                  </div>
-                </div>
-
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          {/* Dados da Ordem */}
+          <Card className="brutalist-card">
+            <CardHeader>
+              <CardTitle className="font-mono">DADOS DA ORDEM</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="font-mono font-bold text-sm">OBSERVAÇÕES</Label>
-                  <Textarea
-                    value={formData.observacoes}
-                    onChange={(e) => handleInputChange('observacoes', e.target.value)}
-                    placeholder="Notas adicionais..."
-                    className="brutalist-input min-h-20"
+                  <Label className="font-mono font-bold text-sm">OP *</Label>
+                  <Input
+                    placeholder="Ex: 15000"
+                    value={formData.op}
+                    onChange={(e) => handleInputChange('op', e.target.value)}
+                    className="brutalist-input"
                   />
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Seleção de Produto */}
-            <Card className="brutalist-card">
-              <CardHeader>
-                <CardTitle className="font-mono">PRODUTO *</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label className="font-mono font-bold text-sm">REFERÊNCIA *</Label>
-                  <Select value={formData.referencia} onValueChange={(value) => handleInputChange('referencia', value)}>
-                    <SelectTrigger className="brutalist-input">
-                      <SelectValue placeholder="Selecione ou crie novo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.values(produtos).map((prod) => (
-                        <SelectItem key={prod.referencia} value={prod.referencia}>
-                          {prod.referencia} - {prod.nome}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label className="font-mono font-bold text-sm">CLIENTE *</Label>
+                  <Input
+                    placeholder="Ex: USAFLEX"
+                    value={formData.cliente}
+                    onChange={(e) => handleInputChange('cliente', e.target.value)}
+                    className="brutalist-input"
+                  />
                 </div>
+              </div>
 
-                {produtoSelecionado && (
-                  <>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label className="font-mono font-bold text-sm">LARGURA (mm) *</Label>
-                        <Select value={formData.largura} onValueChange={(value) => handleInputChange('largura', value)}>
-                          <SelectTrigger className="brutalist-input">
-                            <SelectValue placeholder="Selecione" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {produtoSelecionado.larguras.map((larg) => (
-                              <SelectItem key={larg} value={larg.toString()}>
-                                {larg}mm
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="font-mono font-bold text-sm">COR *</Label>
-                        <Select value={formData.cor} onValueChange={(value) => handleInputChange('cor', value)}>
-                          <SelectTrigger className="brutalist-input">
-                            <SelectValue placeholder="Selecione" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {produtoSelecionado.cores.map((cor) => (
-                              <SelectItem key={cor} value={cor}>
-                                {cor}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="font-mono font-bold text-sm">METROS *</Label>
+                  <Input
+                    type="number"
+                    placeholder="Ex: 500"
+                    value={formData.metros}
+                    onChange={(e) => handleInputChange('metros', e.target.value)}
+                    className="brutalist-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="font-mono font-bold text-sm">DATA ENTRADA *</Label>
+                  <Input
+                    type="date"
+                    value={formData.dataEntrada}
+                    onChange={(e) => handleInputChange('dataEntrada', e.target.value)}
+                    className="brutalist-input"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="font-mono font-bold text-sm">DATA SAÍDA (CALCULADA)</Label>
+                  <Input
+                    type="text"
+                    value={dataSaidaCalculada}
+                    disabled
+                    className="brutalist-input bg-gray-100 dark:bg-gray-900/30 cursor-not-allowed"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="font-mono font-bold text-sm">DATA ENTREGA *</Label>
+                  <Input
+                    type="date"
+                    value={formData.dataEntrega}
+                    onChange={(e) => handleInputChange('dataEntrega', e.target.value)}
+                    className="brutalist-input"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="font-mono font-bold text-sm">OBSERVAÇÕES</Label>
+                <Textarea
+                  value={formData.observacoes}
+                  onChange={(e) => handleInputChange('observacoes', e.target.value)}
+                  placeholder="Notas adicionais..."
+                  className="brutalist-input min-h-20"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Seleção de Produto */}
+          <Card className="brutalist-card">
+            <CardHeader>
+              <CardTitle className="font-mono">PRODUTO *</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="font-mono font-bold text-sm">REFERÊNCIA *</Label>
+                <Select value={formData.referencia} onValueChange={(value) => handleInputChange('referencia', value)}>
+                  <SelectTrigger className="brutalist-input">
+                    <SelectValue placeholder="Selecione ou crie novo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.values(produtos).map((prod) => (
+                      <SelectItem key={prod.referencia} value={prod.referencia}>
+                        {prod.referencia} - {prod.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {produtoSelecionado && (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="font-mono font-bold text-sm">LARGURA (mm) *</Label>
+                      <Select value={formData.largura} onValueChange={(value) => handleInputChange('largura', value)}>
+                        <SelectTrigger className="brutalist-input">
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {produtoSelecionado.larguras.map((larg) => (
+                            <SelectItem key={larg} value={larg.toString()}>
+                              {larg}mm
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
-
-                    <div className="flex gap-2 pt-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="border-border flex-1"
-                        onClick={() => {
-                          const novaLarg = prompt('Digite a nova largura (mm):');
-                          if (novaLarg) {
-                            adicionarLargura(formData.referencia, parseFloat(novaLarg));
-                            toast.success('Largura adicionada!');
-                          }
-                        }}
-                      >
-                        <Plus className="h-3 w-3 mr-1" />
-                        Adicionar Largura
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="border-border flex-1"
-                        onClick={() => {
-                          const novaCor = prompt('Digite a nova cor:');
-                          if (novaCor) {
-                            adicionarCor(formData.referencia, novaCor);
-                            toast.success('Cor adicionada!');
-                          }
-                        }}
-                      >
-                        <Plus className="h-3 w-3 mr-1" />
-                        Adicionar Cor
-                      </Button>
+                    <div className="space-y-2">
+                      <Label className="font-mono font-bold text-sm">COR *</Label>
+                      <Select value={formData.cor} onValueChange={(value) => handleInputChange('cor', value)}>
+                        <SelectTrigger className="brutalist-input">
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {produtoSelecionado.cores.map((cor) => (
+                            <SelectItem key={cor} value={cor}>
+                              {cor}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
+                  </div>
 
-            {/* Novo Produto */}
-            <Card className="brutalist-card border-yellow-400 bg-yellow-50/30 dark:bg-yellow-900/10">
-              <CardHeader>
-                <CardTitle className="font-mono text-sm">CRIAR NOVO PRODUTO</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex gap-2 pt-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-border flex-1"
+                      onClick={() => {
+                        const novaLarg = prompt('Digite a nova largura (mm):');
+                        if (novaLarg) {
+                          adicionarLargura(formData.referencia, parseFloat(novaLarg));
+                          toast.success('Largura adicionada!');
+                        }
+                      }}
+                    >
+                      <Plus className="h-3 w-3 mr-1" />
+                      Adicionar Largura
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-border flex-1"
+                      onClick={() => {
+                        const novaCor = prompt('Digite a nova cor:');
+                        if (novaCor) {
+                          adicionarCor(formData.referencia, novaCor);
+                          toast.success('Cor adicionada!');
+                        }
+                      }}
+                    >
+                      <Plus className="h-3 w-3 mr-1" />
+                      Adicionar Cor
+                    </Button>
+                  </div>
+                </>
+              )}
+
+              {/* Criar Novo Produto */}
+              <div className="border-t-2 border-border pt-4 mt-4">
+                <h3 className="font-mono font-bold text-sm mb-3">CRIAR NOVO PRODUTO</h3>
+                <div className="grid grid-cols-2 gap-2 mb-3">
                   <Input
                     placeholder="Referência"
                     value={novoReferencia}
                     onChange={(e) => setNovoReferencia(e.target.value)}
-                    className="brutalist-input h-8 text-xs"
+                    className="brutalist-input text-xs"
                   />
                   <Input
                     placeholder="Nome"
                     value={novoNome}
                     onChange={(e) => setNovoNome(e.target.value)}
-                    className="brutalist-input h-8 text-xs"
+                    className="brutalist-input text-xs"
                   />
                 </div>
-                <div className={`grid gap-2 ${novoReferencia.toUpperCase().startsWith('EL') ? 'grid-cols-4' : 'grid-cols-3'}`}>
+                <div className="grid grid-cols-3 gap-2 mb-3">
                   <Input
-                    type="number"
                     placeholder="Produção por Hora (m/h)"
+                    type="number"
                     value={novaVelocidade}
                     onChange={(e) => setNovaVelocidade(e.target.value)}
-                    className="brutalist-input h-8 text-xs"
+                    className="brutalist-input text-xs"
                   />
                   <Input
-                    type="number"
                     placeholder="Largura (mm)"
+                    type="number"
                     value={novaLargura}
                     onChange={(e) => setNovaLargura(e.target.value)}
-                    className="brutalist-input h-8 text-xs"
+                    className="brutalist-input text-xs"
                   />
                   <Input
                     placeholder="Cor"
                     value={novaCor}
                     onChange={(e) => setNovaCor(e.target.value)}
-                    className="brutalist-input h-8 text-xs"
+                    className="brutalist-input text-xs"
                   />
-                  {novoReferencia.toUpperCase().startsWith('EL') && (
-                    <Input
-                      placeholder="Cor Borracha"
-                      className="brutalist-input h-8 text-xs"
-                    />
-                  )}
                 </div>
                 <Button
-                  size="sm"
                   onClick={adicionarNovoProduto}
-                  className="brutalist-btn w-full h-8 text-xs"
+                  className="brutalist-btn w-full"
                 >
-                  <Plus className="h-3 w-3 mr-1" />
-                  Criar Produto
+                  <Plus className="h-3 w-3 mr-2" />
+                  CRIAR PRODUTO
                 </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Botão Analisar */}
+          <Button
+            onClick={analisarOrdem}
+            className="brutalist-btn w-full h-12 text-base"
+          >
+            <Zap className="h-4 w-4 mr-2" />
+            ANALISAR COM IA
+          </Button>
+        </div>
+
+        {/* Painel de Recomendação */}
+        <div className="space-y-4">
+          {erro && (
+            <Card className="border-2 border-red-500 bg-red-50 dark:bg-red-950/20">
+              <CardContent className="pt-6">
+                <div className="flex gap-3">
+                  <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <p className="font-mono text-sm text-red-700 dark:text-red-300">{erro}</p>
+                </div>
               </CardContent>
             </Card>
+          )}
 
-            {/* Botão Analisar */}
-            <Button
-              onClick={analisarOrdem}
-              className="brutalist-btn w-full h-10"
-            >
-              <Zap className="mr-2 h-4 w-4" />
-              ANALISAR COM IA
-            </Button>
-          </div>
+          {recomendacao && (
+            <Card className="brutalist-card border-2 border-primary">
+              <CardHeader>
+                <CardTitle className="font-mono flex items-center gap-2">
+                  <Zap className="h-4 w-4" />
+                  RECOMENDAÇÃO IA
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="bg-primary/10 p-4 rounded border-2 border-primary">
+                  <p className="font-mono font-bold text-sm mb-2">TEAR RECOMENDADO</p>
+                  <p className="font-mono text-lg font-bold">{recomendacao.tear.id}</p>
+                  <p className="font-mono text-xs text-muted-foreground mt-1">{recomendacao.tear.descricao}</p>
+                </div>
 
-          {/* Coluna Lateral - Recomendação */}
-          <div className="space-y-6">
-            {erro && (
-              <Card className="brutalist-card border-red-300 bg-red-50 dark:bg-red-900/20">
-                <CardContent className="pt-6">
-                  <div className="flex gap-3">
-                    <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                    <p className="font-mono text-sm text-red-800 dark:text-red-300">{erro}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-secondary/50 p-3 rounded border border-border">
+                    <p className="font-mono font-bold text-xs mb-1">BOCAS</p>
+                    <p className="font-mono text-2xl font-bold">{recomendacao.bocasRecomendadas}</p>
                   </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {ordemConfirmada && (
-              <Card className="brutalist-card border-green-300 bg-green-50 dark:bg-green-900/20">
-                <CardContent className="pt-6">
-                  <div className="flex gap-3 items-center">
-                    <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
-                    <div>
-                      <p className="font-mono font-bold text-green-800 dark:text-green-300">Ordem lançada!</p>
-                      <p className="font-mono text-xs text-green-700 dark:text-green-400">Distribuída por bocas</p>
-                    </div>
+                  <div className="bg-secondary/50 p-3 rounded border border-border">
+                    <p className="font-mono font-bold text-xs mb-1">TEMPO TOTAL</p>
+                    <p className="font-mono text-lg font-bold">{(recomendacao.tempoProducaoMinutos / 60).toFixed(1)}h</p>
                   </div>
-                </CardContent>
-              </Card>
-            )}
+                </div>
 
-            {recomendacao && (
-              <Card className="brutalist-card border-green-300 bg-green-50 dark:bg-green-900/20 sticky top-4">
-                <CardHeader>
-                  <CardTitle className="font-mono flex items-center gap-2 text-green-800 dark:text-green-300">
-                    <CheckCircle2 className="h-5 w-5" />
-                    RECOMENDAÇÃO IA
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="bg-white dark:bg-black/30 p-4 border-2 border-green-400 rounded-none">
-                    <div className="text-xs font-mono text-muted-foreground mb-1">TEAR RECOMENDADO</div>
+                <div className="space-y-3 border-t-2 border-border pt-3">
+                  <div>
+                    <Label className="font-mono font-bold text-xs">TEAR (EDITÁVEL)</Label>
                     <Select value={tearEditado || ''} onValueChange={setTearEditado}>
-                      <SelectTrigger className="brutalist-input">
+                      <SelectTrigger className="brutalist-input text-sm mt-1">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {todasTeares.map((tear) => (
+                        {getTearesCompatíveis(
+                          formData.referencia,
+                          parseFloat(formData.largura),
+                          formData.cor
+                        ).map((tear) => (
                           <SelectItem key={tear.id} value={tear.id}>
                             {tear.id} - {tear.descricao}
                           </SelectItem>
@@ -436,48 +474,41 @@ export default function NovaOrdem() {
                     </Select>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="border-2 border-border p-3 bg-secondary/20">
-                      <div className="text-xs font-mono text-muted-foreground">BOCAS</div>
-                      <Input
-                        type="number"
-                        value={bocasEditadas || ''}
-                        onChange={(e) => setBocasEditadas(parseInt(e.target.value) || 1)}
-                        className="brutalist-input h-8 text-sm font-bold mt-1"
-                        min="1"
-                      />
-                    </div>
-                    <div className="border-2 border-border p-3 bg-secondary/20">
-                      <div className="text-xs font-mono text-muted-foreground">METROS/BOCA</div>
-                      <div className="text-sm font-mono font-bold mt-2">
-                        {bocasEditadas ? (parseFloat(formData.metros) / bocasEditadas).toFixed(1) : '0'}
-                      </div>
-                    </div>
+                  <div>
+                    <Label className="font-mono font-bold text-xs">BOCAS (EDITÁVEL)</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      max="10"
+                      value={bocasEditadas || ''}
+                      onChange={(e) => setBocasEditadas(parseInt(e.target.value) || 1)}
+                      className="brutalist-input text-sm mt-1"
+                    />
                   </div>
+                </div>
 
-                  <div className="bg-blue-50 dark:bg-blue-900/20 p-3 border-l-4 border-blue-500">
-                    <div className="text-xs font-mono font-bold text-blue-800 dark:text-blue-300 mb-1">
-                      TEMPO TOTAL
-                    </div>
-                    <div className="text-sm font-mono text-blue-700 dark:text-blue-400 flex items-center gap-2">
-                      <Clock className="h-4 w-4" />
-                      {recomendacao.tempoHoras}h
-                    </div>
-                  </div>
-
-                  <Button
-                    className="brutalist-btn w-full h-10 text-sm"
-                    onClick={confirmarProgramacao}
-                  >
-                    <Zap className="mr-2 h-4 w-4" />
-                    CONFIRMAR PROGRAMAÇÃO
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-          </div>
+                <Button
+                  onClick={confirmarProgramacao}
+                  className="brutalist-btn w-full mt-4"
+                  disabled={ordemConfirmada}
+                >
+                  {ordemConfirmada ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                      CONFIRMADO!
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                      CONFIRMAR PROGRAMAÇÃO
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
-    </DashboardLayout>
+    </div>
   );
 }
