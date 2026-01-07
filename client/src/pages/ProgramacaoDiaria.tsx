@@ -9,6 +9,7 @@ import { useAlertas } from "@/hooks/useAlertas";
 import { getTodosTeares } from "@/data/teares";
 import { Download, GripVertical, Printer, Save, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { ehProducaoAtual } from "@/lib/sequenciadorBocas";
 
 export default function ProgramacaoDiaria() {
   const { ordens, atualizarOrdem, removerOrdem, reordenarOrdensTear } = useOrdens();
@@ -113,7 +114,9 @@ export default function ProgramacaoDiaria() {
             </Button>
           </div>
         ) : (
-          <span>{valor}</span>
+          <span className={ehProducaoAtual(ordem, ordens) ? 'text-black dark:text-white font-bold' : 'text-blue-600 dark:text-blue-400'}>
+            {valor}
+          </span>
         )}
       </td>
     );
@@ -275,6 +278,8 @@ export default function ProgramacaoDiaria() {
                         onDrop={() => handleDrop(idx)}
                         className={`border-b border-border hover:bg-secondary/20 ${
                           draggedItem?.id === ordem.id ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
+                        } ${
+                          ehProducaoAtual(ordem, ordens) ? 'bg-white dark:bg-background' : 'bg-blue-50 dark:bg-blue-950/10'
                         }`}
                       >
                         <td className="border-2 border-border p-1 text-center cursor-move">

@@ -9,6 +9,7 @@ import { getTodosTeares } from "@/data/teares";
 import { Download, GripVertical, Printer, Save, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import { ehProducaoAtual } from "@/lib/sequenciadorBocas";
 
 export default function Relatorio() {
   const { ordens, atualizarOrdem, removerOrdem, reordenarOrdensTear } = useOrdens();
@@ -228,7 +229,9 @@ export default function Relatorio() {
     return (
       <td
         key={celulaId}
-        className="border-2 border-border p-1 font-mono text-xs cursor-pointer hover:bg-secondary/50 transition-colors"
+        className={`border-2 border-border p-1 font-mono text-xs cursor-pointer hover:bg-secondary/50 transition-colors ${
+          ehProducaoAtual(ordem, ordens) ? 'text-black dark:text-white font-bold' : 'text-blue-600 dark:text-blue-400'
+        }`}
         onClick={() => iniciarEdicaoCelula(ordem.id, campo, valor)}
       >
         {valor}
@@ -343,6 +346,8 @@ export default function Relatorio() {
                           onDrop={() => handleDrop(idx, (from, to) => reordenarLinhas(tearId, from, to))}
                           className={`border-b border-border hover:bg-secondary/20 ${
                             draggedItem?.id === ordem.id ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
+                          } ${
+                            ehProducaoAtual(ordem, ordens) ? 'bg-white dark:bg-background' : 'bg-blue-50 dark:bg-blue-950/10'
                           }`}
                         >
                           <td className="border-2 border-border p-1 text-center cursor-move">
