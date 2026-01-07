@@ -14,8 +14,8 @@ import Performance from "./pages/Performance";
 import Praticas from "./pages/Praticas";
 import ProgramacaoDiaria from "./pages/ProgramacaoDiaria";
 import Relatorio from "./pages/Relatorio";
-
 function Router() {
+  // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
       <Route path="/" component={Home} />
