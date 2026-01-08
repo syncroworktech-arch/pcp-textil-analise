@@ -342,41 +342,41 @@ export default function Montagens() {
           </Button>
         </div>
 
-        <div className="overflow-x-auto border rounded-lg">
-          <table className="w-full">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
             <thead>
-              <tr className="bg-gray-100">
-                <th className="px-4 py-2 text-left">OP</th>
-                <th className="px-4 py-2 text-left">Cliente</th>
-                <th className="px-4 py-2 text-left">Referência</th>
-                <th className="px-4 py-2 text-left">Largura</th>
-                <th className="px-4 py-2 text-left">Cor</th>
-                <th className="px-4 py-2 text-left">Metros</th>
-                <th className="px-4 py-2 text-left">Entrada</th>
-                <th className="px-4 py-2 text-left">Saída</th>
-                <th className="px-4 py-2 text-left">Entrega</th>
-                <th className="px-4 py-2 text-left">Status</th>
-                <th className="px-4 py-2 text-left">Prioridade</th>
-                <th className="px-4 py-2 text-left">Tear</th>
-                <th className="px-4 py-2 text-center">Ações</th>
+              <tr className="bg-primary text-primary-foreground">
+                <th className="border-2 border-border p-1 text-left font-mono font-bold">OP</th>
+                <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
+                <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÜNCIA</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
+                <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">METROS</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTRADA</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">STATUS</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">PRIORIDADE</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">TEAR</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">AÇÕES</th>
               </tr>
             </thead>
             <tbody>
               {montagensOrdenadas.map((montagem) => (
-                <tr key={montagem.id} className="border-t hover:bg-gray-50">
-                  <td className="px-4 py-2">{renderCelula(montagem, 'op', montagem.op)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'cliente', montagem.cliente)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'referencia', montagem.referencia)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'largura', montagem.largura)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'cor', montagem.cor)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'metros', montagem.metros)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'entrada', montagem.entrada)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'saida', montagem.saida)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'entrega', montagem.entrega)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'status', montagem.status)}</td>
-                  <td className="px-4 py-2">{renderCelula(montagem, 'prioridade', montagem.prioridade)}</td>
-                  <td className="px-4 py-2">TEAR-{String(montagem.maquinaId).padStart(2, '0')}</td>
-                  <td className="px-4 py-2 text-center">
+                <tr key={montagem.id} className="border-b border-border hover:bg-secondary/20 transition-all bg-white dark:bg-background">
+                  <td className="border-2 border-border p-1">{renderCelula(montagem, 'op', montagem.op)}</td>
+                  <td className="border-2 border-border p-1">{renderCelula(montagem, 'cliente', montagem.cliente)}</td>
+                  <td className="border-2 border-border p-1">{renderCelula(montagem, 'referencia', montagem.referencia)}</td>
+                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'largura', montagem.largura)}</td>
+                  <td className="border-2 border-border p-1">{renderCelula(montagem, 'cor', montagem.cor)}</td>
+                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'metros', montagem.metros)}</td>
+                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrada', montagem.entrada)}</td>
+                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'saida', montagem.saida)}</td>
+                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrega', montagem.entrega)}</td>
+                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'status', montagem.status)}</td>
+                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'prioridade', montagem.prioridade)}</td>
+                  <td className="border-2 border-border p-1 text-center font-mono">TEAR-{String(montagem.maquinaId).padStart(2, '0')}</td>
+                  <td className="border-2 border-border p-1 text-center">
                     <button
                       onClick={() => removerMontagemFunc(montagem.id)}
                       className="text-red-500 hover:text-red-700"

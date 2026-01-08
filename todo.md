@@ -166,3 +166,9 @@
 - [x] Corrigir erro "k?.split is not a function" em formatarData
 - [x] Corrigir função extrairValorBruto para validar tipos de dados
 - [x] Testar página de Montagens - confirmado que funciona corretamente
+
+
+## Estilo da Planilha de Montagens (Concluído)
+- [x] Analisar estilos de Programação Diária
+- [x] Aplicar mesmos estilos em Montagens
+- [x] Testar visual e confirmar que ficou igual - confirmado que está idêntico
