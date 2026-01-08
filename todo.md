@@ -92,3 +92,12 @@
 - [x] Adicionar aba Montagens no menu
 - [x] Testar fluxo completo de Reposicao
 - [x] Testar fluxo completo de Montagem
+
+
+## Correcao - Montagens para Toda Empresa (Concluido)
+- [x] Adicionar campo prioridade à interface OrdemProducao
+- [x] Remover seletor de tear de Montagens.tsx
+- [x] Adicionar coluna Tear à tabela
+- [x] Adicionar coluna Prioridade com opções 1°, 2°, 3°, 4°
+- [x] Implementar ordenação por prioridade
+- [x] Testar funcionalidade completa

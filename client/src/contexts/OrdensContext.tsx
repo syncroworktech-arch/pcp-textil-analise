@@ -22,6 +22,7 @@ export interface OrdemProducao {
   numeroBoca: number; // Número da boca (1, 2, 3, ...)
   metrosPorHora: number; // Produtividade do produto em metros/hora
   tipoProducao: 'REPOSICAO' | 'MONTAGEM'; // Tipo de produção
+  prioridade?: '1°' | '2°' | '3°' | '4°'; // Prioridade de montagem (apenas para MONTAGEM)
 }
 
 interface OrdensContextType {
