@@ -183,6 +183,8 @@ export default function ProgramacaoDiaria() {
     const valorEdicao = estadoEdicao?.valor ?? '';
     const isAzul = deveSerAzul(ordem);
     
+
+    
     // Valor formatado para exibição
     let valorExibicao = valor;
     if (campo === 'largura') {
@@ -192,10 +194,8 @@ export default function ProgramacaoDiaria() {
     }
     
     const handleStatusChange = (novoStatus: string) => {
-      // Atualizar valor de edição
       atualizarValorEdicao(ordem.id, campo, novoStatus);
       
-      // Salvar imediatamente
       const atualizacao: any = {};
       const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
       if (statusValidos.includes(novoStatus)) {
@@ -203,7 +203,6 @@ export default function ProgramacaoDiaria() {
         atualizarOrdem(ordem.id, atualizacao);
       }
       
-      // Cancelar edição
       cancelarEdicaoCelula(ordem.id, campo);
     };
     

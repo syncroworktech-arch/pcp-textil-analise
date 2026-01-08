@@ -64,3 +64,11 @@
 - [x] Aplicar sistema de edição individual nas programações da IA
 - [x] Garantir isolamento de edições por linha
 - [x] Testar edição em programações geradas pela IA
+
+
+## BUG CRÍTICO - Edição em Massa (Corrigido)
+- [x] Analisar por que alterar status de uma linha altera todas as linhas
+- [x] Corrigir isolamento de edições por ID de ordem
+- [x] Testar que apenas a linha clicada é alterada
+- [x] Verificar se o mesmo bug existe em Relatorio.tsx
+- [x] Garantir que não aconteça em outras máquinas/teares
