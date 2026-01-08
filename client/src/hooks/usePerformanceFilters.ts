@@ -21,7 +21,7 @@ export interface FilterState {
 
 // Dados simulados para diferentes máquinas e períodos
 const generateMachineData = (): PerformanceData[] => {
-  const machines = ['TEAR-01', 'TEAR-02', 'TEAR-03', 'TEAR-04', 'TEAR-05', 'TEAR-06'];
+  const machines = ['TEAR-01', 'TEAR-02', 'TEAR-03', 'TEAR-04', 'TEAR-05', 'TEAR-06', 'TEAR-07', 'TEAR-08', 'TEAR-09', 'TEAR-10'];
   const data: PerformanceData[] = [];
   const today = new Date();
 
