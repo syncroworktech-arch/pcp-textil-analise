@@ -80,3 +80,5 @@
 - [x] Implementar edicao individual para ordens da IA
 - [x] Testar edicao individual em ordens da IA
 - [x] Garantir isolamento completo de edicoes
+- [x] Corrigir geracao de IDs unicos para evitar colisoes
+- [x] Testar IDs unicos para 4 bocas em sequencia

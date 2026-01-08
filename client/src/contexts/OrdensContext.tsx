@@ -127,7 +127,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
   }, [ordens]);
 
   const adicionarOrdem = useCallback((ordem: Omit<OrdemProducao, 'id' | 'dataLancamento'>) => {
-    const novoId = `ORD-${String(ordens.length + 1).padStart(3, '0')}`;
+    const novoId = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     const novaOrdem: OrdemProducao = {
       ...ordem,
       id: novoId,
@@ -136,7 +136,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
     
     setOrdens((prev) => [...prev, novaOrdem]);
     return novoId;
-  }, [ordens.length]);
+  }, []);
 
   const atualizarOrdem = useCallback((id: string, dados: Partial<OrdemProducao>) => {
     setOrdens((prev) =>
