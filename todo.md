@@ -108,3 +108,11 @@
 - [x] Aplicar em NovaOrdem.tsx
 - [x] Aplicar em ProgramacaoDiaria.tsx
 - [x] Testar calculo de datas
+
+
+## Persistencia de Montagens em Banco de Dados (Concluido)
+- [x] Adicionar tabela de montagens no banco de dados
+- [x] Criar procedimentos tRPC para CRUD de montagens
+- [x] Integrar tRPC em Montagens.tsx
+- [x] Adicionar botoes de Download e Impressao
+- [x] Testar persistencia completa

@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean, date } from "drizzle-orm/mysql-core";
 import { relations } from "drizzle-orm";
 
 /**
@@ -97,4 +97,34 @@ export const maquinasRelacoes = relations(maquinas, ({ one, many }) => ({
 export const ordensProducaoRelacoes = relations(ordensProducao, ({ one }) => ({
   usuario: one(users, { fields: [ordensProducao.userId], references: [users.id] }),
   maquina: one(maquinas, { fields: [ordensProducao.maquinaId], references: [maquinas.id] }),
+}));
+
+// Tabela de montagens
+export const montagens = mysqlTable("montagens", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  maquinaId: int("maquinaId").notNull(),
+  op: varchar("op", { length: 255 }).notNull(),
+  cliente: varchar("cliente", { length: 255 }),
+  referencia: varchar("referencia", { length: 255 }),
+  largura: varchar("largura", { length: 50 }),
+  cor: varchar("cor", { length: 100 }),
+  metros: varchar("metros", { length: 50 }),
+  entrada: date("entrada"),
+  saida: date("saida"),
+  entrega: date("entrega"),
+  status: varchar("status", { length: 50 }).default("AGUARDANDO").notNull(),
+  prioridade: varchar("prioridade", { length: 10 }).default("4°").notNull(),
+  ativo: boolean("ativo").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Montagem = typeof montagens.$inferSelect;
+export type InsertMontagem = typeof montagens.$inferInsert;
+
+// Relações atualizadas
+export const montagesRelacoes = relations(montagens, ({ one }) => ({
+  usuario: one(users, { fields: [montagens.userId], references: [users.id] }),
+  maquina: one(maquinas, { fields: [montagens.maquinaId], references: [maquinas.id] }),
 }));

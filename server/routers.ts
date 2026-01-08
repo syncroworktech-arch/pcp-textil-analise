@@ -3,7 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto } from "./db";
+import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -129,6 +129,56 @@ export const appRouter = router({
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(({ input }) => removerProduto(input.id)),
+  }),
+
+  montagens: router({
+    listar: protectedProcedure.query(({ ctx }) =>
+      getMontagensPorUsuario(ctx.user.id)
+    ),
+    criar: protectedProcedure
+      .input(z.object({
+        maquinaId: z.number(),
+        op: z.string(),
+        cliente: z.string().optional(),
+        referencia: z.string().optional(),
+        largura: z.string().optional(),
+        cor: z.string().optional(),
+        metros: z.string().optional(),
+        entrada: z.date().optional(),
+        saida: z.date().optional(),
+        entrega: z.date().optional(),
+        status: z.enum(["AGUARDANDO", "EM MONTAGEM", "CONCLUÍDO", "CANCELADA"]).optional(),
+        prioridade: z.enum(["1°", "2°", "3°", "4°"]).optional(),
+      }))
+      .mutation(({ ctx, input }) =>
+        criarMontagem({
+          userId: ctx.user.id,
+          ...input,
+        })
+      ),
+    atualizar: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        maquinaId: z.number().optional(),
+        op: z.string().optional(),
+        cliente: z.string().optional(),
+        referencia: z.string().optional(),
+        largura: z.string().optional(),
+        cor: z.string().optional(),
+        metros: z.string().optional(),
+        entrada: z.date().optional(),
+        saida: z.date().optional(),
+        entrega: z.date().optional(),
+        status: z.enum(["AGUARDANDO", "EM MONTAGEM", "CONCLUÍDO", "CANCELADA"]).optional(),
+        prioridade: z.enum(["1°", "2°", "3°", "4°"]).optional(),
+      }))
+      .mutation(({ input }) => {
+        const { id, ...data } = input;
+        return atualizarMontagem(id, data);
+      }),
+    remover: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(({ input }) => removerMontagem(input.id)),
   }),
 });
 

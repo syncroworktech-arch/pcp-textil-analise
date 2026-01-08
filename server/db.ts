@@ -1,6 +1,6 @@
 import { eq, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, maquinas, ordensProducao, InsertMaquina, InsertOrdemProducao, produtos, InsertProduto } from "../drizzle/schema";
+import { InsertUser, users, maquinas, ordensProducao, InsertMaquina, InsertOrdemProducao, produtos, InsertProduto, montagens, InsertMontagem } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -170,4 +170,30 @@ export async function getProdutoById(id: number) {
   // Não filtrar por ativo aqui - retornar o produto independentemente do status
   const result = await db.select().from(produtos).where(eq(produtos.id, id)).limit(1);
   return result.length > 0 ? result[0] : null;
+}
+
+
+export async function getMontagensPorUsuario(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(montagens).where(and(eq(montagens.userId, userId), eq(montagens.ativo, true))).orderBy(montagens.prioridade);
+}
+
+export async function criarMontagem(data: InsertMontagem) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(montagens).values(data);
+  return result;
+}
+
+export async function atualizarMontagem(id: number, data: Partial<InsertMontagem>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return await db.update(montagens).set(data).where(eq(montagens.id, id));
+}
+
+export async function removerMontagem(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return await db.delete(montagens).where(eq(montagens.id, id));
 }
