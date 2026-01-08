@@ -131,3 +131,18 @@
 - [x] Mover hooks para dentro da função do componente
 - [x] Testar página Montagens após correção
 - [x] Verificar que não há mais erros de "Invalid hook call"
+
+
+## BUG - Montagem não aparece na planilha (Corrigido)
+- [x] Diagnosticar por que montagem criada não aparece em Montagens.tsx
+- [x] Identificar que não havia chamada tRPC para salvar no banco
+- [x] Adicionar mutação tRPC em NovaOrdem.tsx
+- [x] Testar e confirmar que montagens agora aparecem
+
+## Melhorias de UI/UX (Concluído)
+- [x] Renomear "Análise de Planilha" para "Tutorial" no menu
+- [x] Expandir tutorial com conteúdo muito mais completo
+- [x] Adicionar 9 seções detalhadas com exemplos práticos
+- [x] Adicionar dicas de produtividade
+- [x] Adicionar troubleshooting completo
+- [x] Adicionar 10 perguntas frequentes respondidas

@@ -13,10 +13,12 @@ import { toast } from "sonner";
 import { calcularDistribuicaoBocas } from "@/lib/bocasDistribution";
 import { recomendarTearInteligente } from "@/lib/recomendadorInteligente";
 import DashboardLayout from "@/components/DashboardLayout";
+import { trpc } from "@/lib/trpc";
 
 export default function NovaOrdem() {
   const { adicionarOrdem, ordens } = useOrdens();
   const { produtos, obterProduto, adicionarProduto } = useProdutos();
+  const criarMontagemMutation = trpc.montagens.criar.useMutation();
   
   const [formData, setFormData] = useState({
     op: '',
@@ -234,6 +236,25 @@ export default function NovaOrdem() {
       };
       
       adicionarOrdem(novaOrdem);
+      
+      // Se for MONTAGEM, salvar também no banco de dados
+      if (tipoProducao === 'MONTAGEM') {
+        const maquinaId = parseInt(tearEditado?.replace('TEAR-', '') || '1');
+        criarMontagemMutation.mutate({
+          maquinaId,
+          op: novaOrdem.op,
+          cliente: novaOrdem.cliente,
+          referencia: novaOrdem.referencia,
+          largura: novaOrdem.largura.toString(),
+          cor: novaOrdem.cor,
+          metros: novaOrdem.metros.toString(),
+          entrada: new Date(novaOrdem.dataEntrada),
+          saida: new Date(novaOrdem.dataSaida),
+          entrega: new Date(novaOrdem.dataEntrega),
+          status: 'AGUARDANDO',
+          prioridade: '3°',
+        });
+      }
     });
 
     setOrdemConfirmada(true);

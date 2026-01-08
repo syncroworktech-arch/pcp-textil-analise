@@ -19,7 +19,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     { icon: LayoutDashboard, label: "Dashboard PCP", href: "/dashboard" },
     { icon: Calendar, label: "Programação Diária", href: "/programacao-diaria" },
     { icon: Box, label: "Montagens", href: "/montagens" },
-    { icon: FileSpreadsheet, label: "Análise Planilha", href: "/analise" },
+    { icon: FileSpreadsheet, label: "Tutorial", href: "/analise" },
     { icon: Activity, label: "Performance", href: "/performance" },
     { icon: Printer, label: "Relatório Diário", href: "/relatorio" },
     { icon: BarChart3, label: "Melhores Práticas", href: "/praticas" },
