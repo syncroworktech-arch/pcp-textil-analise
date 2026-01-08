@@ -67,9 +67,9 @@ export default function NovaOrdem() {
 
     const dataEntrada = new Date(formData.dataEntrada);
     const bocas = bocasEditadas || 1;
-    const metrosPorBoca = parseFloat(formData.metros) / bocas;
-    const horasPorBoca = metrosPorBoca / produto.velocidadeProducao;
-    const diasNecessarios = Math.ceil(horasPorBoca / 12);
+    const horasNecessarias = parseFloat(formData.metros) / (produto.velocidadeProducao * bocas);
+    const horasPorDia = 12;
+    const diasNecessarios = Math.ceil(horasNecessarias / horasPorDia);
     
     const dataSaida = new Date(dataEntrada);
     dataSaida.setDate(dataSaida.getDate() + diasNecessarios);
@@ -443,7 +443,10 @@ export default function NovaOrdem() {
                   <div className="space-y-3 border-t-2 border-border pt-3">
                     <div>
                       <Label className="font-mono font-bold text-xs">TEAR (EDITÁVEL)</Label>
-                      <Select value={tearEditado || ''} onValueChange={setTearEditado}>
+                      <Select value={tearEditado || ''} onValueChange={(value) => {
+                        setTearEditado(value);
+                        calcularDataSaida();
+                      }}>
                         <SelectTrigger className="brutalist-input text-sm mt-1">
                           <SelectValue />
                         </SelectTrigger>
