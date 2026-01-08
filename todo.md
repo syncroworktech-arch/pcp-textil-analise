@@ -9,6 +9,17 @@
 - [ ] Aplicar em Relatório Diário
 - [ ] Testar em múltiplos teares
 
+## Persistência de Produtos (Concluído)
+- [x] Adicionar tabela de produtos no banco de dados
+- [x] Criar procedimentos tRPC para CRUD de produtos
+- [x] Criar aba "Cadastro de Produtos" em Configurações
+- [x] Implementar listagem de produtos
+- [x] Implementar criação de produtos
+- [x] Implementar edição de produtos
+- [x] Implementar exclusão de produtos
+- [x] Sincronizar produtos no NovaOrdem.tsx com banco de dados
+- [x] Testar persistência de produtos ao recarregar página
+
 ## Funcionalidades Concluídas
 - [x] Landing page com login via Manus OAuth
 - [x] Página de Configurações funcional

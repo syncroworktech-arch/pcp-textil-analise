@@ -63,7 +63,7 @@ export default function NovaOrdem() {
     if (!formData.dataEntrada || !formData.metros || !formData.referencia) return;
     
     const produto = obterProduto(formData.referencia);
-    if (!produto) return;
+    if (!produto || !produto.velocidadeProducao) return;
 
     const dataEntrada = new Date(formData.dataEntrada);
     const bocas = bocasEditadas || 1;

@@ -3,7 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, getMaquinasPorUsuario, criarMaquina } from "./db";
+import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -83,6 +83,49 @@ export const appRouter = router({
           ...input,
         })
       ),
+  }),
+
+  produtos: router({
+    listar: protectedProcedure.query(({ ctx }) =>
+      getProdutosPorUsuario(ctx.user.id)
+    ),
+    criar: protectedProcedure
+      .input(z.object({
+        referencia: z.string(),
+        nome: z.string(),
+        metrosPorHora: z.number(),
+        largura: z.string().optional(),
+        cor: z.string().optional(),
+        descricao: z.string().optional(),
+      }))
+      .mutation(({ ctx, input }) =>
+        criarProduto({
+          userId: ctx.user.id,
+          referencia: input.referencia,
+          nome: input.nome,
+          metrosPorHora: input.metrosPorHora.toString(),
+          largura: input.largura,
+          cor: input.cor,
+          descricao: input.descricao,
+        })
+      ),
+    atualizar: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        referencia: z.string().optional(),
+        nome: z.string().optional(),
+        metrosPorHora: z.string().optional(),
+        largura: z.string().optional(),
+        cor: z.string().optional(),
+        descricao: z.string().optional(),
+      }))
+      .mutation(({ input }) => {
+        const { id, ...data } = input;
+        return atualizarProduto(id, data);
+      }),
+    remover: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(({ input }) => removerProduto(input.id)),
   }),
 });
 

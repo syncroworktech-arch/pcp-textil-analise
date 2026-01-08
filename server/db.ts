@@ -1,6 +1,6 @@
 import { eq, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, maquinas, ordensProducao, InsertMaquina, InsertOrdemProducao } from "../drizzle/schema";
+import { InsertUser, users, maquinas, ordensProducao, InsertMaquina, InsertOrdemProducao, produtos, InsertProduto } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -137,4 +137,37 @@ export async function removerOrdem(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   return await db.delete(ordensProducao).where(eq(ordensProducao.id, id));
+}
+
+export async function getProdutosPorUsuario(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(produtos).where(and(eq(produtos.userId, userId), eq(produtos.ativo, true)));
+}
+
+export async function criarProduto(data: InsertProduto) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(produtos).values(data);
+  return result;
+}
+
+export async function atualizarProduto(id: number, data: Partial<InsertProduto>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return await db.update(produtos).set(data).where(eq(produtos.id, id));
+}
+
+export async function removerProduto(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return await db.update(produtos).set({ ativo: false }).where(eq(produtos.id, id));
+}
+
+export async function getProdutoById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  // Não filtrar por ativo aqui - retornar o produto independentemente do status
+  const result = await db.select().from(produtos).where(eq(produtos.id, id)).limit(1);
+  return result.length > 0 ? result[0] : null;
 }

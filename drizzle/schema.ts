@@ -64,6 +64,24 @@ export const ordensProducao = mysqlTable("ordensProducao", {
 export type OrdemProducao = typeof ordensProducao.$inferSelect;
 export type InsertOrdemProducao = typeof ordensProducao.$inferInsert;
 
+// Tabela de produtos
+export const produtos = mysqlTable("produtos", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  referencia: varchar("referencia", { length: 255 }).notNull(),
+  nome: varchar("nome", { length: 255 }).notNull(),
+  metrosPorHora: varchar("metrosPorHora", { length: 50 }).notNull(),
+  largura: varchar("largura", { length: 100 }),
+  cor: varchar("cor", { length: 100 }),
+  descricao: text("descricao"),
+  ativo: boolean("ativo").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Produto = typeof produtos.$inferSelect;
+export type InsertProduto = typeof produtos.$inferInsert;
+
 // Relações
 export const usuariosRelacoes = relations(users, ({ many }) => ({
   maquinas: many(maquinas),

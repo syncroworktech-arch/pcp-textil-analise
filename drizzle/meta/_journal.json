@@ -15,6 +15,20 @@
       "when": 1767813318319,
       "tag": "0001_cuddly_the_anarchist",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1767892850666,
+      "tag": "0002_massive_ted_forrester",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1767893158745,
+      "tag": "0003_strong_tomas",
+      "breakpoints": true
     }
   ]
 }
