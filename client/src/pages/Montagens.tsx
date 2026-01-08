@@ -38,7 +38,10 @@ export default function Montagens() {
 
   const extrairValorBruto = (campo: string, valor: any): string => {
     if (campo === 'saida' || campo === 'entrada' || campo === 'entrega') {
-      return valor?.split('T')[0] || '';
+      if (typeof valor === 'string') {
+        return valor.split('T')[0] || '';
+      }
+      return '';
     }
     return String(valor || '');
   };
@@ -110,13 +113,18 @@ export default function Montagens() {
     });
   };
 
-  const formatarData = (data: string): string => {
-    if (!data) return '';
-    const dataObj = new Date(data);
-    const dia = String(dataObj.getDate()).padStart(2, '0');
-    const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
-    const ano = dataObj.getFullYear();
-    return `${dia}/${mes}/${ano}`;
+  const formatarData = (data: any): string => {
+    if (!data || typeof data !== 'string') return '';
+    try {
+      const dataObj = new Date(data);
+      if (isNaN(dataObj.getTime())) return '';
+      const dia = String(dataObj.getDate()).padStart(2, '0');
+      const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
+      const ano = dataObj.getFullYear();
+      return `${dia}/${mes}/${ano}`;
+    } catch (error) {
+      return '';
+    }
   };
 
   const renderCelula = (montagem: any, campo: string, valor: any) => {

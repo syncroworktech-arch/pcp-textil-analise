@@ -160,3 +160,9 @@
 - [x] Corrigir formato de datas em Programação Diária para DD/MM/YYYY
 - [x] Corrigir formato de datas em Montagens para DD/MM/YYYY
 - [x] Testado em todas as planilhas - confirmado que aparecem em DD/MM/YYYY
+
+
+## BUG - Erro em Montagens.tsx (Corrigido)
+- [x] Corrigir erro "k?.split is not a function" em formatarData
+- [x] Corrigir função extrairValorBruto para validar tipos de dados
+- [x] Testar página de Montagens - confirmado que funciona corretamente
