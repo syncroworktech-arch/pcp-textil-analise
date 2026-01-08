@@ -101,3 +101,10 @@
 - [x] Adicionar coluna Prioridade com opções 1°, 2°, 3°, 4°
 - [x] Implementar ordenação por prioridade
 - [x] Testar funcionalidade completa
+
+
+## Adicionar 1 Dia Util a Data de Saida (Concluido)
+- [x] Criar funcao para calcular data com 1 dia util adicional
+- [x] Aplicar em NovaOrdem.tsx
+- [x] Aplicar em ProgramacaoDiaria.tsx
+- [x] Testar calculo de datas

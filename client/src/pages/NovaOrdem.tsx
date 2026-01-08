@@ -3,8 +3,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useOrdens } from "@/contexts/OrdensContext";
-import { useProdutos } from "@/contexts/ProdutosContext";
+import { useOrdens } from '@/contexts/OrdensContext';
+import { useProdutos } from '@/contexts/ProdutosContext';
+import { calcularDataSaidaPorHoras } from '@/lib/dateUtils';
 import { getTodosTeares, calcularTempoProducao } from "@/data/teares";
 import { AlertCircle, CheckCircle2, Plus, Zap } from "lucide-react";
 import { useState } from "react";
@@ -110,15 +111,10 @@ export default function NovaOrdem() {
     const produto = obterProduto(formData.referencia);
     if (!produto || !produto.velocidadeProducao) return;
 
-    const dataEntrada = new Date(formData.dataEntrada);
     const horasNecessarias = parseFloat(formData.metros) / (produto.velocidadeProducao * bocas);
-    const horasPorDia = 12;
-    const diasNecessarios = Math.ceil(horasNecessarias / horasPorDia);
+    const dataSaidaComDiaUtil = calcularDataSaidaPorHoras(formData.dataEntrada, horasNecessarias, 12);
     
-    const dataSaida = new Date(dataEntrada);
-    dataSaida.setDate(dataSaida.getDate() + diasNecessarios);
-    
-    setDataSaidaCalculada(dataSaida.toISOString().split('T')[0]);
+    setDataSaidaCalculada(dataSaidaComDiaUtil);
     setHorasProducao(horasNecessarias);
   };
 
