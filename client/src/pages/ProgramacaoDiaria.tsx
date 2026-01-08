@@ -20,6 +20,7 @@ export default function ProgramacaoDiaria() {
   const [celulaEditando, setCelulaEditando] = useState<string | null>(null);
   const [valorEdicao, setValorEdicao] = useState<string>('');
   const [draggedItem, setDraggedItem] = useState<{ id: string; idx: number } | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
   const ordensTear = ordens
     .filter((o) => o.tearAtribuido === tearSelecionado)
@@ -36,10 +37,12 @@ export default function ProgramacaoDiaria() {
 
   const handleDragEnd = () => {
     setDraggedItem(null);
+    setDragOverIdx(null);
   };
 
-  const handleDragOver = (e: React.DragEvent) => {
+  const handleDragOver = (e: React.DragEvent, idx: number) => {
     e.preventDefault();
+    setDragOverIdx(idx);
   };
 
   const handleDrop = (toIdx: number) => {
@@ -48,11 +51,13 @@ export default function ProgramacaoDiaria() {
       const [ordem] = novasOrdens.splice(draggedItem.idx, 1);
       novasOrdens.splice(toIdx, 0, ordem);
       
+      // Atualizar sequência de todas as ordens afetadas
       novasOrdens.forEach((o, idx) => {
         atualizarOrdem(o.id, { sequencia: idx });
       });
     }
     setDraggedItem(null);
+    setDragOverIdx(null);
   };
 
   const iniciarEdicaoCelula = (ordemId: string, campo: string, valor: any) => {
@@ -61,7 +66,7 @@ export default function ProgramacaoDiaria() {
   };
 
   const salvarEdicaoCelula = (ordemId: string, campo: string) => {
-    if (!valorEdicao.trim()) {
+    if (!valorEdicao.trim() && campo !== 'metros' && campo !== 'largura' && campo !== 'numeroBoca') {
       cancelarEdicaoCelula();
       return;
     }
@@ -70,6 +75,7 @@ export default function ProgramacaoDiaria() {
     if (ordem) {
       const atualizacao: any = {};
       
+      // Tratamento de tipos específicos
       if (campo === 'metros' || campo === 'largura' || campo === 'bocasUtilizadas' || campo === 'numeroBoca') {
         atualizacao[campo] = parseInt(valorEdicao) || 0;
       } else if (campo === 'status') {
@@ -230,6 +236,7 @@ export default function ProgramacaoDiaria() {
               <th>REFERÊNCIA</th>
               <th>LARGURA</th>
               <th>COR</th>
+              <th>METROS</th>
               <th>ENTRADA</th>
               <th>SAÍDA</th>
               <th>ENTREGA</th>
@@ -245,6 +252,7 @@ export default function ProgramacaoDiaria() {
                 <td>${ordem.referencia}</td>
                 <td>${ordem.largura}mm</td>
                 <td>${ordem.cor}</td>
+                <td>${ordem.metros}m</td>
                 <td>${ordem.dataEntrada}</td>
                 <td>${ordem.dataSaida}</td>
                 <td>${ordem.dataEntrega}</td>
@@ -357,6 +365,7 @@ export default function ProgramacaoDiaria() {
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÊNCIA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold">METROS</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTRADA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
@@ -369,6 +378,8 @@ export default function ProgramacaoDiaria() {
                     {ordensTear.map((ordem, idx) => {
                       const isPrimeira = ehPrimeiraDaBoca(ordem, idx);
                       const isAzul = deveSerAzul(ordem);
+                      const isDragging = draggedItem?.id === ordem.id;
+                      const isDragOver = dragOverIdx === idx;
                       
                       return (
                         <tr
@@ -376,15 +387,17 @@ export default function ProgramacaoDiaria() {
                           draggable
                           onDragStart={() => handleDragStart(ordem.id, idx)}
                           onDragEnd={handleDragEnd}
-                          onDragOver={handleDragOver}
+                          onDragOver={(e) => handleDragOver(e, idx)}
                           onDrop={() => handleDrop(idx)}
-                          className={`border-b border-border hover:bg-secondary/20 ${
-                            draggedItem?.id === ordem.id ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
+                          className={`border-b border-border hover:bg-secondary/20 transition-all ${
+                            isDragging ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
+                          } ${
+                            isDragOver ? 'bg-green-100 dark:bg-green-900/20 border-b-4 border-green-500' : ''
                           } ${
                             isAzul ? 'bg-blue-50 dark:bg-blue-950/10' : 'bg-white dark:bg-background'
                           }`}
                         >
-                          <td className="border-2 border-border p-1 text-center cursor-move">
+                          <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700">
                             <GripVertical className="h-3 w-3 mx-auto" />
                           </td>
                           {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
@@ -392,6 +405,7 @@ export default function ProgramacaoDiaria() {
                           {renderCelula(ordem, 'referencia', ordem.referencia, isPrimeira)}
                           {renderCelula(ordem, 'largura', `${ordem.largura}mm`, isPrimeira)}
                           {renderCelula(ordem, 'cor', ordem.cor, isPrimeira)}
+                          {renderCelula(ordem, 'metros', `${ordem.metros}m`, isPrimeira)}
                           {renderCelula(ordem, 'dataEntrada', ordem.dataEntrada, isPrimeira)}
                           {renderCelula(ordem, 'dataSaida', ordem.dataSaida, isPrimeira)}
                           {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}
@@ -449,7 +463,7 @@ export default function ProgramacaoDiaria() {
               <div>
                 <p className="font-mono text-xs text-muted-foreground">DISPONÍVEL</p>
                 <p className="font-mono text-lg font-bold">
-                  {(12 - (ordensTear.reduce((acc, o) => acc + o.tempoProducaoMinutos, 0) / 60)).toFixed(1)}h
+                  {(12 - ordensTear.reduce((acc, o) => acc + o.tempoProducaoMinutos, 0) / 60).toFixed(1)}h
                 </p>
               </div>
             </div>
