@@ -187,9 +187,15 @@ export default function Relatorio() {
         {isEditando ? (
           <div className="flex gap-1 items-center" onClick={(e) => e.stopPropagation()}>
             {campo === 'status' ? (
-              <Select value={valorEdicao} onValueChange={(v) => {
-                atualizarValorEdicao(ordem.id, campo, v);
-                setTimeout(() => salvarEdicaoCelula(ordem.id, campo), 50);
+              <Select value={valorEdicao} onValueChange={(novoStatus) => {
+                atualizarValorEdicao(ordem.id, campo, novoStatus);
+                const atualizacao: any = {};
+                const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
+                if (statusValidos.includes(novoStatus)) {
+                  atualizacao[campo] = novoStatus;
+                  atualizarOrdem(ordem.id, atualizacao);
+                }
+                cancelarEdicaoCelula(ordem.id, campo);
               }}>
                 <SelectTrigger className="h-5 text-xs">
                   <SelectValue />
@@ -211,27 +217,31 @@ export default function Relatorio() {
                 onClick={(e) => e.stopPropagation()}
               />
             )}
-            <Button
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                salvarEdicaoCelula(ordem.id, campo);
-              }}
-              className="h-5 px-1 text-xs"
-            >
-              <Save className="h-2.5 w-2.5" />
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={(e) => {
-                e.stopPropagation();
-                cancelarEdicaoCelula(ordem.id, campo);
-              }}
-              className="h-5 px-1 text-xs"
-            >
-              <X className="h-2.5 w-2.5" />
-            </Button>
+            {campo !== 'status' && (
+              <>
+                <Button
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    salvarEdicaoCelula(ordem.id, campo);
+                  }}
+                  className="h-5 px-1 text-xs"
+                >
+                  <Save className="h-2.5 w-2.5" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    cancelarEdicaoCelula(ordem.id, campo);
+                  }}
+                  className="h-5 px-1 text-xs"
+                >
+                  <X className="h-2.5 w-2.5" />
+                </Button>
+              </>
+            )}
           </div>
         ) : (
           <span>{valorExibicao}</span>
