@@ -28,7 +28,7 @@ export default function Analise() {
             <p className="mb-4">Gerencie a produção diária:</p>
             <ol className="list-decimal list-inside space-y-2 ml-4">
               <li>Acesse "Programação Diária"</li>
-              <li>Selecione um tear (TEAR-01 a TEAR-10)</li>
+              <li>Selecione um tear (TEAR-01 a TEAR-16)</li>
               <li>Clique em qualquer célula para editar</li>
               <li>Mude status: EM PRODUÇÃO, AGUARDANDO, CONCLUÍDO</li>
               <li>Use drag-and-drop para reordenar</li>

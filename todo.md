@@ -151,5 +151,6 @@
 ## BUG - Filtros de Performance mostram apenas até TEAR-06 (Corrigido)
 - [x] Localizar página Performance.tsx
 - [x] Identificar que lista de teares estava hardcoded em usePerformanceFilters.ts
-- [x] Corrigir para mostrar todos os 10 teares (TEAR-01 a TEAR-10)
-- [x] Testar todos os filtros - confirmado que aparecem todos
+- [x] Corrigir para mostrar todos os 16 teares (TEAR-01 a TEAR-16)
+- [x] Atualizar tutorial para mencionar 16 teares
+- [x] Testar todos os filtros - confirmado que aparecem todos os 16
