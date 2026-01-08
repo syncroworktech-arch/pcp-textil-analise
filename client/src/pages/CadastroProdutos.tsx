@@ -12,11 +12,15 @@ export default function CadastroProdutos() {
   const [novoMetros, setNovoMetros] = useState("");
   const [novoLargura, setNovoLargura] = useState("");
   const [novoCor, setNovoCor] = useState("");
+  const [novoCorBorracha, setNovoCorBorracha] = useState("");
   const [novoDescricao, setNovoDescricao] = useState("");
 
   const { data: produtos, isLoading, refetch } = trpc.produtos.listar.useQuery();
   const criarMutation = trpc.produtos.criar.useMutation();
   const removerMutation = trpc.produtos.remover.useMutation();
+
+  // Verificar se a referência começa com "EL" para exibir campo de Cor da Borracha
+  const mostrarCorBorracha = novoReferencia.toUpperCase().startsWith("EL");
 
   const handleCriarProduto = async () => {
     if (!novoReferencia.trim() || !novoNome.trim() || !novoMetros.trim()) {
@@ -31,6 +35,7 @@ export default function CadastroProdutos() {
         metrosPorHora: parseFloat(novoMetros),
         largura: novoLargura || undefined,
         cor: novoCor || undefined,
+        corBorracha: mostrarCorBorracha ? (novoCorBorracha || undefined) : undefined,
         descricao: novoDescricao || undefined,
       });
 
@@ -40,6 +45,7 @@ export default function CadastroProdutos() {
       setNovoMetros("");
       setNovoLargura("");
       setNovoCor("");
+      setNovoCorBorracha("");
       setNovoDescricao("");
       refetch();
     } catch (error) {
@@ -120,6 +126,18 @@ export default function CadastroProdutos() {
                 onChange={(e) => setNovoCor(e.target.value)}
               />
             </div>
+            {/* Campo de Cor da Borracha - aparece apenas para produtos EL */}
+            {mostrarCorBorracha && (
+              <div className="animate-in fade-in duration-300">
+                <label className="text-sm font-medium">Cor da Borracha</label>
+                <Input
+                  placeholder="Ex: Preto, Branco, etc"
+                  value={novoCorBorracha}
+                  onChange={(e) => setNovoCorBorracha(e.target.value)}
+                  className="border-blue-300 bg-blue-50/50"
+                />
+              </div>
+            )}
             <div>
               <label className="text-sm font-medium">Descrição</label>
               <Input
@@ -156,6 +174,7 @@ export default function CadastroProdutos() {
                       Ref: {produto.referencia} • {produto.metrosPorHora}m/h
                       {produto.largura && ` • Largura: ${produto.largura}mm`}
                       {produto.cor && ` • Cor: ${produto.cor}`}
+                      {produto.corBorracha && ` • Borracha: ${produto.corBorracha}`}
                     </p>
                   </div>
                   <Button

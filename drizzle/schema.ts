@@ -73,6 +73,7 @@ export const produtos = mysqlTable("produtos", {
   metrosPorHora: varchar("metrosPorHora", { length: 50 }).notNull(),
   largura: varchar("largura", { length: 100 }),
   cor: varchar("cor", { length: 100 }),
+  corBorracha: varchar("corBorracha", { length: 100 }),
   descricao: text("descricao"),
   ativo: boolean("ativo").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

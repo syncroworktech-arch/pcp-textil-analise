@@ -1,0 +1,1 @@
+ALTER TABLE `produtos` ADD `corBorracha` varchar(100);

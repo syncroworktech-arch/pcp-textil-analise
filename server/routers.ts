@@ -96,6 +96,7 @@ export const appRouter = router({
         metrosPorHora: z.number(),
         largura: z.string().optional(),
         cor: z.string().optional(),
+        corBorracha: z.string().optional(),
         descricao: z.string().optional(),
       }))
       .mutation(({ ctx, input }) =>
@@ -106,6 +107,7 @@ export const appRouter = router({
           metrosPorHora: input.metrosPorHora.toString(),
           largura: input.largura,
           cor: input.cor,
+          corBorracha: input.corBorracha,
           descricao: input.descricao,
         })
       ),
@@ -117,6 +119,7 @@ export const appRouter = router({
         metrosPorHora: z.string().optional(),
         largura: z.string().optional(),
         cor: z.string().optional(),
+        corBorracha: z.string().optional(),
         descricao: z.string().optional(),
       }))
       .mutation(({ input }) => {

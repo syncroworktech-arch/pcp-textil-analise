@@ -28,3 +28,11 @@
 - [x] Coluna "Quantidade Metros" adicionada
 - [x] Drag-and-drop para reordenação
 - [x] Cálculo de dias de produção (versão anterior)
+
+
+## Campo Cor da Borracha (Concluído)
+- [x] Adicionar campo corBorracha na tabela de produtos
+- [x] Atualizar schema do banco de dados com migração
+- [x] Implementar lógica dinâmica no CadastroProdutos.tsx
+- [x] Atualizar procedimentos tRPC para salvar corBorracha
+- [x] Testar funcionalidade completa
