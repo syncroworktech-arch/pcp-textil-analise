@@ -49,3 +49,11 @@
 - [x] Implementar cálculo automático de data de saída
 - [x] Criar preview da programação da máquina
 - [x] Testar fluxo completo de edição e preview
+
+
+## Edição Individual de Campos (Concluído)
+- [x] Criar componente de célula editável reutilizável
+- [x] Implementar edição em Ordens Programadas
+- [x] Implementar edição em Relatório Diário
+- [x] Adicionar persistência de edições no banco de dados
+- [x] Testar fluxo completo de edição
