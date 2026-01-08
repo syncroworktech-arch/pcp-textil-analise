@@ -43,9 +43,10 @@ export default function NovaOrdem() {
   const [novaCorBorracha, setNovaCorBorracha] = useState('');
   const [corBorrachaFormData, setCorBorrachaFormData] = useState('');
   
-  // Estados para editar recomendação
+  // Estados para editar tear e bocas
   const [tearEditado, setTearEditado] = useState<string | null>(null);
   const [bocasEditadas, setBocasEditadas] = useState<number | null>(null);
+  const [horasProducao, setHorasProducao] = useState<number>(0);
 
   const todasTeares = getTodosTeares();
   const produtoSelecionado = produtos[formData.referencia];
@@ -93,6 +94,30 @@ export default function NovaOrdem() {
     dataSaida.setDate(dataSaida.getDate() + diasNecessarios);
     
     setDataSaidaCalculada(dataSaida.toISOString().split('T')[0]);
+    setHorasProducao(horasNecessarias);
+  };
+
+  const handleBocasChange = (novasBocas: number) => {
+    setBocasEditadas(novasBocas);
+    calcularDataSaidaComBocas(novasBocas);
+  };
+
+  const calcularDataSaidaComBocas = (bocas: number) => {
+    if (!formData.dataEntrada || !formData.metros || !formData.referencia) return;
+    
+    const produto = obterProduto(formData.referencia);
+    if (!produto || !produto.velocidadeProducao) return;
+
+    const dataEntrada = new Date(formData.dataEntrada);
+    const horasNecessarias = parseFloat(formData.metros) / (produto.velocidadeProducao * bocas);
+    const horasPorDia = 12;
+    const diasNecessarios = Math.ceil(horasNecessarias / horasPorDia);
+    
+    const dataSaida = new Date(dataEntrada);
+    dataSaida.setDate(dataSaida.getDate() + diasNecessarios);
+    
+    setDataSaidaCalculada(dataSaida.toISOString().split('T')[0]);
+    setHorasProducao(horasNecessarias);
   };
 
   const adicionarNovoProduto = () => {
@@ -153,7 +178,22 @@ export default function NovaOrdem() {
     setTearEditado(recomendacaoIA.tear.id);
     setBocasEditadas(recomendacaoIA.bocas);
     setErro('');
-    calcularDataSaida();
+    calcularDataSaidaComBocas(recomendacaoIA.bocas);
+  };
+
+  const handleTearChange = (novoTearId: string) => {
+    setTearEditado(novoTearId);
+    const novoTear = todasTeares.find(t => t.id === novoTearId);
+    if (novoTear && bocasEditadas) {
+      // Manter o número de bocas se possível
+      if (bocasEditadas <= novoTear.bocas) {
+        calcularDataSaidaComBocas(bocasEditadas);
+      } else {
+        // Se o novo tear tem menos bocas, ajustar
+        setBocasEditadas(novoTear.bocas);
+        calcularDataSaidaComBocas(novoTear.bocas);
+      }
+    }
   };
 
   const confirmarProgramacao = () => {
@@ -164,7 +204,7 @@ export default function NovaOrdem() {
 
     // Calcular distribuição de bocas do meio para fora
     const bocasDistribuidas = calcularDistribuicaoBocas(
-      recomendacao.tear.bocas,
+      todasTeares.find(t => t.id === tearEditado)?.bocas || 1,
       bocasEditadas
     );
 
@@ -208,15 +248,18 @@ export default function NovaOrdem() {
       setTearEditado(null);
       setBocasEditadas(null);
       setOrdemConfirmada(false);
+      setHorasProducao(0);
     }, 2000);
   };
+
+  const tearSelecionado = tearEditado ? todasTeares.find(t => t.id === tearEditado) : null;
 
   return (
     <DashboardLayout>
       <div className="min-h-screen bg-background p-4">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Formulário */}
-          <div className="space-y-4">
+          <div className="lg:col-span-1 space-y-4">
             <Card className="border-2 border-border">
               <CardHeader className="bg-secondary/50 border-b-2 border-border">
                 <CardTitle className="font-mono text-base">NOVA ORDEM DE PRODUÇÃO</CardTitle>
@@ -360,9 +403,10 @@ export default function NovaOrdem() {
             </Card>
           </div>
 
-          {/* Recomendação e Análise */}
+          {/* Recomendação e Edição */}
           {recomendacao && (
-            <div className="space-y-4">
+            <div className="lg:col-span-2 space-y-4">
+              {/* Tear Recomendado */}
               <Card className="border-2 border-green-500 bg-green-50">
                 <CardHeader className="bg-green-100 border-b-2 border-green-500">
                   <CardTitle className="font-mono text-base flex items-center gap-2">
@@ -371,34 +415,58 @@ export default function NovaOrdem() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-4">
+                  {/* Seleção de Tear */}
                   <div>
-                    <p className="font-mono font-bold text-sm">TEAR: {recomendacao.tear.nome}</p>
-                    <p className="text-sm text-muted-foreground">ID: {recomendacao.tear.id}</p>
+                    <Label className="font-mono font-bold text-xs">SELECIONAR TEAR</Label>
+                    <Select value={tearEditado || ''} onValueChange={handleTearChange}>
+                      <SelectTrigger className="brutalist-input text-sm mt-1">
+                        <SelectValue placeholder="Selecione um tear" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {todasTeares.map(tear => (
+                          <SelectItem key={tear.id} value={tear.id}>
+                            TEAR {tear.numero} ({tear.bocas} bocas)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
+                  {/* Informações do Tear */}
+                  {tearSelecionado && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label className="font-mono font-bold text-xs">BOCAS DISPONÍVEIS</Label>
+                        <p className="font-mono text-lg">{tearSelecionado.bocas}</p>
+                      </div>
+                      <div>
+                        <Label className="font-mono font-bold text-xs">BOCAS A USAR</Label>
+                        <Input
+                          type="number"
+                          min="1"
+                          max={tearSelecionado.bocas}
+                          value={bocasEditadas || ''}
+                          onChange={(e) => handleBocasChange(parseInt(e.target.value) || 1)}
+                          className="brutalist-input text-sm"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Cálculos */}
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label className="font-mono font-bold text-xs">BOCAS DISPONÍVEIS</Label>
-                      <p className="font-mono text-lg">{recomendacao.tear.bocas}</p>
+                      <Label className="font-mono font-bold text-xs">HORAS DE PRODUÇÃO</Label>
+                      <p className="font-mono text-sm bg-blue-100 p-2 border border-blue-400">
+                        {horasProducao.toFixed(2)} h
+                      </p>
                     </div>
                     <div>
-                      <Label className="font-mono font-bold text-xs">BOCAS A USAR</Label>
-                      <Input
-                        type="number"
-                        min="1"
-                        max={recomendacao.tear.bocas}
-                        value={bocasEditadas || ''}
-                        onChange={(e) => setBocasEditadas(parseInt(e.target.value) || 1)}
-                        className="brutalist-input text-sm"
-                      />
+                      <Label className="font-mono font-bold text-xs">DATA SAÍDA ESTIMADA</Label>
+                      <p className="font-mono text-sm bg-yellow-100 p-2 border border-yellow-400">
+                        {dataSaidaCalculada || 'Calculando...'}
+                      </p>
                     </div>
-                  </div>
-
-                  <div>
-                    <Label className="font-mono font-bold text-xs">DATA SAÍDA ESTIMADA</Label>
-                    <p className="font-mono text-sm bg-yellow-100 p-2 border border-yellow-400">
-                      {dataSaidaCalculada || 'Calculando...'}
-                    </p>
                   </div>
 
                   <button
@@ -410,6 +478,74 @@ export default function NovaOrdem() {
                   </button>
                 </CardContent>
               </Card>
+
+              {/* Preview da Programação */}
+              {tearSelecionado && bocasEditadas && (
+                <Card className="border-2 border-blue-500 bg-blue-50">
+                  <CardHeader className="bg-blue-100 border-b-2 border-blue-500">
+                    <CardTitle className="font-mono text-base">PREVIEW - PROGRAMAÇÃO DA MÁQUINA</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-6">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs font-mono border-collapse">
+                        <thead>
+                          <tr className="bg-blue-200 border-2 border-blue-400">
+                            <th className="border border-blue-400 p-2 text-left">BOCA</th>
+                            <th className="border border-blue-400 p-2 text-left">OP</th>
+                            <th className="border border-blue-400 p-2 text-left">CLIENTE</th>
+                            <th className="border border-blue-400 p-2 text-left">REF</th>
+                            <th className="border border-blue-400 p-2 text-left">LARGURA</th>
+                            <th className="border border-blue-400 p-2 text-left">COR</th>
+                            {formData.referencia.startsWith('EL') && (
+                              <th className="border border-blue-400 p-2 text-left">COR BORRACHA</th>
+                            )}
+                            <th className="border border-blue-400 p-2 text-right">METROS</th>
+                            <th className="border border-blue-400 p-2 text-right">HORAS</th>
+                            <th className="border border-blue-400 p-2 text-left">ENTRADA</th>
+                            <th className="border border-blue-400 p-2 text-left">SAÍDA</th>
+                            <th className="border border-blue-400 p-2 text-left">ENTREGA</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {calcularDistribuicaoBocas(tearSelecionado.bocas, bocasEditadas).map((boca, index) => {
+                            const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
+                            const metrosNestaBoca = index === bocasEditadas - 1 
+                              ? parseFloat(formData.metros) - (metrosPorBoca * (bocasEditadas - 1))
+                              : metrosPorBoca;
+                            const produto = obterProduto(formData.referencia);
+                            const velocidade = produto?.velocidadeProducao || 1;
+                            const horasNestaBoca = metrosNestaBoca / velocidade;
+
+                            return (
+                              <tr key={boca} className="border-2 border-blue-300 hover:bg-blue-100">
+                                <td className="border border-blue-300 p-2">{boca}</td>
+                                <td className="border border-blue-300 p-2">{formData.op}-BOCA{boca}</td>
+                                <td className="border border-blue-300 p-2">{formData.cliente}</td>
+                                <td className="border border-blue-300 p-2">{formData.referencia}</td>
+                                <td className="border border-blue-300 p-2">{formData.largura}</td>
+                                <td className="border border-blue-300 p-2">{formData.cor}</td>
+                                {formData.referencia.startsWith('EL') && (
+                                  <td className="border border-blue-300 p-2">{corBorrachaFormData}</td>
+                                )}
+                                <td className="border border-blue-300 p-2 text-right">{metrosNestaBoca.toFixed(2)}</td>
+                                <td className="border border-blue-300 p-2 text-right">{horasNestaBoca.toFixed(2)}</td>
+                                <td className="border border-blue-300 p-2">{formData.dataEntrada}</td>
+                                <td className="border border-blue-300 p-2">{dataSaidaCalculada}</td>
+                                <td className="border border-blue-300 p-2">{formData.dataEntrega}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="mt-4 p-3 bg-blue-100 border border-blue-400 rounded">
+                      <p className="font-mono text-xs">
+                        <strong>RESUMO:</strong> {bocasEditadas} boca(s) | {parseFloat(formData.metros).toFixed(2)} metros | {horasProducao.toFixed(2)} horas | Saída: {dataSaidaCalculada}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           )}
         </div>

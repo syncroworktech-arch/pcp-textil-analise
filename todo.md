@@ -42,3 +42,10 @@
 - [x] Atualizar ProdutosContext para incluir largura, cor e corBorracha
 - [x] Modificar NovaOrdem.tsx para preencher campos automaticamente
 - [x] Testar preenchimento automático com produtos do banco
+
+
+## Edição de Tear e Preview de Programação (Concluído)
+- [x] Adicionar seleção de tear editável e cálculo de horas
+- [x] Implementar cálculo automático de data de saída
+- [x] Criar preview da programação da máquina
+- [x] Testar fluxo completo de edição e preview
