@@ -66,26 +66,46 @@ export default function ProgramacaoDiaria() {
   };
 
   const salvarEdicaoCelula = (ordemId: string, campo: string) => {
-    if (!valorEdicao.trim() && campo !== 'metros' && campo !== 'largura' && campo !== 'numeroBoca') {
+    if (!valorEdicao.trim()) {
       cancelarEdicaoCelula();
       return;
     }
 
     const ordem = ordens.find(o => o.id === ordemId);
-    if (ordem) {
-      const atualizacao: any = {};
-      
+    if (!ordem) {
+      cancelarEdicaoCelula();
+      return;
+    }
+
+    const atualizacao: any = {};
+    
+    try {
       // Tratamento de tipos específicos
       if (campo === 'metros' || campo === 'largura' || campo === 'bocasUtilizadas' || campo === 'numeroBoca') {
-        atualizacao[campo] = parseInt(valorEdicao) || 0;
+        const valor = parseInt(valorEdicao);
+        if (isNaN(valor) || valor < 0) {
+          console.warn(`Valor inválido para ${campo}: ${valorEdicao}`);
+          cancelarEdicaoCelula();
+          return;
+        }
+        atualizacao[campo] = valor;
       } else if (campo === 'status') {
+        const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
+        if (!statusValidos.includes(valorEdicao)) {
+          console.warn(`Status inválido: ${valorEdicao}`);
+          cancelarEdicaoCelula();
+          return;
+        }
         atualizacao[campo] = valorEdicao;
       } else {
-        atualizacao[campo] = valorEdicao;
+        atualizacao[campo] = valorEdicao.trim();
       }
       
       atualizarOrdem(ordemId, atualizacao);
+    } catch (erro) {
+      console.error(`Erro ao salvar edição de ${campo}:`, erro);
     }
+    
     setCelulaEditando(null);
     setValorEdicao('');
   };
@@ -93,6 +113,16 @@ export default function ProgramacaoDiaria() {
   const cancelarEdicaoCelula = () => {
     setCelulaEditando(null);
     setValorEdicao('');
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent, ordemId: string, campo: string) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      salvarEdicaoCelula(ordemId, campo);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelarEdicaoCelula();
+    }
   };
 
   const ehPrimeiraDaBoca = (ordem: OrdemProducao, idx: number): boolean => {
@@ -120,7 +150,10 @@ export default function ProgramacaoDiaria() {
         {isEditando ? (
           <div className="flex gap-1 items-center">
             {campo === 'status' ? (
-              <Select value={valorEdicao} onValueChange={setValorEdicao}>
+              <Select value={valorEdicao} onValueChange={(v) => {
+                setValorEdicao(v);
+                setTimeout(() => salvarEdicaoCelula(ordem.id, campo), 50);
+              }}>
                 <SelectTrigger className="h-5 text-xs">
                   <SelectValue />
                 </SelectTrigger>
@@ -449,7 +482,7 @@ export default function ProgramacaoDiaria() {
             <CardTitle className="font-mono text-sm">RESUMO DE HORAS - {tearSelecionado}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-4 gap-4 text-center">
               <div>
                 <p className="font-mono text-xs text-muted-foreground">TOTAL PROGRAMADO</p>
                 <p className="font-mono text-lg font-bold">
@@ -464,6 +497,12 @@ export default function ProgramacaoDiaria() {
                 <p className="font-mono text-xs text-muted-foreground">DISPONÍVEL</p>
                 <p className="font-mono text-lg font-bold">
                   {(12 - ordensTear.reduce((acc, o) => acc + o.tempoProducaoMinutos, 0) / 60).toFixed(1)}h
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-xs text-muted-foreground">DIAS DE PRODUÇÃO</p>
+                <p className="font-mono text-lg font-bold">
+                  {Math.ceil(ordensTear.reduce((acc, o) => acc + o.tempoProducaoMinutos, 0) / (60 * 12))} dias
                 </p>
               </div>
             </div>
