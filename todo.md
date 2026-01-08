@@ -36,3 +36,9 @@
 - [x] Implementar lógica dinâmica no CadastroProdutos.tsx
 - [x] Atualizar procedimentos tRPC para salvar corBorracha
 - [x] Testar funcionalidade completa
+
+
+## Preenchimento Automático em Nova Ordem (Concluído)
+- [x] Atualizar ProdutosContext para incluir largura, cor e corBorracha
+- [x] Modificar NovaOrdem.tsx para preencher campos automaticamente
+- [x] Testar preenchimento automático com produtos do banco
