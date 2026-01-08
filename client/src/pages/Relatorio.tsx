@@ -16,8 +16,9 @@ export default function Relatorio() {
   
   const teares = getTodosTeares();
   const [tearsSelecionados, setTearsSelecionados] = useState<string[]>([teares[0]?.id || '']);
-  const [celulaEditando, setCelulaEditando] = useState<string | null>(null);
-  const [valorEdicao, setValorEdicao] = useState<string>('');
+  
+  // Estado de edição: Map com chave "ordemId-campo"
+  const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
   const [draggedItem, setDraggedItem] = useState<{ id: string; idx: number } | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
@@ -65,7 +66,7 @@ export default function Relatorio() {
     setDragOverIdx(null);
   };
 
-  // Função para extrair valor bruto (sem formatação)
+  // Extrair valor bruto sem formatação
   const extrairValorBruto = (campo: string, valor: any): string => {
     if (campo === 'largura' || campo === 'metros') {
       return String(valor).replace(/[^\d.-]/g, '');
@@ -73,21 +74,31 @@ export default function Relatorio() {
     return String(valor || '');
   };
 
+  // Iniciar edição de célula
   const iniciarEdicaoCelula = useCallback((ordemId: string, campo: string, valor: any) => {
+    const chave = `${ordemId}-${campo}`;
     const valorBruto = extrairValorBruto(campo, valor);
-    setCelulaEditando(`${ordemId}-${campo}`);
-    setValorEdicao(valorBruto);
+    
+    setEdicaoMap((prev) => {
+      const novoMap = new Map(prev);
+      novoMap.set(chave, { valor: valorBruto, editando: true });
+      return novoMap;
+    });
   }, []);
 
+  // Salvar edição de célula
   const salvarEdicaoCelula = useCallback((ordemId: string, campo: string) => {
-    if (!valorEdicao.trim()) {
-      cancelarEdicaoCelula();
+    const chave = `${ordemId}-${campo}`;
+    const estadoEdicao = edicaoMap.get(chave);
+    
+    if (!estadoEdicao || !estadoEdicao.valor.trim()) {
+      cancelarEdicaoCelula(ordemId, campo);
       return;
     }
 
     const ordem = ordens.find(o => o.id === ordemId);
     if (!ordem) {
-      cancelarEdicaoCelula();
+      cancelarEdicaoCelula(ordemId, campo);
       return;
     }
 
@@ -95,21 +106,21 @@ export default function Relatorio() {
     
     try {
       if (campo === 'metros' || campo === 'largura' || campo === 'bocasUtilizadas' || campo === 'numeroBoca') {
-        const valor = parseInt(valorEdicao);
+        const valor = parseInt(estadoEdicao.valor);
         if (isNaN(valor) || valor < 0) {
-          cancelarEdicaoCelula();
+          cancelarEdicaoCelula(ordemId, campo);
           return;
         }
         atualizacao[campo] = valor;
       } else if (campo === 'status') {
         const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
-        if (!statusValidos.includes(valorEdicao)) {
-          cancelarEdicaoCelula();
+        if (!statusValidos.includes(estadoEdicao.valor)) {
+          cancelarEdicaoCelula(ordemId, campo);
           return;
         }
-        atualizacao[campo] = valorEdicao;
+        atualizacao[campo] = estadoEdicao.valor;
       } else {
-        atualizacao[campo] = valorEdicao.trim();
+        atualizacao[campo] = estadoEdicao.valor.trim();
       }
       
       atualizarOrdem(ordemId, atualizacao);
@@ -117,13 +128,28 @@ export default function Relatorio() {
       console.error(`Erro ao salvar edição de ${campo}:`, erro);
     }
     
-    setCelulaEditando(null);
-    setValorEdicao('');
-  }, [valorEdicao, ordens, atualizarOrdem]);
+    cancelarEdicaoCelula(ordemId, campo);
+  }, [edicaoMap, ordens, atualizarOrdem]);
 
-  const cancelarEdicaoCelula = useCallback(() => {
-    setCelulaEditando(null);
-    setValorEdicao('');
+  // Cancelar edição de célula
+  const cancelarEdicaoCelula = useCallback((ordemId: string, campo: string) => {
+    const chave = `${ordemId}-${campo}`;
+    setEdicaoMap((prev) => {
+      const novoMap = new Map(prev);
+      novoMap.delete(chave);
+      return novoMap;
+    });
+  }, []);
+
+  // Atualizar valor de edição
+  const atualizarValorEdicao = useCallback((ordemId: string, campo: string, novoValor: string) => {
+    const chave = `${ordemId}-${campo}`;
+    setEdicaoMap((prev) => {
+      const novoMap = new Map(prev);
+      const estadoAtual = novoMap.get(chave) || { valor: '', editando: true };
+      novoMap.set(chave, { ...estadoAtual, valor: novoValor });
+      return novoMap;
+    });
   }, []);
 
   const ehPrimeiraDaBoca = (ordem: OrdemProducao, idx: number, ordensAtual: OrdemProducao[]): boolean => {
@@ -136,7 +162,10 @@ export default function Relatorio() {
   };
 
   const renderCelula = (ordem: OrdemProducao, campo: string, valor: any, isPrimeira: boolean = true) => {
-    const isEditando = celulaEditando === `${ordem.id}-${campo}`;
+    const chave = `${ordem.id}-${campo}`;
+    const estadoEdicao = edicaoMap.get(chave);
+    const isEditando = estadoEdicao?.editando ?? false;
+    const valorEdicao = estadoEdicao?.valor ?? '';
     const isAzul = deveSerAzul(ordem);
     
     // Valor formatado para exibição
@@ -149,7 +178,7 @@ export default function Relatorio() {
     
     return (
       <td
-        key={`${ordem.id}-${campo}`}
+        key={chave}
         className={`border-2 border-border p-1 text-xs cursor-pointer hover:bg-yellow-100 dark:hover:bg-yellow-900/30 ${
           isAzul ? 'text-blue-600 dark:text-blue-400' : 'text-black dark:text-white'
         } ${isAzul ? 'font-normal' : 'font-bold'}`}
@@ -159,7 +188,7 @@ export default function Relatorio() {
           <div className="flex gap-1 items-center" onClick={(e) => e.stopPropagation()}>
             {campo === 'status' ? (
               <Select value={valorEdicao} onValueChange={(v) => {
-                setValorEdicao(v);
+                atualizarValorEdicao(ordem.id, campo, v);
                 setTimeout(() => salvarEdicaoCelula(ordem.id, campo), 50);
               }}>
                 <SelectTrigger className="h-5 text-xs">
@@ -176,7 +205,7 @@ export default function Relatorio() {
               <Input
                 type={campo.includes('data') ? 'date' : campo === 'numeroBoca' || campo === 'largura' || campo === 'metros' ? 'number' : 'text'}
                 value={valorEdicao}
-                onChange={(e) => setValorEdicao(e.target.value)}
+                onChange={(e) => atualizarValorEdicao(ordem.id, campo, e.target.value)}
                 className="h-5 text-xs"
                 autoFocus
                 onClick={(e) => e.stopPropagation()}
@@ -197,7 +226,7 @@ export default function Relatorio() {
               variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
-                cancelarEdicaoCelula();
+                cancelarEdicaoCelula(ordem.id, campo);
               }}
               className="h-5 px-1 text-xs"
             >
@@ -249,7 +278,6 @@ export default function Relatorio() {
           <table>
             <thead>
               <tr>
-                <th>TEAR</th>
                 <th>BOCA</th>
                 <th>CLIENTE</th>
                 <th>REFERÊNCIA</th>
@@ -263,19 +291,18 @@ export default function Relatorio() {
               </tr>
             </thead>
             <tbody>
-              ${ordensParaImprimir.map(ordem => `
+              ${ordensParaImprimir.map(o => `
                 <tr>
-                  <td>${ordem.tearAtribuido}</td>
-                  <td>${ordem.numeroBoca}</td>
-                  <td>${ordem.cliente}</td>
-                  <td>${ordem.referencia}</td>
-                  <td>${ordem.largura}mm</td>
-                  <td>${ordem.cor}</td>
-                  <td>${ordem.metros}m</td>
-                  <td>${ordem.dataEntrada}</td>
-                  <td>${ordem.dataSaida}</td>
-                  <td>${ordem.dataEntrega}</td>
-                  <td>${ordem.status}</td>
+                  <td>${o.numeroBoca}</td>
+                  <td>${o.cliente}</td>
+                  <td>${o.referencia}</td>
+                  <td>${o.largura}mm</td>
+                  <td>${o.cor}</td>
+                  <td>${o.metros}m</td>
+                  <td>${o.dataEntrada}</td>
+                  <td>${o.dataSaida}</td>
+                  <td>${o.dataEntrega}</td>
+                  <td>${o.status}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -377,7 +404,7 @@ export default function Relatorio() {
                   <thead>
                     <tr className="bg-primary text-primary-foreground">
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">BOCA</th>
+                      <th className="border-2 border-border p-1 text-left font-mono font-bold">BOCA</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÊNCIA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
@@ -455,16 +482,6 @@ export default function Relatorio() {
             </CardContent>
           </Card>
         ))}
-
-        {tearsSelecionados.length === 0 && (
-          <Card className="brutalist-card">
-            <CardContent className="py-8">
-              <p className="text-center font-mono text-muted-foreground text-xs">
-                Selecione pelo menos um tear para visualizar as ordens
-              </p>
-            </CardContent>
-          </Card>
-        )}
       </div>
     </DashboardLayout>
   );
