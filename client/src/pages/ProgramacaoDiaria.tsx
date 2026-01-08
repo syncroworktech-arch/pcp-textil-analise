@@ -290,6 +290,7 @@ export default function ProgramacaoDiaria() {
       tempoProducaoMinutos: 0,
       observacoes: '',
       metrosPorHora: 16,
+      tipoProducao: 'REPOSICAO',
     };
     adicionarOrdem(novaOrdem);
   };

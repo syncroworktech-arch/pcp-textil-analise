@@ -21,6 +21,7 @@ export interface OrdemProducao {
   dataSaida: string; // Data de término da produção (calculada)
   numeroBoca: number; // Número da boca (1, 2, 3, ...)
   metrosPorHora: number; // Produtividade do produto em metros/hora
+  tipoProducao: 'REPOSICAO' | 'MONTAGEM'; // Tipo de produção
 }
 
 interface OrdensContextType {
@@ -58,6 +59,7 @@ const DADOS_PADRAO: OrdemProducao[] = [
     dataSaida: '2026-01-11',
     numeroBoca: 1,
     metrosPorHora: 16,
+        tipoProducao: 'REPOSICAO',
   },
   {
     id: 'ORD-002',
@@ -79,6 +81,7 @@ const DADOS_PADRAO: OrdemProducao[] = [
     dataSaida: '2026-01-12',
     numeroBoca: 1,
     metrosPorHora: 16,
+        tipoProducao: 'REPOSICAO',
   },
   {
     id: 'ORD-003',
@@ -100,6 +103,7 @@ const DADOS_PADRAO: OrdemProducao[] = [
     dataSaida: '2026-01-12',
     numeroBoca: 1,
     metrosPorHora: 16,
+        tipoProducao: 'REPOSICAO',
   },
 ];
 

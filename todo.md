@@ -82,3 +82,13 @@
 - [x] Garantir isolamento completo de edicoes
 - [x] Corrigir geracao de IDs unicos para evitar colisoes
 - [x] Testar IDs unicos para 4 bocas em sequencia
+
+
+## Sistema de Reposicao vs Montagem (Concluido)
+- [x] Adicionar campo tipoProducao no schema e OrdensContext
+- [x] Criar seletor em Nova Ordem para Reposicao/Montagem
+- [x] Implementar logica de roteamento por tipo
+- [x] Criar nova pagina Montagens.tsx
+- [x] Adicionar aba Montagens no menu
+- [x] Testar fluxo completo de Reposicao
+- [x] Testar fluxo completo de Montagem

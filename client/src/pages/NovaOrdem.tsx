@@ -29,6 +29,8 @@ export default function NovaOrdem() {
     observacoes: '',
   });
 
+  const [tipoProducao, setTipoProducao] = useState<'REPOSICAO' | 'MONTAGEM'>('REPOSICAO');
+
   const [dataSaidaCalculada, setDataSaidaCalculada] = useState<string>('');
   const [recomendacao, setRecomendacao] = useState<any>(null);
   const [erro, setErro] = useState('');
@@ -56,8 +58,8 @@ export default function NovaOrdem() {
     if (field === 'referencia') {
       const produto = obterProduto(value);
       if (produto) {
-        setFormData(prev => ({
-          ...prev,
+      setFormData(prev => ({
+        ...prev,
           referencia: value,
           largura: produto.largura || '',
           cor: produto.cor || '',
@@ -232,6 +234,7 @@ export default function NovaOrdem() {
         dataSaida: dataSaidaCalculada,
         numeroBoca: boca,
         metrosPorHora: 16,
+        tipoProducao: tipoProducao,
       };
       
       adicionarOrdem(novaOrdem);
@@ -353,6 +356,20 @@ export default function NovaOrdem() {
                 </div>
 
                 {/* Datas */}
+
+                {/* Tipo de Produção */}
+                <div>
+                  <Label className="font-mono font-bold text-xs">TIPO DE PRODUÇÃO*</Label>
+                  <Select value={tipoProducao} onValueChange={(value) => setTipoProducao(value as 'REPOSICAO' | 'MONTAGEM')}>
+                    <SelectTrigger className="brutalist-input text-sm mt-1">
+                      <SelectValue placeholder="Selecione o tipo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="REPOSICAO">REPOSIÇÃO</SelectItem>
+                      <SelectItem value="MONTAGEM">MONTAGEM</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <Label className="font-mono font-bold text-xs">DATA ENTRADA*</Label>

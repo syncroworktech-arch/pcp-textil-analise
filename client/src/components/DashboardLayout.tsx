@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Activity, BarChart3, Calendar, FileSpreadsheet, Home, LayoutDashboard, Menu, Plus, Printer, Settings, X } from "lucide-react";
+import { Activity, BarChart3, Calendar, FileSpreadsheet, Home, LayoutDashboard, Menu, Plus, Printer, Settings, X, Box } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 
@@ -18,6 +18,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     { icon: Plus, label: "Nova Ordem", href: "/nova-ordem", highlight: true },
     { icon: LayoutDashboard, label: "Dashboard PCP", href: "/dashboard" },
     { icon: Calendar, label: "Programação Diária", href: "/programacao-diaria" },
+    { icon: Box, label: "Montagens", href: "/montagens" },
     { icon: FileSpreadsheet, label: "Análise Planilha", href: "/analise" },
     { icon: Activity, label: "Performance", href: "/performance" },
     { icon: Printer, label: "Relatório Diário", href: "/relatorio" },
