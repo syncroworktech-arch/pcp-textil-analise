@@ -116,3 +116,11 @@
 - [x] Integrar tRPC em Montagens.tsx
 - [x] Adicionar botoes de Download e Impressao
 - [x] Testar persistencia completa
+
+
+## Tutorial Interativo do Sistema (Concluído)
+- [x] Criar arquivo HTML estático do tutorial
+- [x] Disponibilizar em /public/tutorial.html
+- [x] Incluir 4 seções principais (Nova Ordem, Programação Diária, Montagens, Configurações)
+- [x] Adicionar conceitos-chave explicados
+- [x] Adicionar FAQ com 5 perguntas frequentes

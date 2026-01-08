@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutorial - PCP TEXTIL</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+        header { background: white; border-bottom: 2px solid #000; padding: 30px 0; margin-bottom: 40px; }
+        h1 { font-size: 2em; margin-bottom: 10px; }
+        .subtitle { color: #666; font-size: 0.9em; }
+        .section { background: white; border: 2px solid #000; padding: 20px; margin-bottom: 20px; }
+        h2 { font-size: 1.3em; margin-bottom: 15px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+        ol { margin-left: 20px; }
+        li { margin-bottom: 8px; }
+        .concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .concept { padding: 15px; background: #f9f9f9; border-left: 4px solid #000; }
+        .concept h3 { font-weight: bold; margin-bottom: 5px; }
+        .concept p { font-size: 0.9em; color: #666; }
+        .faq { margin-bottom: 20px; }
+        .faq-q { font-weight: bold; margin-bottom: 8px; }
+        .faq-a { font-size: 0.9em; color: #666; margin-left: 15px; padding-left: 10px; border-left: 2px solid #ddd; }
+        footer { text-align: center; color: #666; font-size: 0.85em; margin-top: 40px; padding-top: 20px; border-top: 2px solid #000; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 TUTORIAL DO SISTEMA</h1>
+            <p class="subtitle">Aprenda passo a passo como usar cada funcionalidade do PCP TEXTIL</p>
+        </header>
+
+        <div class="section">
+            <h2>1. NOVA ORDEM</h2>
+            <p style="margin-bottom: 15px;">Crie uma nova ordem de produção:</p>
+            <ol>
+                <li>Clique em "Nova Ordem" no menu</li>
+                <li>Preencha dados do cliente e OP</li>
+                <li>Selecione o produto (ou crie em Configurações)</li>
+                <li>Defina quantidade em metros</li>
+                <li>Selecione o tear (IA recomenda)</li>
+                <li>Confirme a programação</li>
+            </ol>
+        </div>
+
+        <div class="section">
+            <h2>2. PROGRAMAÇÃO DIÁRIA</h2>
+            <p style="margin-bottom: 15px;">Gerencie a produção diária:</p>
+            <ol>
+                <li>Acesse "Programação Diária"</li>
+                <li>Selecione um tear (TEAR-01 a TEAR-10)</li>
+                <li>Clique em qualquer célula para editar</li>
+                <li>Mude status: EM PRODUÇÃO, AGUARDANDO, CONCLUÍDO</li>
+                <li>Use drag-and-drop para reordenar</li>
+                <li>Dados são salvos automaticamente</li>
+            </ol>
+        </div>
+
+        <div class="section">
+            <h2>3. MONTAGENS</h2>
+            <p style="margin-bottom: 15px;">Controle todas as montagens:</p>
+            <ol>
+                <li>Acesse "Montagens" no menu</li>
+                <li>Veja todas as montagens da empresa</li>
+                <li>Edite prioridade: 1° (urgente), 2°, 3°, 4°</li>
+                <li>Tabela reordena por prioridade</li>
+                <li>Exporte em PDF ou Excel</li>
+                <li>Imprima diretamente</li>
+            </ol>
+        </div>
+
+        <div class="section">
+            <h2>4. CONFIGURAÇÕES</h2>
+            <p style="margin-bottom: 15px;">Cadastre produtos:</p>
+            <ol>
+                <li>Acesse "Configurações"</li>
+                <li>Clique em "Cadastro de Produtos"</li>
+                <li>Preencha: Referência, Nome, Metros/Hora</li>
+                <li>Adicione Largura, Cor</li>
+                <li>Se EL: adicione Cor da Borracha</li>
+                <li>Clique "Salvar"</li>
+            </ol>
+        </div>
+
+        <div class="section">
+            <h2>CONCEITOS-CHAVE</h2>
+            <div class="concepts">
+                <div class="concept">
+                    <h3>REPOSIÇÃO</h3>
+                    <p>Produção normal para estoque. Aparece em Programação Diária organizada por tear.</p>
+                </div>
+                <div class="concept">
+                    <h3>MONTAGEM</h3>
+                    <p>Kits e conjuntos. Aparece em Montagens com prioridades (1°, 2°, 3°, 4°).</p>
+                </div>
+                <div class="concept">
+                    <h3>BOCA</h3>
+                    <p>Posição no tear. Um tear tem 8 bocas produzindo simultaneamente.</p>
+                </div>
+                <div class="concept">
+                    <h3>SEQUÊNCIA</h3>
+                    <p>Ordem de produção. Preto = atual, Azul = aguardando.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>PERGUNTAS FREQUENTES</h2>
+            <div class="faq">
+                <div class="faq-q">Como a IA recomenda o tear ideal?</div>
+                <div class="faq-a">A IA analisa compatibilidade do produto (referência, largura, cor) com teares disponíveis e escolhe o com mais bocas livres e compatíveis.</div>
+            </div>
+            <div class="faq">
+                <div class="faq-q">Como funciona o cálculo de data de saída?</div>
+                <div class="faq-a">Data saída = data entrada + dias produção (metros ÷ velocidade ÷ bocas) + 1 dia útil. Sistema pula sábado e domingo.</div>
+            </div>
+            <div class="faq">
+                <div class="faq-q">Posso editar uma ordem após confirmar?</div>
+                <div class="faq-a">Sim! Na Programação Diária, clique em qualquer célula para editar. Cada edição é isolada e salva automaticamente.</div>
+            </div>
+            <div class="faq">
+                <div class="faq-q">O que significa "AGUARDANDO" em azul?</div>
+                <div class="faq-a">AGUARDANDO significa que a ordem está na fila de espera. Será produzida após a ordem atual (em preto). Reordene com drag-and-drop.</div>
+            </div>
+            <div class="faq">
+                <div class="faq-q">Como remover uma ordem?</div>
+                <div class="faq-a">Na Programação Diária ou Montagens, clique no botão "Remover" (ícone de lixeira). Ou mude status para CANCELADA.</div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Sistema PCP TEXTIL - Controle de Produção Integrado</p>
+        </footer>
+    </div>
+</body>
+</html>
