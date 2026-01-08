@@ -8,10 +8,10 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
-const atualizarMontagem = trpc.montagens.atualizar.useMutation();
-const removerMontagem = trpc.montagens.remover.useMutation();
 
 export default function Montagens() {
+  const atualizarMontagem = trpc.montagens.atualizar.useMutation();
+  const removerMontagem = trpc.montagens.remover.useMutation();
   const { ordens, atualizarOrdem, removerOrdem, adicionarOrdem } = useOrdens();
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
   const [montagens, setMontagens] = useState<any[]>([]);

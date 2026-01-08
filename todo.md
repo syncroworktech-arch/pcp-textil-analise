@@ -124,3 +124,10 @@
 - [x] Incluir 4 seções principais (Nova Ordem, Programação Diária, Montagens, Configurações)
 - [x] Adicionar conceitos-chave explicados
 - [x] Adicionar FAQ com 5 perguntas frequentes
+
+
+## BUG FIX - Erros de Hooks em Montagens.tsx (Corrigido)
+- [x] Identificar erro: useMutation chamado fora do escopo do componente
+- [x] Mover hooks para dentro da função do componente
+- [x] Testar página Montagens após correção
+- [x] Verificar que não há mais erros de "Invalid hook call"
