@@ -57,3 +57,10 @@
 - [x] Implementar edição em Relatório Diário
 - [x] Adicionar persistência de edições no banco de dados
 - [x] Testar fluxo completo de edição
+
+
+## Edição em Programações da IA (Concluído)
+- [x] Identificar onde a IA gera as programações
+- [x] Aplicar sistema de edição individual nas programações da IA
+- [x] Garantir isolamento de edições por linha
+- [x] Testar edição em programações geradas pela IA

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useOrdens, OrdemProducao } from "@/contexts/OrdensContext";
 import { getTodosTeares } from "@/data/teares";
 import { GripVertical, Save, Trash2, X, Copy } from "lucide-react";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 
 export default function ProgramacaoDiaria() {
@@ -106,6 +106,13 @@ export default function ProgramacaoDiaria() {
           return;
         }
         atualizacao[campo] = estadoEdicao.valor;
+      } else if (campo === 'dataEntrada' || campo === 'dataSaida' || campo === 'dataEntrega') {
+        const dataRegex = /^\d{4}-\d{2}-\d{2}$/;
+        if (!dataRegex.test(estadoEdicao.valor)) {
+          cancelarEdicaoCelula(ordemId, campo);
+          return;
+        }
+        atualizacao[campo] = estadoEdicao.valor;
       } else {
         atualizacao[campo] = estadoEdicao.valor.trim();
       }
@@ -117,6 +124,27 @@ export default function ProgramacaoDiaria() {
     
     cancelarEdicaoCelula(ordemId, campo);
   }, [edicaoMap, ordens, atualizarOrdem]);
+
+  // Limpar edições de ordens que não estão mais no tear selecionado
+  useEffect(() => {
+    const ordensDoTearIds = new Set(ordensDoTear.map(o => o.id));
+    const edicoesPorLimpar: string[] = [];
+    
+    edicaoMap.forEach((_, chave) => {
+      const ordemId = chave.split('-')[0];
+      if (!ordensDoTearIds.has(ordemId)) {
+        edicoesPorLimpar.push(chave);
+      }
+    });
+    
+    if (edicoesPorLimpar.length > 0) {
+      setEdicaoMap((prev) => {
+        const novoMap = new Map(prev);
+        edicoesPorLimpar.forEach(chave => novoMap.delete(chave));
+        return novoMap;
+      });
+    }
+  }, [tearSelecionado]);
 
   // Cancelar edição de célula
   const cancelarEdicaoCelula = useCallback((ordemId: string, campo: string) => {
