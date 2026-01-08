@@ -292,11 +292,39 @@ export default function ProgramacaoDiaria() {
 
   const tear = teares.find(t => t.id === tearSelecionado);
 
-  // Calcular resumo de horas
-  const totalProgramado = ordensDoTear.reduce((acc, o) => acc + o.tempoProducaoMinutos, 0) / 60;
+  // Calcular resumo de horas - SEPARADO POR STATUS E BOCA
+  // Apenas ordens EM PRODUÇÃO
+  const ordensEmProducao = ordensDoTear.filter(o => o.status === 'EM PRODUÇÃO');
+  const ordensAguardando = ordensDoTear.filter(o => o.status === 'AGUARDANDO');
+  
+  // Total programado (apenas EM PRODUÇÃO) em horas
+  const totalProgramado = ordensEmProducao.reduce((acc, o) => acc + o.tempoProducaoMinutos, 0) / 60;
   const limiteDiario = 12;
   const disponivel = limiteDiario - totalProgramado;
-  const diasProducao = Math.ceil(totalProgramado / limiteDiario);
+  
+  // Calcular dias de produção por BOCA (cada boca produz independentemente)
+  // Velocidade média: 100 metros/hora (ajustável conforme sua máquina)
+  const velocidadeProducaoMetrosPorHora = 100;
+  const horasPorDia = 12;
+  
+  // Agrupar ordens em produção por boca
+  const metrosPorBoca = new Map<number, number>();
+  ordensEmProducao.forEach(o => {
+    const boca = o.numeroBoca;
+    const metrosAtuais = metrosPorBoca.get(boca) || 0;
+    metrosPorBoca.set(boca, metrosAtuais + o.metros);
+  });
+  
+  // Calcular dias máximo entre todas as bocas
+  let diasProducaoMaximo = 0;
+  metrosPorBoca.forEach((metros) => {
+    const horasNecessarias = metros / velocidadeProducaoMetrosPorHora;
+    const dias = Math.ceil(horasNecessarias / horasPorDia);
+    diasProducaoMaximo = Math.max(diasProducaoMaximo, dias);
+  });
+  
+  // Total de ordens aguardando
+  const totalAguardando = ordensAguardando.reduce((acc, o) => acc + o.metros, 0);
 
   return (
     <DashboardLayout>
@@ -447,8 +475,12 @@ export default function ProgramacaoDiaria() {
                 <p className="font-mono text-lg font-bold">{disponivel.toFixed(1)}h</p>
               </div>
               <div className="border-2 border-border p-3 text-center">
-                <p className="font-mono text-xs text-muted-foreground">DIAS DE PRODUÇÃO</p>
-                <p className="font-mono text-lg font-bold">{diasProducao} dias</p>
+                <p className="font-mono text-xs text-muted-foreground">DIAS DE PRODUÇÃO (EM PRODUÇÃO)</p>
+                <p className="font-mono text-lg font-bold">{diasProducaoMaximo} dias</p>
+              </div>
+              <div className="border-2 border-border p-3 text-center">
+                <p className="font-mono text-xs text-muted-foreground">TOTAL AGUARDANDO</p>
+                <p className="font-mono text-lg font-bold">{totalAguardando}m</p>
               </div>
             </div>
           </CardContent>
