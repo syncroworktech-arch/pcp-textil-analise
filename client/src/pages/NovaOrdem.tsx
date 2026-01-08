@@ -173,6 +173,7 @@ export default function NovaOrdem() {
         dataEntrada: formData.dataEntrada,
         dataSaida: dataSaidaCalculada,
         numeroBoca: boca,
+        metrosPorHora: 16,
       };
       
       adicionarOrdem(novaOrdem);

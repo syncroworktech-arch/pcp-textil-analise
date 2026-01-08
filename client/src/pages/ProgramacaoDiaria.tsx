@@ -20,6 +20,10 @@ export default function ProgramacaoDiaria() {
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
   const [draggedItem, setDraggedItem] = useState<{ id: string; idx: number } | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  
+  // Estado de seleção de linhas
+  const [linhasSelecionadas, setLinhasSelecionadas] = useState<Set<string>>(new Set());
+  const [filtroStatus, setFiltroStatus] = useState<string>('TODOS');
 
   const handleDragStart = (ordemId: string, idx: number) => {
     setDraggedItem({ id: ordemId, idx });
@@ -258,6 +262,7 @@ export default function ProgramacaoDiaria() {
       sequencia: ordens.length,
       tempoProducaoMinutos: 0,
       observacoes: '',
+      metrosPorHora: 16,
     };
     adicionarOrdem(novaOrdem);
   };
