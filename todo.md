@@ -154,3 +154,9 @@
 - [x] Corrigir para mostrar todos os 16 teares (TEAR-01 a TEAR-16)
 - [x] Atualizar tutorial para mencionar 16 teares
 - [x] Testar todos os filtros - confirmado que aparecem todos os 16
+
+
+## Formatação de Datas (Concluído)
+- [x] Corrigir formato de datas em Programação Diária para DD/MM/YYYY
+- [x] Corrigir formato de datas em Montagens para DD/MM/YYYY
+- [x] Testado em todas as planilhas - confirmado que aparecem em DD/MM/YYYY

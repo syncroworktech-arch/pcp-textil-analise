@@ -177,6 +177,12 @@ export default function ProgramacaoDiaria() {
     return ordem.status === 'AGUARDANDO';
   };
 
+  const formatarData = (data: string): string => {
+    if (!data) return '';
+    const [ano, mes, dia] = data.split('-');
+    return `${dia}/${mes}/${ano}`;
+  };
+
   const renderCelula = (ordem: OrdemProducao, campo: string, valor: any, isPrimeira: boolean = true) => {
     const chave = `${ordem.id}-${campo}`;
     const estadoEdicao = edicaoMap.get(chave);
@@ -192,6 +198,8 @@ export default function ProgramacaoDiaria() {
       valorExibicao = `${valor}mm`;
     } else if (campo === 'metros') {
       valorExibicao = `${valor}m`;
+    } else if (campo === 'dataEntrada' || campo === 'dataSaida' || campo === 'dataEntrega') {
+      valorExibicao = formatarData(valor);
     }
     
     const handleStatusChange = (novoStatus: string) => {

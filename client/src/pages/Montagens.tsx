@@ -110,11 +110,25 @@ export default function Montagens() {
     });
   };
 
+  const formatarData = (data: string): string => {
+    if (!data) return '';
+    const dataObj = new Date(data);
+    const dia = String(dataObj.getDate()).padStart(2, '0');
+    const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
+    const ano = dataObj.getFullYear();
+    return `${dia}/${mes}/${ano}`;
+  };
+
   const renderCelula = (montagem: any, campo: string, valor: any) => {
     const chave = `${montagem.id}-${campo}`;
     const estadoEdicao = edicaoMap.get(chave);
     const estahEditando = estadoEdicao?.editando ?? false;
     const valorEdicao = estadoEdicao?.valor ?? extrairValorBruto(campo, valor);
+
+    // Renderizar data formatada quando não está editando
+    if ((campo === 'entrada' || campo === 'saida' || campo === 'entrega') && !estahEditando) {
+      return <span className="cursor-pointer hover:bg-yellow-100">{formatarData(valor)}</span>;
+    }
 
     if (campo === 'status') {
       return (
