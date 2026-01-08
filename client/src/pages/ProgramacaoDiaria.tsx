@@ -217,9 +217,9 @@ export default function ProgramacaoDiaria() {
         {isEditando ? (
           <div className="flex gap-1 items-center" onClick={(e) => e.stopPropagation()}>
             {campo === 'status' ? (
-              <Select value={valorEdicao} onValueChange={handleStatusChange}>
+              <Select value={valorEdicao || ordem.status} onValueChange={handleStatusChange}>
                 <SelectTrigger className="h-5 text-xs">
-                  <SelectValue />
+                  <SelectValue placeholder="Selecione status" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="EM PRODUÇÃO">EM PRODUÇÃO</SelectItem>

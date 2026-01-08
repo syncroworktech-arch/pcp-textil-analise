@@ -72,3 +72,11 @@
 - [x] Testar que apenas a linha clicada é alterada
 - [x] Verificar se o mesmo bug existe em Relatorio.tsx
 - [x] Garantir que não aconteça em outras máquinas/teares
+
+
+## BUG - Edicao em Ordens da IA (Corrigido)
+- [x] Encontrar onde a IA gera as ordens de producao
+- [x] Verificar se estao usando o mesmo sistema de edicao
+- [x] Implementar edicao individual para ordens da IA
+- [x] Testar edicao individual em ordens da IA
+- [x] Garantir isolamento completo de edicoes
