@@ -170,8 +170,24 @@ export default function Montagens() {
     const valorEdicao = estadoEdicao?.valor ?? extrairValorBruto(campo, valor);
 
     // Renderizar data formatada quando não está editando
-    if ((campo === 'entrada' || campo === 'saida' || campo === 'entrega') && !estahEditando) {
-      return <span className="cursor-pointer hover:bg-yellow-100">{formatarData(valor)}</span>;
+    if ((campo === 'entrada' || campo === 'saida' || campo === 'entrega')) {
+      if (!estahEditando) {
+        return <span className="cursor-pointer hover:bg-yellow-100" onClick={() => iniciarEdicaoCelula(montagem.id, campo, valor)}>{formatarData(valor) || 'Clique'}</span>;
+      }
+      return (
+        <Input
+          type="date"
+          value={valorEdicao}
+          onChange={(e) => atualizarValorEdicao(montagem.id, campo, e.target.value)}
+          onBlur={() => salvarEdicaoCelula(montagem.id, campo)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') salvarEdicaoCelula(montagem.id, campo);
+            if (e.key === 'Escape') cancelarEdicaoCelula(montagem.id, campo);
+          }}
+          className="w-full"
+          autoFocus
+        />
+      );
     }
 
     if (campo === 'status') {

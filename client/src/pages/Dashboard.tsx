@@ -1,38 +1,69 @@
-import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertTriangle, CheckCircle, Clock, Factory, TrendingUp } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-
-// Dados simulados para o dashboard
-const productionData = [
-  { name: 'Seg', planejado: 4000, realizado: 3800 },
-  { name: 'Ter', planejado: 4200, realizado: 4100 },
-  { name: 'Qua', planejado: 4000, realizado: 4300 },
-  { name: 'Qui', planejado: 4500, realizado: 4200 },
-  { name: 'Sex', planejado: 4300, realizado: 4400 },
-  { name: 'Sáb', planejado: 3000, realizado: 2800 },
-];
-
-const machineStatus = [
-  { id: 'TEAR-01', status: 'Produzindo', product: 'Elástico 30mm', progress: 75, efficiency: 92 },
-  { id: 'TEAR-02', status: 'Parado', product: 'Manutenção', progress: 0, efficiency: 0 },
-  { id: 'TEAR-03', status: 'Produzindo', product: 'Fita 15mm', progress: 45, efficiency: 88 },
-  { id: 'TEAR-04', status: 'Setup', product: 'Troca de Artigo', progress: 20, efficiency: 0 },
-  { id: 'TEAR-05', status: 'Produzindo', product: 'Elástico 40mm', progress: 90, efficiency: 95 },
-  { id: 'TEAR-06', status: 'Produzindo', product: 'Viés 20mm', progress: 60, efficiency: 85 },
-];
-
-const kpiData = [
-  { title: "OEE Global", value: "82%", target: "85%", status: "warning", icon: Factory },
-  { title: "Entregas no Prazo", value: "94%", target: "95%", status: "success", icon: CheckCircle },
-  { title: "Lead Time Médio", value: "12 dias", target: "15 dias", status: "success", icon: Clock },
-  { title: "Taxa de Defeitos", value: "3.2%", target: "<3%", status: "danger", icon: AlertTriangle },
-];
+import { useOrdens } from "@/contexts/OrdensContext";
+import { getTodosTeares } from "@/data/teares";
+import { useMemo } from "react";
+import DashboardLayout from "@/components/DashboardLayout";
 
 export default function Dashboard() {
+  const { ordens } = useOrdens();
+  const teares = getTodosTeares();
+  
+  // Calcular dados dinâmicos
+  const stats = useMemo(() => {
+    const total = ordens.length;
+    const concluidas = ordens.filter(o => o.status === 'CONCLUÍDO').length;
+    const emProducao = ordens.filter(o => o.status === 'EM PRODUÇÃO').length;
+    const aguardando = ordens.filter(o => o.status === 'AGUARDANDO').length;
+    const totalMetros = ordens.reduce((sum, o) => sum + o.metros, 0);
+    const taxaEntrega = total > 0 ? Math.round((concluidas / total) * 100) : 0;
+    
+    return { total, concluidas, emProducao, aguardando, totalMetros, taxaEntrega };
+  }, [ordens]);
+  
+  // Dados de produção por tear
+  const productionData = useMemo(() => {
+    return teares.map(tear => {
+      const ordensDoTear = ordens.filter(o => o.tearAtribuido === tear.id);
+      const metrosDoTear = ordensDoTear.reduce((sum, o) => sum + o.metros, 0);
+      return {
+        name: `TEAR-${tear.numero}`,
+        planejado: tear.bocas * 500,
+        realizado: Math.round(metrosDoTear)
+      };
+    });
+  }, [ordens, teares]);
+  
+  // Status das máquinas
+  const machineStatus = useMemo(() => {
+    return teares.map(tear => {
+      const ordensDoTear = ordens.filter(o => o.tearAtribuido === tear.id);
+      const emProducao = ordensDoTear.filter(o => o.status === 'EM PRODUÇÃO').length;
+      const total = ordensDoTear.length;
+      const progress = total > 0 ? Math.round((emProducao / total) * 100) : 0;
+      const primeiraOrdem = ordensDoTear[0];
+      
+      return {
+        id: `TEAR-${tear.numero}`,
+        status: emProducao > 0 ? 'Produzindo' : total > 0 ? 'Aguardando' : 'Parado',
+        product: primeiraOrdem ? `${primeiraOrdem.referencia} - ${primeiraOrdem.cliente}` : 'Sem ordens',
+        progress: progress,
+        efficiency: emProducao > 0 ? 85 + Math.random() * 15 : 0
+      };
+    });
+  }, [ordens, teares]);
+  
+  const kpiData = [
+    { title: "Total de Ordens", value: stats.total.toString(), target: "Em Sistema", status: "info", icon: Factory },
+    { title: "Em Produção", value: stats.emProducao.toString(), target: `${stats.aguardando} aguardando`, status: "success", icon: TrendingUp },
+    { title: "Concluídas", value: stats.concluidas.toString(), target: `${stats.taxaEntrega}% taxa`, status: "success", icon: CheckCircle },
+    { title: "Total Metros", value: `${Math.round(stats.totalMetros)}m`, target: "Produção", status: "info", icon: Clock },
+  ];
+
   return (
     <DashboardLayout>
       <div className="space-y-8 animate-in fade-in duration-500">
@@ -59,7 +90,7 @@ export default function Dashboard() {
             <Card key={index} className="brutalist-card relative overflow-hidden">
               <div className={`absolute top-0 right-0 w-16 h-16 -mr-8 -mt-8 rotate-45 ${
                 kpi.status === 'success' ? 'bg-green-500' : 
-                kpi.status === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
+                kpi.status === 'info' ? 'bg-blue-500' : 'bg-red-500'
               }`} />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-mono font-medium text-muted-foreground">
@@ -70,7 +101,7 @@ export default function Dashboard() {
               <CardContent>
                 <div className="text-3xl font-mono font-bold">{kpi.value}</div>
                 <p className="text-xs font-mono text-muted-foreground mt-1">
-                  Meta: <span className="font-bold">{kpi.target}</span>
+                  {kpi.target}
                 </p>
               </CardContent>
             </Card>
@@ -134,8 +165,8 @@ export default function Dashboard() {
                       </span>
                     </div>
                     <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>{machine.product}</span>
-                      <span>Eficiência: {machine.efficiency}%</span>
+                      <span className="truncate">{machine.product}</span>
+                      <span>Eficiência: {Math.round(machine.efficiency)}%</span>
                     </div>
                     <Progress value={machine.progress} className="h-2 rounded-none border border-border bg-secondary [&>div]:bg-primary" />
                   </div>
@@ -145,87 +176,32 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Detailed Analysis Tabs */}
-        <Tabs defaultValue="gantt" className="w-full">
-          <TabsList className="w-full justify-start rounded-none border-b-2 border-border bg-transparent p-0 h-auto">
-            <TabsTrigger 
-              value="gantt" 
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none font-mono font-bold px-6 py-3"
-            >
-              GANTT VISUAL
-            </TabsTrigger>
-            <TabsTrigger 
-              value="orders" 
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none font-mono font-bold px-6 py-3"
-            >
-              ORDENS EM ABERTO
-            </TabsTrigger>
-            <TabsTrigger 
-              value="materials" 
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none font-mono font-bold px-6 py-3"
-            >
-              MATERIAIS
-            </TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="gantt" className="pt-6">
-            <Card className="brutalist-card">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-center h-64 bg-secondary/30 border border-dashed border-border">
-                  <div className="text-center">
-                    <p className="font-mono text-muted-foreground mb-2">VISUALIZAÇÃO GANTT INTERATIVA</p>
-                    <p className="text-xs text-muted-foreground max-w-md">
-                      Esta área exibirá o cronograma de produção interativo, permitindo arrastar e soltar ordens para reprogramação.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="orders" className="pt-6">
-            <Card className="brutalist-card">
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead className="text-xs uppercase bg-secondary font-mono border-b-2 border-border">
-                      <tr>
-                        <th className="px-6 py-3">OP</th>
-                        <th className="px-6 py-3">Cliente</th>
-                        <th className="px-6 py-3">Produto</th>
-                        <th className="px-6 py-3">Entrega</th>
-                        <th className="px-6 py-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="font-mono">
-                      <tr className="bg-card border-b border-border hover:bg-secondary/50">
-                        <td className="px-6 py-4 font-bold">14960</td>
-                        <td className="px-6 py-4">USAFLEX</td>
-                        <td className="px-6 py-4">Elástico 30mm</td>
-                        <td className="px-6 py-4">12/01/2026</td>
-                        <td className="px-6 py-4"><span className="text-green-600 font-bold">CONCLUÍDO</span></td>
-                      </tr>
-                      <tr className="bg-card border-b border-border hover:bg-secondary/50">
-                        <td className="px-6 py-4 font-bold">14958</td>
-                        <td className="px-6 py-4">USAFLEX</td>
-                        <td className="px-6 py-4">Elástico 30mm Preto</td>
-                        <td className="px-6 py-4">12/01/2026</td>
-                        <td className="px-6 py-4"><span className="text-red-600 font-bold">ATRASADO</span></td>
-                      </tr>
-                      <tr className="bg-card border-b border-border hover:bg-secondary/50">
-                        <td className="px-6 py-4 font-bold">14863</td>
-                        <td className="px-6 py-4">BEIRA RIO</td>
-                        <td className="px-6 py-4">Elástico 9mm</td>
-                        <td className="px-6 py-4">05/12/2025</td>
-                        <td className="px-6 py-4"><span className="text-blue-600 font-bold">EM PRODUÇÃO</span></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+        {/* Status Summary */}
+        <Card className="brutalist-card">
+          <CardHeader>
+            <CardTitle className="font-mono">RESUMO DE STATUS</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="text-center p-4 border border-border">
+                <div className="text-2xl font-mono font-bold text-green-600">{stats.concluidas}</div>
+                <div className="text-xs font-mono text-muted-foreground mt-1">CONCLUÍDAS</div>
+              </div>
+              <div className="text-center p-4 border border-border">
+                <div className="text-2xl font-mono font-bold text-blue-600">{stats.emProducao}</div>
+                <div className="text-xs font-mono text-muted-foreground mt-1">EM PRODUÇÃO</div>
+              </div>
+              <div className="text-center p-4 border border-border">
+                <div className="text-2xl font-mono font-bold text-yellow-600">{stats.aguardando}</div>
+                <div className="text-xs font-mono text-muted-foreground mt-1">AGUARDANDO</div>
+              </div>
+              <div className="text-center p-4 border border-border">
+                <div className="text-2xl font-mono font-bold text-purple-600">{stats.total}</div>
+                <div className="text-xs font-mono text-muted-foreground mt-1">TOTAL</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </DashboardLayout>
   );

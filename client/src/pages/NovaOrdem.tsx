@@ -573,8 +573,8 @@ export default function NovaOrdem() {
                                 <td className="border border-blue-300 p-2">{boca}</td>
                                 <td className="border border-blue-300 p-2">
                                   {isEditingThisRow ? (
-                                    <input type="text" value={getPreviewCellValue(cellKey, 'op', `${formData.op}-BOCA${boca}`)} onChange={(e) => handlePreviewCellChange(cellKey, 'op', e.target.value)} className="w-full px-1 border border-gray-400" autoFocus />
-                                  ) : getPreviewCellValue(cellKey, 'op', `${formData.op}-BOCA${boca}`)}
+                                    <input type="text" value={getPreviewCellValue(cellKey, 'op', formData.op)} onChange={(e) => handlePreviewCellChange(cellKey, 'op', e.target.value)} className="w-full px-1 border border-gray-400" autoFocus />
+                                  ) : getPreviewCellValue(cellKey, 'op', formData.op)}
                                 </td>
                                 <td className="border border-blue-300 p-2">
                                   {isEditingThisRow ? (

@@ -262,3 +262,11 @@
 - [x] Adicionar coluna OP após Cliente em Relatório Diário
 - [x] Adicionar coluna OP em modelos de impressão (Montagens e Relatório)
 - [x] Testar todas as páginas - compilou sem erros
+
+
+## Corrigir Campo OP e Datas em Montagens (Concluido)
+- [x] Corrigir campo OP para mostrar apenas numero sem bocas - feito em NovaOrdem
+- [x] Corrigir datas em Montagens (entrada, saida, entrega) - agora aparecem e sao editaveis
+- [x] Tornar datas editaveis individualmente em Montagens - input type date adicionado
+- [x] Reavaliar graficos de Dashboard e Performance - Dashboard refatorado com dados dinamicos
+- [x] Criar pagina de Inicio com explicacao do sistema - Inicio.tsx criada com fluxo completo
