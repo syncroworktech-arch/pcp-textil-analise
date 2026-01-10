@@ -465,6 +465,20 @@ export default function NovaOrdem() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-4">
+                  {/* Motivo da Recomendação */}
+                  {recomendacao && (
+                    <div className="p-3 bg-blue-50 border-l-4 border-blue-500 rounded">
+                      <p className="font-mono text-sm text-blue-900">
+                        <strong>💡 Por quê:</strong> {recomendacao.motivo}
+                      </p>
+                      {recomendacao.sequenciaRecomendada && (
+                        <p className="font-mono text-xs text-blue-700 mt-2">
+                          📋 {recomendacao.sequenciaRecomendada}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   {/* Seleção de Tear */}
                   <div>
                     <Label className="font-mono font-bold text-xs">SELECIONAR TEAR</Label>

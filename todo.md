@@ -311,3 +311,11 @@
 - [x] Redesenhar Inicio.tsx com identidade visual sóbria e empresarial
 - [x] Melhorar contraste de texto sobre imagens
 - [x] Testar legibilidade em todas as seções
+
+## Inteligencia Avancada de Recomendacao de Maquinas (Concluido)
+- [x] Detectar referencias ja em producao em outras maquinas
+- [x] Sugerir mesma maquina se referencia ja esta rodando
+- [x] Agrupar sequencia por: largura, cor, referencia, cor da borracha
+- [x] Implementar compatibilidade de largura de bocas (estreitas vs largas)
+- [x] Testar recomendacoes com multiplos cenarios
+- [x] Exibir motivo da recomendacao na interface
