@@ -179,14 +179,27 @@ export async function getMontagensPorUsuario(userId: number) {
   return await db.select().from(montagens).where(and(eq(montagens.userId, userId), eq(montagens.ativo, true))).orderBy(montagens.prioridade);
 }
 
-export async function criarMontagem(data: InsertMontagem) {
+export async function criarMontagem(data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.insert(montagens).values(data);
+  
+  // Converter strings ISO para Date objects
+  const processedData: any = { ...data };
+  if (typeof data.entrada === 'string' && data.entrada) {
+    processedData.entrada = new Date(data.entrada);
+  }
+  if (typeof data.saida === 'string' && data.saida) {
+    processedData.saida = new Date(data.saida);
+  }
+  if (typeof data.entrega === 'string' && data.entrega) {
+    processedData.entrega = new Date(data.entrega);
+  }
+  
+  const result = await db.insert(montagens).values(processedData);
   return result;
 }
 
-export async function atualizarMontagem(id: number, data: Partial<InsertMontagem>) {
+export async function atualizarMontagem(id: number, data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   return await db.update(montagens).set(data).where(eq(montagens.id, id));

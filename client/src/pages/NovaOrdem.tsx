@@ -264,9 +264,9 @@ export default function NovaOrdem() {
           largura: novaOrdem.largura.toString(),
           cor: novaOrdem.cor,
           metros: novaOrdem.metros.toString(),
-          entrada: new Date(novaOrdem.dataEntrada),
-          saida: new Date(novaOrdem.dataSaida),
-          entrega: new Date(novaOrdem.dataEntrega),
+          entrada: novaOrdem.dataEntrada ? new Date(novaOrdem.dataEntrada).toISOString().split('T')[0] : undefined,
+          saida: novaOrdem.dataSaida ? new Date(novaOrdem.dataSaida).toISOString().split('T')[0] : undefined,
+          entrega: novaOrdem.dataEntrega ? new Date(novaOrdem.dataEntrega).toISOString().split('T')[0] : undefined,
           status: 'AGUARDANDO',
           prioridade: '3°',
         });

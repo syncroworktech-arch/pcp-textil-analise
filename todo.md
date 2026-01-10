@@ -325,3 +325,10 @@
 - [x] Implementar funcionalidade de duplicar linhas
 - [x] Implementar funcionalidade de excluir linhas
 - [x] Testar todas as funcionalidades
+
+## Corrigir Datas na Planilha de Montagem (Em Progresso)
+- [ ] Verificar schema do banco para campos de data
+- [ ] Verificar recuperacao de datas do banco
+- [ ] Corrigir salvamento de datas no banco
+- [ ] Corrigir exibicao e formatacao de datas
+- [ ] Testar edicao de datas
