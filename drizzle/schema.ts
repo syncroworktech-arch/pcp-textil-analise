@@ -115,6 +115,7 @@ export const montagens = mysqlTable("montagens", {
   entrega: date("entrega"),
   status: varchar("status", { length: 50 }).default("AGUARDANDO").notNull(),
   prioridade: varchar("prioridade", { length: 10 }).default("4°").notNull(),
+  anotacoes: text("anotacoes"),
   ativo: boolean("ativo").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

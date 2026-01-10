@@ -8,6 +8,7 @@ import { trpc } from "@/lib/trpc";
 
 interface Montagem {
   id: number;
+  maquinaId: number;
   op: string;
   cliente: string | null;
   referencia: string | null;
@@ -19,6 +20,7 @@ interface Montagem {
   entrega: string | Date | null;
   status: string;
   prioridade: string;
+  anotacoes: string | null;
 }
 
 export default function Montagens() {
@@ -174,8 +176,8 @@ export default function Montagens() {
     }
 
     try {
-      // Preparar dados para envio
-      const updateData: any = { id: montagemId };
+      // Preparar dados para envio (SEM id)
+      const updateData: any = {};
 
       if (campo === "entrada" || campo === "saida" || campo === "entrega") {
         // Converter data para ISO
@@ -193,9 +195,15 @@ export default function Montagens() {
           return;
         }
         updateData[campo] = novoValor;
+      } else if (campo === "anotacoes") {
+        // Anotações podem estar vazias
+        updateData[campo] = novoValor || null;
       } else {
         updateData[campo] = novoValor;
       }
+
+      // Adicionar id para identificar qual montagem atualizar
+      updateData.id = montagemId;
 
       // Atualizar no banco
       atualizarMontagem.mutate(updateData, {
@@ -334,8 +342,10 @@ export default function Montagens() {
         <table>
           <thead>
             <tr>
-              <th>OP</th>
+              <th>1° TEAR</th>
+              <th>PRIORIDADE</th>
               <th>CLIENTE</th>
+              <th>OP</th>
               <th>REFERÊNCIA</th>
               <th>LARGURA</th>
               <th>COR</th>
@@ -343,7 +353,8 @@ export default function Montagens() {
               <th>ENTRADA</th>
               <th>SAÍDA</th>
               <th>ENTREGA</th>
-              <th>PRIORIDADE</th>
+              <th>STATUS</th>
+              <th>ANOTAÇÕES</th>
             </tr>
           </thead>
           <tbody>
@@ -351,8 +362,10 @@ export default function Montagens() {
               .map(
                 (m) => `
               <tr>
-                <td>${m.op}</td>
+                <td>${m.maquinaId}</td>
+                <td>${m.prioridade}</td>
                 <td>${m.cliente}</td>
+                <td>${m.op}</td>
                 <td>${m.referencia}</td>
                 <td>${m.largura}</td>
                 <td>${m.cor}</td>
@@ -360,7 +373,8 @@ export default function Montagens() {
                 <td>${formatarData(m.entrada)}</td>
                 <td>${formatarData(m.saida)}</td>
                 <td>${formatarData(m.entrega)}</td>
-                <td>${m.prioridade}</td>
+                <td>${m.status}</td>
+                <td>${m.anotacoes || ""}</td>
               </tr>
             `
               )
@@ -384,10 +398,12 @@ export default function Montagens() {
   // Download Excel
   const downloadExcel = () => {
     const csv = [
-      ["OP", "CLIENTE", "REFERÊNCIA", "LARGURA", "COR", "METROS", "ENTRADA", "SAÍDA", "ENTREGA", "PRIORIDADE", "STATUS"],
+      ["1° TEAR", "PRIORIDADE", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "ENTRADA", "SAÍDA", "ENTREGA", "STATUS", "ANOTAÇÕES"],
       ...montagens.map((m) => [
-        m.op,
+        m.maquinaId,
+        m.prioridade,
         m.cliente,
+        m.op,
         m.referencia,
         m.largura,
         m.cor,
@@ -395,8 +411,8 @@ export default function Montagens() {
         formatarData(m.entrada),
         formatarData(m.saida),
         formatarData(m.entrega),
-        m.prioridade,
         m.status,
+        m.anotacoes || "",
       ]),
     ]
       .map((row) => row.map((cell) => `"${cell}"`).join(","))
@@ -468,10 +484,16 @@ export default function Montagens() {
               <thead>
                 <tr className="bg-black text-white">
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
-                    OP
+                    1° TEAR
+                  </th>
+                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                    PRIORIDADE
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     CLIENTE
+                  </th>
+                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                    OP
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     REFERÊNCIA
@@ -495,10 +517,10 @@ export default function Montagens() {
                     ENTREGA
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
-                    PRIORIDADE
+                    STATUS
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
-                    STATUS
+                    ANOTAÇÕES
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-center font-mono font-bold text-xs whitespace-nowrap">
                     AÇÕES
@@ -519,10 +541,16 @@ export default function Montagens() {
                     } ${montagem.status === "AGUARDANDO" ? "bg-blue-50" : ""}`}
                   >
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
-                      {renderCelula(montagem, "op")}
+                      <span className="font-bold">{montagem.maquinaId}</span>
+                    </td>
+                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                      {renderCelula(montagem, "prioridade")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
                       {renderCelula(montagem, "cliente")}
+                    </td>
+                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                      {renderCelula(montagem, "op")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
                       {renderCelula(montagem, "referencia")}
@@ -546,10 +574,10 @@ export default function Montagens() {
                       {renderCelula(montagem, "entrega")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
-                      {renderCelula(montagem, "prioridade")}
+                      {renderCelula(montagem, "status")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
-                      {renderCelula(montagem, "status")}
+                      {renderCelula(montagem, "anotacoes")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs text-center">
                       <button

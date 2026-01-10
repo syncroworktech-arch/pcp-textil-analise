@@ -43,6 +43,13 @@
       "when": 1767900637130,
       "tag": "0005_free_nicolaos",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1768025164498,
+      "tag": "0006_third_black_knight",
+      "breakpoints": true
     }
   ]
 }

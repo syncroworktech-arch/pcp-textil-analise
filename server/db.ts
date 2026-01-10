@@ -202,7 +202,16 @@ export async function criarMontagem(data: any) {
 export async function atualizarMontagem(id: number, data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return await db.update(montagens).set(data).where(eq(montagens.id, id));
+  
+  // Remover o id do objeto de dados
+  const { id: _, ...updateData } = data;
+  
+  // Se não há dados para atualizar, apenas retornar sucesso
+  if (Object.keys(updateData).length === 0) {
+    return { success: true };
+  }
+  
+  return await db.update(montagens).set(updateData).where(eq(montagens.id, id));
 }
 
 export async function removerMontagem(id: number) {
