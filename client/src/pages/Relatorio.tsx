@@ -53,7 +53,19 @@ export default function Relatorio() {
   };
 
   const handleDrop = (toIdx: number, ordensAtual: OrdemProducao[]) => {
-    if (draggedItem && draggedItem.idx !== toIdx) {
+    if (!draggedItem) {
+      setDraggedItem(null);
+      setDragOverIdx(null);
+      return;
+    }
+    
+    if (draggedItem.idx < 0 || draggedItem.idx >= ordensAtual.length) {
+      setDraggedItem(null);
+      setDragOverIdx(null);
+      return;
+    }
+    
+    if (draggedItem.idx !== toIdx) {
       const novasOrdens = [...ordensAtual];
       const [ordem] = novasOrdens.splice(draggedItem.idx, 1);
       novasOrdens.splice(toIdx, 0, ordem);
@@ -326,9 +338,12 @@ export default function Relatorio() {
               text-align: center; 
               font-size: 9px;
               font-family: 'Courier New', monospace;
+              color: #000;
             }
             td:nth-child(2), td:nth-child(3) { text-align: left; }
             tbody tr:nth-child(even) { background-color: #f9f9f9; }
+            tr.status-producao td { color: #000; }
+            tr.status-aguardando td { color: #0066ff; }
             @media print {
               body { margin: 0; padding: 0; }
               table { page-break-inside: avoid; }
@@ -361,8 +376,9 @@ export default function Relatorio() {
       `;
       
       ordensDoTear.forEach(o => {
+        const statusClass = o.status === 'EM PRODUÇÃO' ? 'status-producao' : o.status === 'AGUARDANDO' ? 'status-aguardando' : '';
         html += `
-          <tr>
+          <tr class="${statusClass}">
             <td>${o.numeroBoca}</td>
             <td>${o.cliente}</td>
             <td>${o.referencia}</td>

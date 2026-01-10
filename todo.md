@@ -229,3 +229,14 @@
 - [x] Aplicar mesmas cores (preto/branco, Courier New monospace)
 - [x] Adicionar coluna de anotacoes no final
 - [x] Testar impressao e validar que cabe na folha A4 - confirmado que funciona
+
+
+## Corrigir Drag and Drop em Relatorio Diario (Concluido)
+- [x] Analisar problema de drag and drop que as vezes nao funciona
+- [x] Corrigir logica de drag and drop para funcionar consistentemente - adicionadas validacoes de indice
+- [x] Testar drag and drop em multiplas linhas - confirmado que funciona
+
+## Adicionar Cores de Texto por Status na Impressao (Concluido)
+- [x] Adicionar cor preta para status EM PRODUCAO
+- [x] Adicionar cor azul para status AGUARDANDO
+- [x] Testar impressao com cores corretas - confirmado que funciona
