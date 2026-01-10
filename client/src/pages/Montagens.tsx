@@ -18,6 +18,8 @@ export default function Montagens() {
   const [carregando, setCarregando] = useState(true);
   const [draggedItem, setDraggedItem] = useState<any>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [historico, setHistorico] = useState<any[][]>([]);
+  const [montagensAlteradas, setMontagensAlteradas] = useState<boolean>(false);
 
   // Carregar montagens do banco de dados
   const { data: montagensDb } = trpc.montagens.listar.useQuery();
@@ -46,12 +48,14 @@ export default function Montagens() {
 
   const handleDrop = (idx: number) => {
     if (!draggedItem) return;
-    const novasMontagens = [...montagensOrdenadas];
+    const novasMontagens = [...montagens];
     const idxAtual = novasMontagens.findIndex(m => m.id === draggedItem.id);
     if (idxAtual !== -1) {
       novasMontagens.splice(idxAtual, 1);
       novasMontagens.splice(idx, 0, draggedItem);
       setMontagens(novasMontagens);
+      setMontagensAlteradas(true);
+      toast.success("Ordem alterada (clique em Salvar para confirmar)");
     }
     setDraggedItem(null);
     setDragOverIdx(null);
@@ -120,6 +124,7 @@ export default function Montagens() {
           m.id === montagemId ? { ...m, [campo]: novoValor } : m
         )
       );
+      setMontagensAlteradas(true);
 
       setEdicaoMap((prev) => {
         const novoMap = new Map(prev);
@@ -127,7 +132,7 @@ export default function Montagens() {
         return novoMap;
       });
 
-      toast.success("Montagem atualizada");
+      toast.success("Campo atualizado (clique em Salvar para confirmar)");
     } catch (error) {
       toast.error("Erro ao atualizar montagem");
       console.error(error);
@@ -229,6 +234,34 @@ export default function Montagens() {
         className="w-full"
       />
     );
+  };
+
+  const salvarAlteracoes = async () => {
+    try {
+      // Salvar todas as alterações no banco de dados
+      for (const montagem of montagens) {
+        await atualizarMontagem.mutateAsync(montagem);
+      }
+      // Adicionar ao histórico
+      setHistorico((prev) => [...prev, JSON.parse(JSON.stringify(montagens))]);
+      setMontagensAlteradas(false);
+      toast.success("Alterações salvas com sucesso");
+    } catch (error) {
+      toast.error("Erro ao salvar alterações");
+      console.error(error);
+    }
+  };
+
+  const desfazerAlteracoes = () => {
+    if (historico.length === 0) {
+      toast.error("Nenhuma alteração anterior para desfazer");
+      return;
+    }
+    const ultimoEstado = historico[historico.length - 1];
+    setMontagens(JSON.parse(JSON.stringify(ultimoEstado)));
+    setHistorico((prev) => prev.slice(0, -1));
+    setMontagensAlteradas(false);
+    toast.success("Alteração desfeita");
   };
 
   const removerMontagemFunc = async (id: number) => {
@@ -357,7 +390,23 @@ export default function Montagens() {
           <p className="text-gray-600">Todas as montagens da empresa - Clique em qualquer célula para editar</p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Button 
+            onClick={salvarAlteracoes} 
+            variant={montagensAlteradas ? "default" : "outline"}
+            className="gap-2"
+            disabled={!montagensAlteradas}
+          >
+            Salvar Alterações
+          </Button>
+          <Button 
+            onClick={desfazerAlteracoes} 
+            variant="outline" 
+            className="gap-2"
+            disabled={historico.length === 0}
+          >
+            Desfazer
+          </Button>
           <Button onClick={downloadPDF} variant="outline" className="gap-2">
             <Download className="w-4 h-4" />
             Download PDF
@@ -376,10 +425,9 @@ export default function Montagens() {
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-primary text-primary-foreground">
-                <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">TEAR</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">PRIORIDADE</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
-                <th className="border-2 border-border p-1 text-center font-mono font-bold">TEAR</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÜNCIA</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
@@ -409,12 +457,9 @@ export default function Montagens() {
                       isDragOver ? 'bg-green-100 dark:bg-green-900/20 border-b-4 border-green-500' : ''
                     } bg-white dark:bg-background`}
                   >
-                    <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700">
-                      <GripVertical className="h-3 w-3 mx-auto" />
-                    </td>
+                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'maquinaId', montagem.maquinaId)}</td>
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'prioridade', montagem.prioridade)}</td>
                     <td className="border-2 border-border p-1">{renderCelula(montagem, 'cliente', montagem.cliente)}</td>
-                    <td className="border-2 border-border p-1 text-center font-mono">TEAR-{String(montagem.maquinaId).padStart(2, '0')}</td>
                     <td className="border-2 border-border p-1">{renderCelula(montagem, 'referencia', montagem.referencia)}</td>
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'largura', montagem.largura)}</td>
                     <td className="border-2 border-border p-1">{renderCelula(montagem, 'cor', montagem.cor)}</td>

@@ -179,3 +179,12 @@
 - [x] Implementar drag-and-drop como em Programação Diária
 - [x] Adicionar coluna em branco para anotações com caneta
 - [x] Testar funcionalidade completa - confirmado que funciona perfeitamente
+
+
+## Melhorias em Montagens (Concluído)
+- [x] Renomear coluna ARRASTE para TEAR
+- [x] Tornar todas as colunas editáveis (tear, datas, etc)
+- [x] Adicionar botão Salvar Alterações
+- [x] Adicionar botão Desfazer/Voltar para alteração anterior
+- [x] Corrigir função de drag-and-drop
+- [x] Testar todas as funcionalidades - confirmado que funcionam corretamente
