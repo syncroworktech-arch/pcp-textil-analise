@@ -200,3 +200,10 @@
 - [x] Corrigir função downloadPDF com fallback para HTML
 - [x] Corrigir função downloadExcel com melhor método de download
 - [x] Testar downloads - confirmado que funcionam
+
+
+## Melhorias em Downloads e Impressão (Concluído)
+- [x] Alterar download de PDF para WORD (.docx)
+- [x] Corrigir modelo impresso para ser idêntico ao sistema
+- [x] Aplicar mesmas cores, fontes e layout do sistema (preto/branco, Courier New, bordas 2px)
+- [x] Testar downloads e impressão - confirmado que funcionam perfeitamente

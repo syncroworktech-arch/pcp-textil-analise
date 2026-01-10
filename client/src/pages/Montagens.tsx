@@ -102,6 +102,7 @@ export default function Montagens() {
 
   const salvarEdicaoCelula = async (montagemId: number, campo: string) => {
     const chave = `${montagemId}-${campo}`;
+    
     const estadoEdicao = edicaoMap.get(chave);
     
     if (!estadoEdicao || !estadoEdicao.editando) return;
@@ -274,37 +275,22 @@ export default function Montagens() {
     }
   };
 
-  const downloadPDF = () => {
+  const downloadWord = () => {
     try {
-      const element = document.createElement('div');
-      element.innerHTML = gerarConteudoTabela();
-      
-      const opt = {
-        margin: 10,
-        filename: `montagens-${new Date().toISOString().split('T')[0]}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { orientation: 'landscape', unit: 'mm', format: 'a4' }
-      };
-      
-      // Usar html2pdf se disponível, senão usar método alternativo
-      if (typeof (window as any).html2pdf !== 'undefined') {
-        (window as any).html2pdf().set(opt).from(element).save();
-        toast.success("PDF gerado com sucesso");
-      } else {
-        // Fallback: gerar como HTML imprimível
-        const conteudo = gerarConteudoTabela();
-        const blob = new Blob([conteudo], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `montagens-${new Date().toISOString().split('T')[0]}.html`;
-        a.click();
-        toast.success("Arquivo HTML gerado (imprima como PDF no navegador)");
-      }
+      const conteudo = gerarConteudoTabela();
+      const blob = new Blob([conteudo], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `montagens-${new Date().toISOString().split('T')[0]}.doc`;
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast.success("Arquivo Word gerado com sucesso");
     } catch (error) {
       console.error(error);
-      toast.error("Erro ao gerar PDF");
+      toast.error("Erro ao gerar arquivo Word");
     }
   };
 
@@ -341,50 +327,87 @@ export default function Montagens() {
       <html>
         <head>
           <title>Montagens</title>
+          <meta charset="UTF-8">
           <style>
-            body { font-family: Arial, sans-serif; margin: 20px; }
-            table { width: 100%; border-collapse: collapse; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background-color: #f2f2f2; }
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body { font-family: 'Courier New', monospace; margin: 10px; background-color: #ffffff; }
+            h1 { text-align: center; margin-bottom: 20px; font-size: 24px; font-weight: bold; }
+            table { width: 100%; border-collapse: collapse; border: 2px solid #000; }
+            thead tr { background-color: #000; color: #fff; }
+            th { 
+              border: 2px solid #000; 
+              padding: 8px; 
+              text-align: center; 
+              font-weight: bold; 
+              font-family: 'Courier New', monospace;
+              font-size: 12px;
+            }
+            td { 
+              border: 2px solid #000; 
+              padding: 8px; 
+              text-align: center; 
+              font-size: 12px;
+              font-family: 'Courier New', monospace;
+            }
+            td:nth-child(2), td:nth-child(3) { text-align: left; }
+            tbody tr:nth-child(even) { background-color: #f9f9f9; }
+            @media print {
+              body { margin: 0; padding: 0; }
+              table { page-break-inside: avoid; }
+            }
           </style>
         </head>
         <body>
-          <h1>Planilha de Montagens</h1>
+          <h1>PLANILHA DE MONTAGENS</h1>
           <table>
             <thead>
               <tr>
-                <th>OP</th>
-                <th>Cliente</th>
-                <th>Referência</th>
-                <th>Largura</th>
-                <th>Cor</th>
-                <th>Metros</th>
-                <th>Entrada</th>
-                <th>Saída</th>
-                <th>Entrega</th>
-                <th>Status</th>
-                <th>Prioridade</th>
-                <th>Tear</th>
+                <th>TEAR</th>
+                <th>PRIORIDADE</th>
+                <th>CLIENTE</th>
+                <th>REFERENCIA</th>
+                <th>LARGURA</th>
+                <th>COR</th>
+                <th>METROS</th>
+                <th>ENTRADA</th>
+                <th>SAIDA</th>
+                <th>ENTREGA</th>
+                <th>STATUS</th>
+                <th>ANOTACOES</th>
               </tr>
             </thead>
             <tbody>
     `;
 
-    montagensOrdenadas.forEach((m) => {
+    montagens.forEach((m) => {
+      const formatarData = (data: any): string => {
+        if (!data || typeof data !== 'string') return '';
+        try {
+          const dataObj = new Date(data);
+          if (isNaN(dataObj.getTime())) return '';
+          const dia = String(dataObj.getDate()).padStart(2, '0');
+          const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
+          const ano = dataObj.getFullYear();
+          return `${dia}/${mes}/${ano}`;
+        } catch (error) {
+          return '';
+        }
+      };
+      
       html += `
         <tr>
-          <td>${m.op}</td>
+          <td>TEAR-${String(m.maquinaId).padStart(2, '0')}</td>
+          <td>${m.prioridade}</td>
           <td>${m.cliente}</td>
           <td>${m.referencia}</td>
           <td>${m.largura}</td>
           <td>${m.cor}</td>
           <td>${m.metros}</td>
-          <td>${m.entrada?.split('T')[0]}</td>
-          <td>${m.saida?.split('T')[0]}</td>
-          <td>${m.entrega?.split('T')[0]}</td>
+          <td>${formatarData(m.entrada)}</td>
+          <td>${formatarData(m.saida)}</td>
+          <td>${formatarData(m.entrega)}</td>
           <td>${m.status}</td>
-          <td>${m.prioridade}</td>
-          <td>TEAR-${String(m.maquinaId).padStart(2, '0')}</td>
+          <td></td>
         </tr>
       `;
     });
@@ -433,9 +456,9 @@ export default function Montagens() {
           >
             Desfazer
           </Button>
-          <Button onClick={downloadPDF} variant="outline" className="gap-2">
+          <Button onClick={downloadWord} variant="outline" className="gap-2">
             <Download className="w-4 h-4" />
-            Download PDF
+            Download Word
           </Button>
           <Button onClick={downloadExcel} variant="outline" className="gap-2">
             <Download className="w-4 h-4" />
