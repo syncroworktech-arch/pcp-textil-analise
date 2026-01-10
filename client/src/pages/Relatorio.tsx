@@ -367,6 +367,7 @@ export default function Relatorio() {
             <tr>
               <th>BOCA</th>
               <th>CLIENTE</th>
+              <th>OP</th>
               <th>REFERÊNCIA</th>
               <th>LARGURA</th>
               <th>COR</th>
@@ -386,6 +387,7 @@ export default function Relatorio() {
           <tr class="${statusClass}">
             <td>${o.numeroBoca}</td>
             <td>${o.cliente}</td>
+            <td>${o.op}</td>
             <td>${o.referencia}</td>
             <td>${o.largura}</td>
             <td>${o.cor}</td>
@@ -504,6 +506,7 @@ export default function Relatorio() {
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">BOCA</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
+                      <th className="border-2 border-border p-1 text-left font-mono font-bold">OP</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÊNCIA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
@@ -543,6 +546,7 @@ export default function Relatorio() {
                           </td>
                           {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
                           {renderCelula(ordem, 'cliente', ordem.cliente, isPrimeira)}
+                          {renderCelula(ordem, 'op', ordem.op, isPrimeira)}
                           {renderCelula(ordem, 'referencia', ordem.referencia, isPrimeira)}
                           {renderCelula(ordem, 'largura', ordem.largura, isPrimeira)}
                           {renderCelula(ordem, 'cor', ordem.cor, isPrimeira)}

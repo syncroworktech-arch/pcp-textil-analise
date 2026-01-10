@@ -421,6 +421,7 @@ export default function ProgramacaoDiaria() {
                     <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
                     <th className="border-2 border-border p-1 text-left font-mono font-bold">BOCA</th>
                     <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
+                    <th className="border-2 border-border p-1 text-left font-mono font-bold">OP</th>
                     <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÊNCIA</th>
                     <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
                     <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
@@ -460,6 +461,7 @@ export default function ProgramacaoDiaria() {
                         </td>
                         {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
                         {renderCelula(ordem, 'cliente', ordem.cliente, isPrimeira)}
+                        {renderCelula(ordem, 'op', ordem.op, isPrimeira)}
                         {renderCelula(ordem, 'referencia', ordem.referencia, isPrimeira)}
                         {renderCelula(ordem, 'largura', ordem.largura, isPrimeira)}
                         {renderCelula(ordem, 'cor', ordem.cor, isPrimeira)}

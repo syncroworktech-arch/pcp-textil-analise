@@ -367,6 +367,7 @@ export default function Montagens() {
                 <th>TEAR</th>
                 <th>PRIORIDADE</th>
                 <th>CLIENTE</th>
+                <th>OP</th>
                 <th>REFERENCIA</th>
                 <th>LARGURA</th>
                 <th>COR</th>
@@ -400,6 +401,7 @@ export default function Montagens() {
           <td>TEAR-${String(m.maquinaId).padStart(2, '0')}</td>
           <td>${m.prioridade}</td>
           <td>${m.cliente}</td>
+          <td>${m.op}</td>
           <td>${m.referencia}</td>
           <td>${m.largura}</td>
           <td>${m.cor}</td>
@@ -477,6 +479,7 @@ export default function Montagens() {
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">TEAR</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">PRIORIDADE</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
+                <th className="border-2 border-border p-1 text-left font-mono font-bold">OP</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÜNCIA</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
@@ -508,6 +511,7 @@ export default function Montagens() {
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'maquinaId', montagem.maquinaId)}</td>
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'prioridade', montagem.prioridade)}</td>
                     <td className="border-2 border-border p-1">{renderCelula(montagem, 'cliente', montagem.cliente)}</td>
+                    <td className="border-2 border-border p-1">{renderCelula(montagem, 'op', montagem.op)}</td>
                     <td className="border-2 border-border p-1">{renderCelula(montagem, 'referencia', montagem.referencia)}</td>
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'largura', montagem.largura)}</td>
                     <td className="border-2 border-border p-1">{renderCelula(montagem, 'cor', montagem.cor)}</td>

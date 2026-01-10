@@ -254,3 +254,11 @@
 - [x] Implementar algoritmo que distribui bocas do meio para fora - algoritmo já existia e funciona perfeitamente
 - [x] Tornar preview do Tear Recomendado totalmente editável - clique em linha para editar OP, Cliente, Cor, Metros
 - [x] Testar distribuição com diferentes quantidades de bocas - confirmado que funciona
+
+
+## Adicionar Coluna OP em Todas as Planilhas (Concluido)
+- [x] Adicionar coluna OP após Cliente em Programação Diária
+- [x] Adicionar coluna OP após Cliente em Montagens
+- [x] Adicionar coluna OP após Cliente em Relatório Diário
+- [x] Adicionar coluna OP em modelos de impressão (Montagens e Relatório)
+- [x] Testar todas as páginas - compilou sem erros
