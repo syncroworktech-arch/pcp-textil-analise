@@ -375,6 +375,9 @@ export default function Inicio() {
         {/* CTA Final */}
         <div className="py-20 px-8 md:px-16 bg-black text-white">
           <div className="max-w-4xl mx-auto text-center space-y-8">
+            <div className="flex justify-center mb-6">
+              <img src="/logo-geracao.png" alt="Geração Têxtil" className="h-16" />
+            </div>
             <div className="space-y-4">
               <h2 className="text-5xl md:text-6xl font-mono font-black">Pronto para Revolucionar?</h2>
               <p className="text-xl font-mono text-gray-300">

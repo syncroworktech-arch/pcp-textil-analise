@@ -30,11 +30,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     <div className="min-h-screen bg-background flex flex-col md:flex-row overflow-hidden font-sans">
       {/* Mobile Header */}
       <header className="md:hidden flex items-center justify-between p-4 border-b-2 border-border bg-card z-20">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-primary flex items-center justify-center">
-            <span className="text-primary-foreground font-mono font-bold">PCP</span>
-          </div>
-          <span className="font-mono font-bold text-lg">TEXTIL.OS</span>
+        <div className="flex items-center gap-3">
+          <img src="/logo-geracao.png" alt="Geração Têxtil" className="h-10" />
+          <span className="font-mono font-bold text-sm">TEXTIL.OS</span>
         </div>
         <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)}>
           {sidebarOpen ? <X /> : <Menu />}
@@ -49,11 +47,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         )}
       >
         <div className="p-6 border-b-2 border-border hidden md:flex items-center gap-3">
-          <div className="w-10 h-10 bg-primary flex items-center justify-center shadow-[2px_2px_0px_0px_var(--color-border)]">
-            <span className="text-primary-foreground font-mono font-bold text-xl">T</span>
-          </div>
+          <img src="/logo-geracao.png" alt="Geração Têxtil" className="h-12" />
           <div>
-            <h1 className="font-mono font-bold text-xl leading-none">TEXTIL.OS</h1>
+            <h1 className="font-mono font-bold text-lg leading-none">TEXTIL.OS</h1>
             <p className="text-xs text-muted-foreground font-mono mt-1">PCP SYSTEM V1.0</p>
           </div>
         </div>

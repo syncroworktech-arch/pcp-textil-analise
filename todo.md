@@ -290,3 +290,10 @@
 - [x] Redesenhar com animacoes e design moderno - hero, problema/solucao, fluxo, funcionalidades
 - [x] Adicionar explicacoes criativas do sistema - casos de uso reais e impacto comprovado
 - [x] Testar animacoes e responsividade - compilou sem erros
+
+
+## Adicionar Logo da Empresa (Concluido)
+- [x] Copiar logo para pasta publica
+- [x] Adicionar logo no header/navbar - logo aparece no sidebar e mobile header
+- [x] Adicionar logo na pagina de Inicio - logo na secao CTA final
+- [x] Testar logo em todas as paginas - compilou sem erros
