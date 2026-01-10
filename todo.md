@@ -297,3 +297,10 @@
 - [x] Adicionar logo no header/navbar - logo aparece no sidebar e mobile header
 - [x] Adicionar logo na pagina de Inicio - logo na secao CTA final
 - [x] Testar logo em todas as paginas - compilou sem erros
+
+## Corrigir Pagina de Inicio (Concluido)
+- [x] Gerar 4 imagens profissionais do setor textil (fabrica, otimizacao, IA, monitoramento)
+- [x] Corrigir App.tsx para usar Inicio.tsx em vez de Home.tsx
+- [x] Verificar exibicao correta de todas as secoes (hero, problema/solucao, como funciona, funcionalidades, casos de uso, CTA)
+- [x] Testar logo da empresa na secao CTA final
+- [x] Validar que todas as imagens carregam corretamente

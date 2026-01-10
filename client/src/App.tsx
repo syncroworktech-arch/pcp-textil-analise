@@ -8,7 +8,7 @@ import { ProdutosProvider } from "./contexts/ProdutosContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Analise from "./pages/Analise";
 import Dashboard from "./pages/Dashboard";
-import Home from "./pages/Home";
+import Inicio from "./pages/Inicio";
 import Login from "./pages/Login";
 import NovaOrdem from "./pages/NovaOrdem";
 import Performance from "./pages/Performance";
@@ -44,7 +44,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
-      <Route path="/" component={() => <ProtectedRoute component={Home} />} />
+      <Route path="/" component={() => <ProtectedRoute component={Inicio} />} />
       <Route path="/dashboard" component={() => <ProtectedRoute component={Dashboard} />} />
       <Route path="/analise" component={() => <ProtectedRoute component={Analise} />} />
       <Route path="/nova-ordem" component={() => <ProtectedRoute component={NovaOrdem} />} />
