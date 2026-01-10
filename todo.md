@@ -304,3 +304,10 @@
 - [x] Verificar exibicao correta de todas as secoes (hero, problema/solucao, como funciona, funcionalidades, casos de uso, CTA)
 - [x] Testar logo da empresa na secao CTA final
 - [x] Validar que todas as imagens carregam corretamente
+
+## Melhorar Pagina de Inicio - Contraste e Identidade Visual (Concluido)
+- [x] Buscar imagens profissionais do Google sobre setor têxtil
+- [x] Gerar imagens com melhor qualidade e contraste
+- [x] Redesenhar Inicio.tsx com identidade visual sóbria e empresarial
+- [x] Melhorar contraste de texto sobre imagens
+- [x] Testar legibilidade em todas as seções
