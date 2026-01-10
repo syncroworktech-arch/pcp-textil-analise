@@ -52,24 +52,26 @@ export default function Montagens() {
 
   // Formatar data de ISO para DD/MM/YYYY
   const formatarData = (data: string | Date | null | undefined): string => {
-    if (!data) return "Clique";
+    if (!data) return "";
     try {
+      if (typeof data === "string") {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+          const [ano, mes, dia] = data.split("-");
+          return `${dia}/${mes}/${ano}`;
+        } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(data)) {
+          return data;
+        }
+      }
       let date: Date;
       if (data instanceof Date) {
         date = data;
-      } else if (typeof data === "string") {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(data)) {
-          date = new Date(data + "T00:00:00Z");
-        } else {
-          date = new Date(data);
-        }
       } else {
-        return "Clique";
+        date = new Date(data);
       }
-      if (isNaN(date.getTime())) return "Clique";
+      if (isNaN(date.getTime())) return "";
       return date.toLocaleDateString("pt-BR");
     } catch {
-      return "Clique";
+      return "";
     }
   };
 
@@ -298,15 +300,29 @@ export default function Montagens() {
       if (campo === "prioridade") {
         return (
           <Select
-            key={chave}
-            value={valorEdicao || ""}
+            value={valorEdicao}
             onValueChange={(novoValor) => {
               setEdicaoMap((prev) => new Map(prev).set(chave, novoValor));
-              setTimeout(() => salvarEdicao(montagem.id, campo), 100);
+              setTimeout(() => {
+                const updateData = { id: montagem.id, [campo]: novoValor };
+                atualizarMontagem.mutate(updateData, {
+                  onSuccess: () => {
+                    setMontagens((prev) =>
+                      prev.map((m) => m.id === montagem.id ? { ...m, [campo]: novoValor } : m)
+                    );
+                    setEdicaoMap((prev) => {
+                      const novo = new Map(prev);
+                      novo.delete(chave);
+                      return novo;
+                    });
+                    toast.success("Prioridade atualizada");
+                  },
+                });
+              }, 50);
             }}
           >
             <SelectTrigger className="w-full h-8">
-              <SelectValue placeholder="Selecione" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="1°">1° - URGENTE</SelectItem>
