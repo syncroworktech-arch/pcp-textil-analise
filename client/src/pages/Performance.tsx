@@ -1,4 +1,5 @@
 import DashboardLayout from "@/components/DashboardLayout";
+import { useOrdens } from "@/contexts/OrdensContext";
 import PerformanceFilters from "@/components/PerformanceFilters";
 import PerformanceStats from "@/components/PerformanceStats";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -190,13 +191,14 @@ export default function Performance() {
 
               {/* Por Máquina */}
               <TabsContent value="machines" className="pt-6 space-y-6">
-                {Object.entries(machineData).map(([machine, data]) => {
+                {machineData.map((item) => {
                   const machineStats = {
-                    avgOEE: data.reduce((sum, d) => sum + d.oee, 0) / data.length,
-                    avgEfficiency: data.reduce((sum, d) => sum + d.efficiency, 0) / data.length,
-                    avgDefectRate: data.reduce((sum, d) => sum + d.defectRate, 0) / data.length,
-                    totalProduction: data.reduce((sum, d) => sum + d.production, 0),
+                    avgOEE: item.avgOEE,
+                    avgEfficiency: item.avgEfficiency,
+                    avgDefectRate: item.avgDefectRate,
+                    totalProduction: item.totalProduction,
                   };
+                  const machine = item.machine;
 
                   return (
                     <Card key={machine} className="brutalist-card">
@@ -228,7 +230,7 @@ export default function Performance() {
 
                         <div className="h-[200px] w-full">
                           <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={data} margin={{ top: 10, right: 20, left: 20, bottom: 5 }}>
+                            <LineChart data={timeSeriesData} margin={{ top: 10, right: 20, left: 20, bottom: 5 }}>
                               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.3} />
                               <XAxis
                                 dataKey="date"
@@ -278,11 +280,11 @@ export default function Performance() {
                     <div className="h-[350px] w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
-                          data={Object.entries(machineData).map(([machine, data]) => ({
-                            machine,
-                            oee: data.reduce((sum, d) => sum + d.oee, 0) / data.length,
-                            efficiency: data.reduce((sum, d) => sum + d.efficiency, 0) / data.length,
-                            defectRate: data.reduce((sum, d) => sum + d.defectRate, 0) / data.length,
+                          data={machineData.map((item) => ({
+                            machine: item.machine,
+                            oee: item.avgOEE,
+                            efficiency: item.avgEfficiency,
+                            defectRate: item.avgDefectRate,
                           }))}
                           margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                         >

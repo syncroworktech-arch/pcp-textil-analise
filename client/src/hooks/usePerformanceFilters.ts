@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import { useOrdens } from '@/contexts/OrdensContext';
+import { getTodosTeares } from '@/data/teares';
 
 export interface PerformanceData {
   id: string;
@@ -19,47 +21,79 @@ export interface FilterState {
   endDate: string;
 }
 
-// Dados simulados para diferentes máquinas e períodos
-const generateMachineData = (): PerformanceData[] => {
-  const machines = ['TEAR-01', 'TEAR-02', 'TEAR-03', 'TEAR-04', 'TEAR-05', 'TEAR-06', 'TEAR-07', 'TEAR-08', 'TEAR-09', 'TEAR-10', 'TEAR-11', 'TEAR-12', 'TEAR-13', 'TEAR-14', 'TEAR-15', 'TEAR-16'];
-  const data: PerformanceData[] = [];
-  const today = new Date();
-
-  for (let i = 0; i < 30; i++) {
-    const date = new Date(today);
-    date.setDate(date.getDate() - i);
-    const dateStr = date.toISOString().split('T')[0];
-
-    machines.forEach((machine) => {
-      const baseEfficiency = 85 + Math.random() * 15;
-      const baseOEE = 80 + Math.random() * 15;
-      
-      data.push({
-        id: `${machine}-${dateStr}`,
-        machine,
-        date: dateStr,
-        production: 3500 + Math.random() * 1500,
-        planned: 4000,
-        efficiency: baseEfficiency,
-        oee: baseOEE,
-        defectRate: 2 + Math.random() * 3,
-        setupTime: 30 + Math.random() * 30,
-        downtime: 60 + Math.random() * 120,
-      });
-    });
-  }
-
-  return data;
-};
-
 export const usePerformanceFilters = () => {
+  const { ordens } = useOrdens();
+  const teares = getTodosTeares();
+
   const [filters, setFilters] = useState<FilterState>({
     selectedMachines: [],
     startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     endDate: new Date().toISOString().split('T')[0],
   });
 
-  const [allData] = useState<PerformanceData[]>(generateMachineData());
+  // Gerar dados de performance baseado em ordens reais
+  const allData = useMemo(() => {
+    const data: PerformanceData[] = [];
+    const today = new Date();
+
+    // Para cada tear
+    teares.forEach((tear) => {
+      // Para cada dia nos últimos 30 dias
+      for (let i = 0; i < 30; i++) {
+        const date = new Date(today);
+        date.setDate(date.getDate() - i);
+        const dateStr = date.toISOString().split('T')[0];
+
+        // Ordens deste tear
+        const ordensDoTear = ordens.filter(o => o.tearAtribuido === tear.id);
+        
+        // Ordens concluídas neste dia (simulado)
+        const ordensConcluidasNoDia = ordensDoTear.filter(o => {
+          const dataSaida = new Date(o.dataSaida);
+          const dataFormatada = dataSaida.toISOString().split('T')[0];
+          return dataFormatada === dateStr && o.status === 'CONCLUÍDO';
+        });
+
+        // Calcular produção real
+        const producaoReal = ordensConcluidasNoDia.reduce((sum, o) => sum + o.metros, 0);
+        
+        // Planejado = bocas * velocidade média * 8 horas
+        const velocidadeMedia = tear.bocas * 500; // metros por tear por dia
+        const planejado = velocidadeMedia;
+
+        // Eficiência = (produção real / planejado) * 100
+        const efficiency = planejado > 0 ? Math.min((producaoReal / planejado) * 100, 100) : 0;
+
+        // OEE = Eficiência * 0.95 (considerando pequenas perdas)
+        const oee = efficiency * 0.95;
+
+        // Taxa de defeitos (simulada entre 0.5% e 3%)
+        const defectRate = 0.5 + Math.random() * 2.5;
+
+        // Tempo de setup (minutos) - baseado em número de trocas
+        const trocas = ordensConcluidasNoDia.length;
+        const setupTime = trocas > 0 ? 15 + (trocas - 1) * 10 : 0;
+
+        // Downtime (minutos) - tempo parado
+        const downtime = producaoReal === 0 ? 480 : Math.max(0, 480 - (producaoReal / 10));
+
+        data.push({
+          id: `${tear.id}-${dateStr}`,
+          machine: `TEAR-${tear.numero}`,
+          date: dateStr,
+          production: producaoReal,
+          planned: planejado,
+          efficiency: efficiency,
+          oee: oee,
+          defectRate: defectRate,
+          setupTime: setupTime,
+          downtime: downtime,
+        });
+      }
+    });
+
+    return data;
+  }, [ordens, teares]);
 
   const machines = Array.from(new Set(allData.map((d) => d.machine))).sort();
 
@@ -104,34 +138,60 @@ export const usePerformanceFilters = () => {
   };
 
   const getDataByMachine = () => {
-    const grouped: Record<string, PerformanceData[]> = {};
+    const machineMap = new Map<string, PerformanceData[]>();
+
     filteredData.forEach((item) => {
-      if (!grouped[item.machine]) {
-        grouped[item.machine] = [];
+      if (!machineMap.has(item.machine)) {
+        machineMap.set(item.machine, []);
       }
-      grouped[item.machine].push(item);
+      machineMap.get(item.machine)!.push(item);
     });
-    return grouped;
+
+    return Array.from(machineMap.entries()).map(([machine, data]) => {
+      const avgEfficiency = data.reduce((sum, d) => sum + d.efficiency, 0) / data.length;
+      const avgOEE = data.reduce((sum, d) => sum + d.oee, 0) / data.length;
+      const totalProduction = data.reduce((sum, d) => sum + d.production, 0);
+      const avgDefectRate = data.reduce((sum, d) => sum + d.defectRate, 0) / data.length;
+
+      return {
+        machine,
+        avgEfficiency: Math.round(avgEfficiency * 10) / 10,
+        avgOEE: Math.round(avgOEE * 10) / 10,
+        totalProduction: Math.round(totalProduction),
+        avgDefectRate: Math.round(avgDefectRate * 10) / 10,
+      };
+    });
   };
 
   const getTimeSeriesData = () => {
-    const grouped: Record<string, PerformanceData[]> = {};
+    const dateMap = new Map<string, any>();
+
     filteredData.forEach((item) => {
-      if (!grouped[item.date]) {
-        grouped[item.date] = [];
+      if (!dateMap.has(item.date)) {
+        dateMap.set(item.date, {
+          date: item.date,
+          production: 0,
+          planned: 0,
+          efficiency: 0,
+          count: 0,
+        });
       }
-      grouped[item.date].push(item);
+
+      const entry = dateMap.get(item.date)!;
+      entry.production += item.production;
+      entry.planned += item.planned;
+      entry.efficiency += item.efficiency;
+      entry.count += 1;
     });
 
-    return Object.entries(grouped)
-      .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
-      .map(([date, items]) => ({
-        date,
-        avgProduction: items.reduce((sum, d) => sum + d.production, 0) / items.length,
-        avgEfficiency: items.reduce((sum, d) => sum + d.efficiency, 0) / items.length,
-        avgOEE: items.reduce((sum, d) => sum + d.oee, 0) / items.length,
-        avgDefectRate: items.reduce((sum, d) => sum + d.defectRate, 0) / items.length,
-      }));
+    return Array.from(dateMap.values())
+      .map((entry) => ({
+        date: entry.date,
+        production: Math.round(entry.production),
+        planned: Math.round(entry.planned),
+        efficiency: Math.round((entry.efficiency / entry.count) * 10) / 10,
+      }))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   };
 
   const updateFilters = (newFilters: Partial<FilterState>) => {
@@ -168,7 +228,6 @@ export const usePerformanceFilters = () => {
     selectAllMachines,
     clearMachines,
     machines,
-    filteredData,
     getAggregatedStats,
     getDataByMachine,
     getTimeSeriesData,

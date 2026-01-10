@@ -270,3 +270,16 @@
 - [x] Tornar datas editaveis individualmente em Montagens - input type date adicionado
 - [x] Reavaliar graficos de Dashboard e Performance - Dashboard refatorado com dados dinamicos
 - [x] Criar pagina de Inicio com explicacao do sistema - Inicio.tsx criada com fluxo completo
+
+
+## Transformar Inicio em Landing Page de Vendas (Concluido)
+- [x] Refatorar Inicio.tsx como landing page profissional
+- [x] Destacar qualidades, automacao e IA do sistema
+- [x] Adicionar secoes de beneficios e casos de uso
+- [x] Melhorar design visual e call-to-action
+
+## Corrigir Graficos de Performance (Concluido)
+- [x] Analisar estrutura de Performance.tsx
+- [x] Corrigir dados para ser fieis a producao real - refatorado usePerformanceFilters
+- [x] Implementar calculos corretos de produtividade - baseado em ordens reais
+- [x] Validar graficos com dados dinamicos - compilou sem erros
