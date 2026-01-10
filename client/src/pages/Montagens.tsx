@@ -275,29 +275,55 @@ export default function Montagens() {
   };
 
   const downloadPDF = () => {
-    const conteudo = gerarConteudoTabela();
-    const blob = new Blob([conteudo], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `montagens-${new Date().toISOString().split('T')[0]}.pdf`;
-    a.click();
-    toast.success("PDF gerado com sucesso");
+    try {
+      const element = document.createElement('div');
+      element.innerHTML = gerarConteudoTabela();
+      
+      const opt = {
+        margin: 10,
+        filename: `montagens-${new Date().toISOString().split('T')[0]}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { orientation: 'landscape', unit: 'mm', format: 'a4' }
+      };
+      
+      // Usar html2pdf se disponível, senão usar método alternativo
+      if (typeof (window as any).html2pdf !== 'undefined') {
+        (window as any).html2pdf().set(opt).from(element).save();
+        toast.success("PDF gerado com sucesso");
+      } else {
+        // Fallback: gerar como HTML imprimível
+        const conteudo = gerarConteudoTabela();
+        const blob = new Blob([conteudo], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `montagens-${new Date().toISOString().split('T')[0]}.html`;
+        a.click();
+        toast.success("Arquivo HTML gerado (imprima como PDF no navegador)");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao gerar PDF");
+    }
   };
 
   const downloadExcel = () => {
-    let csv = "OP,Cliente,Referência,Largura,Cor,Metros,Entrada,Saída,Entrega,Status,Prioridade,Tear\n";
+    let csv = "TEAR,Prioridade,Cliente,Referência,Largura,Cor,Metros,Entrada,Saída,Entrega,Status\n";
     montagensOrdenadas.forEach((m) => {
-      csv += `"${m.op}","${m.cliente}","${m.referencia}","${m.largura}","${m.cor}","${m.metros}","${m.entrada}","${m.saida}","${m.entrega}","${m.status}","${m.prioridade}","${m.maquinaId}"\n`;
+      csv += `"TEAR-${String(m.maquinaId).padStart(2, '0')}","${m.prioridade}","${m.cliente}","${m.referencia}","${m.largura}","${m.cor}","${m.metros}","${m.entrada?.split('T')[0]}","${m.saida?.split('T')[0]}","${m.entrega?.split('T')[0]}","${m.status}"\n`;
     });
     
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `montagens-${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    toast.success("Excel gerado com sucesso");
+    link.setAttribute('href', url);
+    link.setAttribute('download', `montagens-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success("Excel gerado com sucesso")
   };
 
   const imprimir = () => {
@@ -440,7 +466,7 @@ export default function Montagens() {
               </tr>
             </thead>
             <tbody>
-              {montagensOrdenadas.map((montagem, idx) => {
+              {montagens.map((montagem, idx) => {
                 const isDragging = draggedItem?.id === montagem.id;
                 const isDragOver = dragOverIdx === idx;
                 return (

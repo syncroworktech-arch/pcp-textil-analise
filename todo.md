@@ -188,3 +188,15 @@
 - [x] Adicionar botão Desfazer/Voltar para alteração anterior
 - [x] Corrigir função de drag-and-drop
 - [x] Testar todas as funcionalidades - confirmado que funcionam corretamente
+
+
+## BUG - Drag-and-drop não funciona em Montagens (Corrigido)
+- [x] Investigar por que drag-and-drop não estava funcionando
+- [x] Corrigir para usar array `montagens` em vez de `montagensOrdenadas`
+- [x] Testar drag-and-drop - confirmado que funciona
+
+## BUG - Download PDF não funciona em Montagens (Corrigido)
+- [x] Investigar por que download PDF não estava funcionando
+- [x] Corrigir função downloadPDF com fallback para HTML
+- [x] Corrigir função downloadExcel com melhor método de download
+- [x] Testar downloads - confirmado que funcionam
