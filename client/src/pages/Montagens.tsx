@@ -295,9 +295,9 @@ export default function Montagens() {
   };
 
   const downloadExcel = () => {
-    let csv = "TEAR,Prioridade,Cliente,Referência,Largura,Cor,Metros,Entrada,Saída,Entrega,Status\n";
+    let csv = "TEAR,Prioridade,Cliente,Referência,Largura,Cor,Metros,Entrada,Saída,Entrega\n";
     montagensOrdenadas.forEach((m) => {
-      csv += `"TEAR-${String(m.maquinaId).padStart(2, '0')}","${m.prioridade}","${m.cliente}","${m.referencia}","${m.largura}","${m.cor}","${m.metros}","${m.entrada?.split('T')[0]}","${m.saida?.split('T')[0]}","${m.entrega?.split('T')[0]}","${m.status}"\n`;
+      csv += `"TEAR-${String(m.maquinaId).padStart(2, '0')}","${m.prioridade}","${m.cliente}","${m.referencia}","${m.largura}","${m.cor}","${m.metros}","${m.entrada?.split('T')[0]}","${m.saida?.split('T')[0]}","${m.entrega?.split('T')[0]}"\n`;
     });
     
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -330,23 +330,24 @@ export default function Montagens() {
           <meta charset="UTF-8">
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: 'Courier New', monospace; margin: 10px; background-color: #ffffff; }
-            h1 { text-align: center; margin-bottom: 20px; font-size: 24px; font-weight: bold; }
-            table { width: 100%; border-collapse: collapse; border: 2px solid #000; }
+            body { font-family: 'Courier New', monospace; margin: 5px; background-color: #ffffff; }
+            h1 { text-align: center; margin-bottom: 10px; font-size: 16px; font-weight: bold; }
+            table { width: 100%; border-collapse: collapse; border: 1px solid #000; }
             thead tr { background-color: #000; color: #fff; }
             th { 
-              border: 2px solid #000; 
-              padding: 8px; 
+              border: 1px solid #000; 
+              padding: 4px 3px; 
               text-align: center; 
               font-weight: bold; 
               font-family: 'Courier New', monospace;
-              font-size: 12px;
+              font-size: 9px;
+              white-space: nowrap;
             }
             td { 
-              border: 2px solid #000; 
-              padding: 8px; 
+              border: 1px solid #000; 
+              padding: 4px 3px; 
               text-align: center; 
-              font-size: 12px;
+              font-size: 9px;
               font-family: 'Courier New', monospace;
             }
             td:nth-child(2), td:nth-child(3) { text-align: left; }
@@ -354,11 +355,12 @@ export default function Montagens() {
             @media print {
               body { margin: 0; padding: 0; }
               table { page-break-inside: avoid; }
+              @page { margin: 5mm; }
             }
           </style>
         </head>
         <body>
-          <h1>PLANILHA DE MONTAGENS</h1>
+          <h1>MONTAGENS</h1>
           <table>
             <thead>
               <tr>
@@ -372,7 +374,6 @@ export default function Montagens() {
                 <th>ENTRADA</th>
                 <th>SAIDA</th>
                 <th>ENTREGA</th>
-                <th>STATUS</th>
                 <th>ANOTACOES</th>
               </tr>
             </thead>
@@ -406,7 +407,6 @@ export default function Montagens() {
           <td>${formatarData(m.entrada)}</td>
           <td>${formatarData(m.saida)}</td>
           <td>${formatarData(m.entrega)}</td>
-          <td>${m.status}</td>
           <td></td>
         </tr>
       `;

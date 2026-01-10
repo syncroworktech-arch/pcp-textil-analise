@@ -207,3 +207,10 @@
 - [x] Corrigir modelo impresso para ser idêntico ao sistema
 - [x] Aplicar mesmas cores, fontes e layout do sistema (preto/branco, Courier New, bordas 2px)
 - [x] Testar downloads e impressão - confirmado que funcionam perfeitamente
+
+
+## Correção de Impressão de Montagens (Concluído)
+- [x] Remover coluna STATUS do modelo de impressão
+- [x] Ajustar tamanhos de fonte para caber na folha (9px)
+- [x] Reduzir tamanhos de campos para simetria (padding 4px 3px)
+- [x] Testar impressão e validar que cabe na folha A4 - confirmado que funciona perfeitamente
