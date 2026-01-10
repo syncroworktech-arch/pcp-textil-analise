@@ -157,10 +157,17 @@ export default function Montagens() {
   const iniciarEdicao = (montagemId: number, campo: string, valor: any) => {
     const chave = `${montagemId}-${campo}`;
     
-    // Para datas, converter para DD/MM/YYYY
     let valorInicial = String(valor || "");
     if ((campo === "entrada" || campo === "saida" || campo === "entrega") && valor) {
-      valorInicial = formatarData(valor).replace("Clique", "");
+      if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+        const [ano, mes, dia] = valor.split("-");
+        valorInicial = `${dia}/${mes}/${ano}`;
+      } else if (valor instanceof Date) {
+        const dia = String(valor.getDate()).padStart(2, "0");
+        const mes = String(valor.getMonth() + 1).padStart(2, "0");
+        const ano = valor.getFullYear();
+        valorInicial = `${dia}/${mes}/${ano}`;
+      }
     }
     
     setEdicaoMap((prev) => new Map(prev).set(chave, valorInicial));
@@ -291,14 +298,15 @@ export default function Montagens() {
       if (campo === "prioridade") {
         return (
           <Select
-            value={valorEdicao}
+            key={chave}
+            value={valorEdicao || ""}
             onValueChange={(novoValor) => {
               setEdicaoMap((prev) => new Map(prev).set(chave, novoValor));
               setTimeout(() => salvarEdicao(montagem.id, campo), 100);
             }}
           >
             <SelectTrigger className="w-full h-8">
-              <SelectValue />
+              <SelectValue placeholder="Selecione" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="1°">1° - URGENTE</SelectItem>
@@ -363,6 +371,10 @@ export default function Montagens() {
       const opStr = String(valor);
       const match = opStr.match(/^(\d+)/);
       displayValue = match ? match[1] : opStr;
+    }
+    // Para BOCA, exibir o valor ou vazio
+    if (campo === "boca") {
+      displayValue = valor || "";
     }
 
     return (
