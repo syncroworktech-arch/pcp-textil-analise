@@ -172,3 +172,10 @@
 - [x] Analisar estilos de Programação Diária
 - [x] Aplicar mesmos estilos em Montagens
 - [x] Testar visual e confirmar que ficou igual - confirmado que está idêntico
+
+
+## Reorganizar Planilha de Montagens (Concluído)
+- [x] Reorganizar ordem das colunas: Prioridade, Cliente, Tear, Referência, Largura, Cor, Metros, Entrada, Saída, Entrega, Status, Coluna em branco
+- [x] Implementar drag-and-drop como em Programação Diária
+- [x] Adicionar coluna em branco para anotações com caneta
+- [x] Testar funcionalidade completa - confirmado que funciona perfeitamente

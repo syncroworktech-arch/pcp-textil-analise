@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOrdens } from "@/contexts/OrdensContext";
-import { Copy, Trash2, Download, Printer } from "lucide-react";
+import { Copy, Trash2, Download, Printer, GripVertical } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -16,6 +16,8 @@ export default function Montagens() {
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
   const [montagens, setMontagens] = useState<any[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [draggedItem, setDraggedItem] = useState<any>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
   // Carregar montagens do banco de dados
   const { data: montagensDb } = trpc.montagens.listar.useQuery();
@@ -26,6 +28,34 @@ export default function Montagens() {
       setCarregando(false);
     }
   }, [montagensDb]);
+
+  // Drag and drop handlers
+  const handleDragStart = (montagem: any) => {
+    setDraggedItem(montagem);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedItem(null);
+    setDragOverIdx(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent, idx: number) => {
+    e.preventDefault();
+    setDragOverIdx(idx);
+  };
+
+  const handleDrop = (idx: number) => {
+    if (!draggedItem) return;
+    const novasMontagens = [...montagensOrdenadas];
+    const idxAtual = novasMontagens.findIndex(m => m.id === draggedItem.id);
+    if (idxAtual !== -1) {
+      novasMontagens.splice(idxAtual, 1);
+      novasMontagens.splice(idx, 0, draggedItem);
+      setMontagens(novasMontagens);
+    }
+    setDraggedItem(null);
+    setDragOverIdx(null);
+  };
 
   // Filtrar e ordenar montagens por prioridade
   const montagensOrdenadas = montagens
@@ -346,8 +376,10 @@ export default function Montagens() {
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-primary text-primary-foreground">
-                <th className="border-2 border-border p-1 text-left font-mono font-bold">OP</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">PRIORIDADE</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">TEAR</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÜNCIA</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
                 <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
@@ -356,36 +388,45 @@ export default function Montagens() {
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">STATUS</th>
-                <th className="border-2 border-border p-1 text-center font-mono font-bold">PRIORIDADE</th>
-                <th className="border-2 border-border p-1 text-center font-mono font-bold">TEAR</th>
-                <th className="border-2 border-border p-1 text-center font-mono font-bold">AÇÕES</th>
+                <th className="border-2 border-border p-1 text-center font-mono font-bold">ANOTAÇÕES</th>
               </tr>
             </thead>
             <tbody>
-              {montagensOrdenadas.map((montagem) => (
-                <tr key={montagem.id} className="border-b border-border hover:bg-secondary/20 transition-all bg-white dark:bg-background">
-                  <td className="border-2 border-border p-1">{renderCelula(montagem, 'op', montagem.op)}</td>
-                  <td className="border-2 border-border p-1">{renderCelula(montagem, 'cliente', montagem.cliente)}</td>
-                  <td className="border-2 border-border p-1">{renderCelula(montagem, 'referencia', montagem.referencia)}</td>
-                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'largura', montagem.largura)}</td>
-                  <td className="border-2 border-border p-1">{renderCelula(montagem, 'cor', montagem.cor)}</td>
-                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'metros', montagem.metros)}</td>
-                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrada', montagem.entrada)}</td>
-                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'saida', montagem.saida)}</td>
-                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrega', montagem.entrega)}</td>
-                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'status', montagem.status)}</td>
-                  <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'prioridade', montagem.prioridade)}</td>
-                  <td className="border-2 border-border p-1 text-center font-mono">TEAR-{String(montagem.maquinaId).padStart(2, '0')}</td>
-                  <td className="border-2 border-border p-1 text-center">
-                    <button
-                      onClick={() => removerMontagemFunc(montagem.id)}
-                      className="text-red-500 hover:text-red-700"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {montagensOrdenadas.map((montagem, idx) => {
+                const isDragging = draggedItem?.id === montagem.id;
+                const isDragOver = dragOverIdx === idx;
+                return (
+                  <tr
+                    key={montagem.id}
+                    draggable
+                    onDragStart={() => handleDragStart(montagem)}
+                    onDragEnd={handleDragEnd}
+                    onDragOver={(e) => handleDragOver(e, idx)}
+                    onDrop={() => handleDrop(idx)}
+                    className={`border-b border-border hover:bg-secondary/20 transition-all ${
+                      isDragging ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
+                    } ${
+                      isDragOver ? 'bg-green-100 dark:bg-green-900/20 border-b-4 border-green-500' : ''
+                    } bg-white dark:bg-background`}
+                  >
+                    <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700">
+                      <GripVertical className="h-3 w-3 mx-auto" />
+                    </td>
+                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'prioridade', montagem.prioridade)}</td>
+                    <td className="border-2 border-border p-1">{renderCelula(montagem, 'cliente', montagem.cliente)}</td>
+                    <td className="border-2 border-border p-1 text-center font-mono">TEAR-{String(montagem.maquinaId).padStart(2, '0')}</td>
+                    <td className="border-2 border-border p-1">{renderCelula(montagem, 'referencia', montagem.referencia)}</td>
+                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'largura', montagem.largura)}</td>
+                    <td className="border-2 border-border p-1">{renderCelula(montagem, 'cor', montagem.cor)}</td>
+                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'metros', montagem.metros)}</td>
+                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrada', montagem.entrada)}</td>
+                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'saida', montagem.saida)}</td>
+                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrega', montagem.entrega)}</td>
+                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'status', montagem.status)}</td>
+                    <td className="border-2 border-border p-1 text-center"></td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
