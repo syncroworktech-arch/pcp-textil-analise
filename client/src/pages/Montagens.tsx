@@ -10,6 +10,7 @@ interface Montagem {
   id: number;
   maquinaId: number;
   op: string;
+  boca: number | null;
   cliente: string | null;
   referencia: string | null;
   largura: string | null;
@@ -53,7 +54,19 @@ export default function Montagens() {
   const formatarData = (data: string | Date | null | undefined): string => {
     if (!data) return "Clique";
     try {
-      const date = data instanceof Date ? data : new Date(data);
+      let date: Date;
+      if (data instanceof Date) {
+        date = data;
+      } else if (typeof data === "string") {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+          date = new Date(data + "T00:00:00Z");
+        } else {
+          date = new Date(data);
+        }
+      } else {
+        return "Clique";
+      }
+      if (isNaN(date.getTime())) return "Clique";
       return date.toLocaleDateString("pt-BR");
     } catch {
       return "Clique";
@@ -73,9 +86,10 @@ export default function Montagens() {
     // Converter de DD/MM/YYYY para ISO
     if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) {
       const [dia, mes, ano] = trimmed.split("/");
-      const dataISO = `${ano}-${mes}-${dia}`;
-      const dateObj = new Date(dataISO);
-      if (isNaN(dateObj.getTime())) return "";
+      const diaNum = parseInt(dia);
+      const mesNum = parseInt(mes);
+      if (diaNum < 1 || diaNum > 31 || mesNum < 1 || mesNum > 12) return "";
+      const dataISO = `${ano}-${String(mesNum).padStart(2, "0")}-${String(diaNum).padStart(2, "0")}`;
       return dataISO;
     }
     
@@ -385,6 +399,7 @@ export default function Montagens() {
             <tr>
               <th>1° TEAR</th>
               <th>PRIORIDADE</th>
+              <th>BOCA</th>
               <th>CLIENTE</th>
               <th>OP</th>
               <th>REFERÊNCIA</th>
@@ -394,7 +409,6 @@ export default function Montagens() {
               <th>ENTRADA</th>
               <th>SAÍDA</th>
               <th>ENTREGA</th>
-              <th>STATUS</th>
               <th>ANOTAÇÕES</th>
             </tr>
           </thead>
@@ -405,6 +419,7 @@ export default function Montagens() {
               <tr>
                 <td>${m.maquinaId}</td>
                 <td>${m.prioridade}</td>
+                <td>${m.boca || ""}</td>
                 <td>${m.cliente}</td>
                 <td>${(() => { const match = String(m.op).match(/^(\d+)/); return match ? match[1] : m.op; })()}</td>
                 <td>${m.referencia}</td>
@@ -414,7 +429,6 @@ export default function Montagens() {
                 <td>${formatarData(m.entrada)}</td>
                 <td>${formatarData(m.saida)}</td>
                 <td>${formatarData(m.entrega)}</td>
-                <td>${m.status}</td>
                 <td>${m.anotacoes || ""}</td>
               </tr>
             `
@@ -439,13 +453,14 @@ export default function Montagens() {
   // Download Excel
   const downloadExcel = () => {
     const csv = [
-      ["1° TEAR", "PRIORIDADE", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "ENTRADA", "SAÍDA", "ENTREGA", "STATUS", "ANOTAÇÕES"],
+      ["1° TEAR", "PRIORIDADE", "BOCA", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "ENTRADA", "SAÍDA", "ENTREGA", "ANOTAÇÕES"],
       ...montagens.map((m) => {
         const opMatch = String(m.op).match(/^(\d+)/);
         const opNum = opMatch ? opMatch[1] : m.op;
         return [
           m.maquinaId,
           m.prioridade,
+          m.boca || "",
           m.cliente,
           opNum,
           m.referencia,
@@ -455,7 +470,6 @@ export default function Montagens() {
           formatarData(m.entrada),
           formatarData(m.saida),
           formatarData(m.entrega),
-          m.status,
           m.anotacoes || "",
         ];
       }),
@@ -535,6 +549,9 @@ export default function Montagens() {
                     PRIORIDADE
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                    BOCA
+                  </th>
+                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     CLIENTE
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
@@ -560,9 +577,6 @@ export default function Montagens() {
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     ENTREGA
-                  </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
-                    STATUS
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     ANOTAÇÕES
@@ -592,6 +606,9 @@ export default function Montagens() {
                       {renderCelula(montagem, "prioridade")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                      {renderCelula(montagem, "boca")}
+                    </td>
+                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
                       {renderCelula(montagem, "cliente")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
@@ -617,9 +634,6 @@ export default function Montagens() {
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
                       {renderCelula(montagem, "entrega")}
-                    </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
-                      {renderCelula(montagem, "status")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
                       {renderCelula(montagem, "anotacoes")}

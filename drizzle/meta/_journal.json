@@ -50,6 +50,13 @@
       "when": 1768025164498,
       "tag": "0006_third_black_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1768055988448,
+      "tag": "0007_clammy_shinko_yamashiro",
+      "breakpoints": true
     }
   ]
 }

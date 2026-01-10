@@ -105,6 +105,7 @@ export const montagens = mysqlTable("montagens", {
   userId: int("userId").notNull(),
   maquinaId: int("maquinaId").notNull(),
   op: varchar("op", { length: 255 }).notNull(),
+  boca: int("boca"),
   cliente: varchar("cliente", { length: 255 }),
   referencia: varchar("referencia", { length: 255 }),
   largura: varchar("largura", { length: 50 }),
