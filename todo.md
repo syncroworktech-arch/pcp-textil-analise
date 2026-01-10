@@ -319,3 +319,9 @@
 - [x] Implementar compatibilidade de largura de bocas (estreitas vs largas)
 - [x] Testar recomendacoes com multiplos cenarios
 - [x] Exibir motivo da recomendacao na interface
+
+## Melhorias na Planilha de Montagem (Concluido)
+- [x] Exibir datas corretas (inicio, saida, entrega) na planilha
+- [x] Implementar funcionalidade de duplicar linhas
+- [x] Implementar funcionalidade de excluir linhas
+- [x] Testar todas as funcionalidades

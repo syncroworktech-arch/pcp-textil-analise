@@ -286,8 +286,22 @@ export default function Montagens() {
       const result = await removerMontagem.mutateAsync({ id });
       setMontagens((prev) => prev.filter((m) => m.id !== id));
       toast.success("Montagem removida");
+      setMontagensAlteradas(true);
     } catch (error) {
       toast.error("Erro ao remover montagem");
+    }
+  };
+
+  const duplicarMontagem = (montagem: any) => {
+    const novasMontagens = [...montagens];
+    const idx = novasMontagens.findIndex(m => m.id === montagem.id);
+    if (idx !== -1) {
+      const copia = { ...montagem };
+      delete copia.id;
+      novasMontagens.splice(idx + 1, 0, copia);
+      setMontagens(novasMontagens);
+      setMontagensAlteradas(true);
+      toast.success("Montagem duplicada (clique em Salvar para confirmar)");
     }
   };
 
@@ -535,7 +549,22 @@ export default function Montagens() {
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrada', montagem.entrada)}</td>
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'saida', montagem.saida)}</td>
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrega', montagem.entrega)}</td>
-                    <td className="border-2 border-border p-1 text-center"></td>
+                    <td className="border-2 border-border p-1 text-center flex gap-1 justify-center">
+                      <button
+                        onClick={() => duplicarMontagem(montagem)}
+                        className="p-1 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded transition"
+                        title="Duplicar linha"
+                      >
+                        <Copy className="w-4 h-4 text-blue-600" />
+                      </button>
+                      <button
+                        onClick={() => removerMontagemFunc(montagem.id)}
+                        className="p-1 hover:bg-red-100 dark:hover:bg-red-900/30 rounded transition"
+                        title="Excluir linha"
+                      >
+                        <Trash2 className="w-4 h-4 text-red-600" />
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
