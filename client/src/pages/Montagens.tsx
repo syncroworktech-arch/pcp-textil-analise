@@ -198,6 +198,14 @@ export default function Montagens() {
       } else if (campo === "anotacoes") {
         // Anotações podem estar vazias
         updateData[campo] = novoValor || null;
+      } else if (campo === "maquinaId") {
+        // Converter tear para número
+        const num = parseInt(novoValor);
+        if (isNaN(num)) {
+          toast.error("Tear deve ser um número");
+          return;
+        }
+        updateData[campo] = num;
       } else {
         updateData[campo] = novoValor;
       }
@@ -237,7 +245,10 @@ export default function Montagens() {
   const renderCelula = (montagem: Montagem, campo: string) => {
     const chave = `${montagem.id}-${campo}`;
     const editando = edicaoMap.has(chave);
-    const valorEdicao = edicaoMap.get(chave) || "";
+    let valorEdicao = edicaoMap.get(chave);
+    if (valorEdicao === undefined) {
+      valorEdicao = String((montagem as any)[campo] || "");
+    }
     const valor = (montagem as any)[campo];
 
     if (editando) {
@@ -285,6 +296,31 @@ export default function Montagens() {
         );
       }
 
+      // Para datas, usar input com máscara automática
+      if (campo === "entrada" || campo === "saida" || campo === "entrega") {
+        return (
+          <input
+            type="text"
+            value={valorEdicao}
+            onChange={(e) => {
+              let val = e.target.value.replace(/\D/g, "");
+              if (val.length > 2) val = val.slice(0, 2) + "/" + val.slice(2);
+              if (val.length > 5) val = val.slice(0, 5) + "/" + val.slice(5, 9);
+              setEdicaoMap((prev) => new Map(prev).set(chave, val));
+            }}
+            onBlur={() => salvarEdicao(montagem.id, campo)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") salvarEdicao(montagem.id, campo);
+              if (e.key === "Escape") cancelarEdicao(montagem.id, campo);
+            }}
+            placeholder="DD/MM/YYYY"
+            maxLength={10}
+            autoFocus
+            className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+          />
+        );
+      }
+
       return (
         <input
           type="text"
@@ -297,7 +333,6 @@ export default function Montagens() {
             if (e.key === "Enter") salvarEdicao(montagem.id, campo);
             if (e.key === "Escape") cancelarEdicao(montagem.id, campo);
           }}
-          placeholder={campo === "entrada" || campo === "saida" || campo === "entrega" ? "DD/MM/YYYY" : ""}
           autoFocus
           className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
         />
@@ -308,6 +343,12 @@ export default function Montagens() {
     let displayValue = valor;
     if (campo === "entrada" || campo === "saida" || campo === "entrega") {
       displayValue = formatarData(valor);
+    }
+    // Para OP, exibir apenas o número (remover "BOCA4", etc)
+    if (campo === "op" && valor) {
+      const opStr = String(valor);
+      const match = opStr.match(/^(\d+)/);
+      displayValue = match ? match[1] : opStr;
     }
 
     return (
@@ -365,7 +406,7 @@ export default function Montagens() {
                 <td>${m.maquinaId}</td>
                 <td>${m.prioridade}</td>
                 <td>${m.cliente}</td>
-                <td>${m.op}</td>
+                <td>${(() => { const match = String(m.op).match(/^(\d+)/); return match ? match[1] : m.op; })()}</td>
                 <td>${m.referencia}</td>
                 <td>${m.largura}</td>
                 <td>${m.cor}</td>
@@ -399,21 +440,25 @@ export default function Montagens() {
   const downloadExcel = () => {
     const csv = [
       ["1° TEAR", "PRIORIDADE", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "ENTRADA", "SAÍDA", "ENTREGA", "STATUS", "ANOTAÇÕES"],
-      ...montagens.map((m) => [
-        m.maquinaId,
-        m.prioridade,
-        m.cliente,
-        m.op,
-        m.referencia,
-        m.largura,
-        m.cor,
-        m.metros,
-        formatarData(m.entrada),
-        formatarData(m.saida),
-        formatarData(m.entrega),
-        m.status,
-        m.anotacoes || "",
-      ]),
+      ...montagens.map((m) => {
+        const opMatch = String(m.op).match(/^(\d+)/);
+        const opNum = opMatch ? opMatch[1] : m.op;
+        return [
+          m.maquinaId,
+          m.prioridade,
+          m.cliente,
+          opNum,
+          m.referencia,
+          m.largura,
+          m.cor,
+          m.metros,
+          formatarData(m.entrada),
+          formatarData(m.saida),
+          formatarData(m.entrega),
+          m.status,
+          m.anotacoes || "",
+        ];
+      }),
     ]
       .map((row) => row.map((cell) => `"${cell}"`).join(","))
       .join("\n");
@@ -541,7 +586,7 @@ export default function Montagens() {
                     } ${montagem.status === "AGUARDANDO" ? "bg-blue-50" : ""}`}
                   >
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
-                      <span className="font-bold">{montagem.maquinaId}</span>
+                      {renderCelula(montagem, "maquinaId")}
                     </td>
                     <td className="border-2 border-gray-300 px-3 py-2 text-xs">
                       {renderCelula(montagem, "prioridade")}
