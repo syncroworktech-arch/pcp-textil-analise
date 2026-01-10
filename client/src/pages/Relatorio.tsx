@@ -19,8 +19,8 @@ export default function Relatorio() {
   
   // Estado de edição: Map com chave "ordemId-campo"
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
-  const [draggedItem, setDraggedItem] = useState<{ id: string; idx: number } | null>(null);
-  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [draggedItem, setDraggedItem] = useState<{ id: string; tearId: string } | null>(null);
+  const [dragOverItem, setDragOverItem] = useState<{ id: string; tearId: string } | null>(null);
 
   const toggleTear = (tearId: string) => {
     setTearsSelecionados((prev) =>
@@ -38,44 +38,49 @@ export default function Relatorio() {
     setTearsSelecionados([]);
   };
 
-  const handleDragStart = (ordemId: string, idx: number) => {
-    setDraggedItem({ id: ordemId, idx });
+  const handleDragStart = (ordemId: string, tearId: string) => {
+    setDraggedItem({ id: ordemId, tearId });
   };
 
   const handleDragEnd = () => {
     setDraggedItem(null);
-    setDragOverIdx(null);
+    setDragOverItem(null);
   };
 
-  const handleDragOver = (e: React.DragEvent, idx: number) => {
+  const handleDragOver = (e: React.DragEvent, ordemId: string, tearId: string) => {
     e.preventDefault();
-    setDragOverIdx(idx);
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverItem({ id: ordemId, tearId });
   };
 
-  const handleDrop = (toIdx: number, ordensAtual: OrdemProducao[]) => {
-    if (!draggedItem) {
+  const handleDrop = (ordemId: string, tearId: string) => {
+    if (!draggedItem || !dragOverItem) {
       setDraggedItem(null);
-      setDragOverIdx(null);
+      setDragOverItem(null);
       return;
     }
     
-    if (draggedItem.idx < 0 || draggedItem.idx >= ordensAtual.length) {
+    if (draggedItem.id === ordemId) {
       setDraggedItem(null);
-      setDragOverIdx(null);
+      setDragOverItem(null);
       return;
     }
     
-    if (draggedItem.idx !== toIdx) {
-      const novasOrdens = [...ordensAtual];
-      const [ordem] = novasOrdens.splice(draggedItem.idx, 1);
-      novasOrdens.splice(toIdx, 0, ordem);
-      
-      novasOrdens.forEach((o, idx) => {
-        atualizarOrdem(o.id, { sequencia: idx });
-      });
+    const ordemArrastada = ordens.find(o => o.id === draggedItem.id);
+    const ordemAlvo = ordens.find(o => o.id === ordemId);
+    
+    if (!ordemArrastada || !ordemAlvo) {
+      setDraggedItem(null);
+      setDragOverItem(null);
+      return;
     }
+    
+    const seqTemp = ordemArrastada.sequencia;
+    atualizarOrdem(draggedItem.id, { sequencia: ordemAlvo.sequencia });
+    atualizarOrdem(ordemId, { sequencia: seqTemp });
+    
     setDraggedItem(null);
-    setDragOverIdx(null);
+    setDragOverItem(null);
   };
 
   // Extrair valor bruto sem formatação
@@ -515,16 +520,16 @@ export default function Relatorio() {
                       const isPrimeira = ehPrimeiraDaBoca(ordem, idx, ordensDoTear);
                       const isAzul = deveSerAzul(ordem);
                       const isDragging = draggedItem?.id === ordem.id;
-                      const isDragOver = dragOverIdx === idx;
+                      const isDragOver = dragOverItem?.id === ordem.id;
                       
                       return (
                         <tr
                           key={ordem.id}
                           draggable
-                          onDragStart={() => handleDragStart(ordem.id, idx)}
+                          onDragStart={() => handleDragStart(ordem.id, tearId)}
                           onDragEnd={handleDragEnd}
-                          onDragOver={(e) => handleDragOver(e, idx)}
-                          onDrop={() => handleDrop(idx, ordensDoTear)}
+                          onDragOver={(e) => handleDragOver(e, ordem.id, tearId)}
+                          onDrop={() => handleDrop(ordem.id, tearId)}
                           className={`border-b border-border hover:bg-secondary/20 transition-all ${
                             isDragging ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
                           } ${

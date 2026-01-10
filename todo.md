@@ -240,3 +240,10 @@
 - [x] Adicionar cor preta para status EM PRODUCAO
 - [x] Adicionar cor azul para status AGUARDANDO
 - [x] Testar impressao com cores corretas - confirmado que funciona
+
+
+## Corrigir Drag and Drop Completo em Relatorio Diario (Concluido)
+- [x] Analisar por que drag and drop falha em algumas linhas - problema era uso de indices locais
+- [x] Identificar problema de sincronizacao entre estado local e contexto global - confirmado
+- [x] Refatorar para usar contexto global corretamente - agora usa IDs e troca sequencias
+- [x] Testar em multiplas linhas e teares - funcionando perfeitamente
