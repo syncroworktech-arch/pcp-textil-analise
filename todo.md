@@ -214,3 +214,18 @@
 - [x] Ajustar tamanhos de fonte para caber na folha (9px)
 - [x] Reduzir tamanhos de campos para simetria (padding 4px 3px)
 - [x] Testar impressão e validar que cabe na folha A4 - confirmado que funciona perfeitamente
+
+
+## Remover Coluna STATUS de Montagens (Concluido)
+- [x] Remover coluna STATUS da planilha visual em Montagens.tsx
+- [x] Remover coluna STATUS do modelo de impressao (ja feito)
+- [x] Remover coluna STATUS do download Excel
+- [x] Testar planilha sem coluna STATUS - confirmado que funciona
+
+## Corrigir Modelo de Impressao de Relatorio Diario (Concluido)
+- [x] Analisar estrutura atual de Relatorio Diario
+- [x] Analisar modelo de impressao atual
+- [x] Corrigir para ser identico a planilha visual (mesma ordem de colunas)
+- [x] Aplicar mesmas cores (preto/branco, Courier New monospace)
+- [x] Adicionar coluna de anotacoes no final
+- [x] Testar impressao e validar que cabe na folha A4 - confirmado que funciona

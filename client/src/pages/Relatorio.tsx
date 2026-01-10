@@ -270,53 +270,120 @@ export default function Relatorio() {
   };
 
   const imprimirRelatorio = () => {
-    const ordensParaImprimir = ordens.filter(o => tearsSelecionados.includes(o.tearAtribuido));
+    const ordensAgrupadas = tearsSelecionados.reduce((acc, tearId) => {
+      const ordensDoTear = ordens
+        .filter(o => o.tearAtribuido === tearId)
+        .sort((a, b) => {
+          if (a.numeroBoca !== b.numeroBoca) {
+            return a.numeroBoca - b.numeroBoca;
+          }
+          return a.sequencia - b.sequencia;
+        });
+      
+      if (ordensDoTear.length > 0) {
+        acc[tearId] = ordensDoTear;
+      }
+      return acc;
+    }, {} as Record<string, OrdemProducao[]>);
     
-    const html = `
+    const formatarData = (data: any): string => {
+      if (!data || typeof data !== 'string') return '';
+      try {
+        const dataObj = new Date(data);
+        if (isNaN(dataObj.getTime())) return '';
+        const dia = String(dataObj.getDate()).padStart(2, '0');
+        const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
+        const ano = dataObj.getFullYear();
+        return `${dia}/${mes}/${ano}`;
+      } catch (error) {
+        return '';
+      }
+    };
+    
+    let html = `
       <html>
         <head>
-          <title>Relatório Diário</title>
+          <title>Relatório Diário de Produção</title>
+          <meta charset="UTF-8">
           <style>
-            table { border-collapse: collapse; width: 100%; }
-            th, td { border: 1px solid #000; padding: 8px; text-align: left; }
-            th { background-color: #f0f0f0; font-weight: bold; }
-            h1 { font-size: 24px; margin-bottom: 20px; }
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body { font-family: 'Courier New', monospace; margin: 5px; background-color: #ffffff; }
+            h2 { text-align: center; margin: 15px 0 10px 0; font-size: 14px; font-weight: bold; }
+            table { width: 100%; border-collapse: collapse; border: 1px solid #000; margin-bottom: 20px; }
+            thead tr { background-color: #000; color: #fff; }
+            th { 
+              border: 1px solid #000; 
+              padding: 4px 3px; 
+              text-align: center; 
+              font-weight: bold; 
+              font-family: 'Courier New', monospace;
+              font-size: 9px;
+              white-space: nowrap;
+            }
+            td { 
+              border: 1px solid #000; 
+              padding: 4px 3px; 
+              text-align: center; 
+              font-size: 9px;
+              font-family: 'Courier New', monospace;
+            }
+            td:nth-child(2), td:nth-child(3) { text-align: left; }
+            tbody tr:nth-child(even) { background-color: #f9f9f9; }
+            @media print {
+              body { margin: 0; padding: 0; }
+              table { page-break-inside: avoid; }
+              @page { margin: 5mm; }
+            }
           </style>
         </head>
         <body>
-          <h1>Relatório Diário de Produção</h1>
-          <table>
-            <thead>
-              <tr>
-                <th>BOCA</th>
-                <th>CLIENTE</th>
-                <th>REFERÊNCIA</th>
-                <th>LARGURA</th>
-                <th>COR</th>
-                <th>METROS</th>
-                <th>ENTRADA</th>
-                <th>SAÍDA</th>
-                <th>ENTREGA</th>
-                <th>STATUS</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${ordensParaImprimir.map(o => `
-                <tr>
-                  <td>${o.numeroBoca}</td>
-                  <td>${o.cliente}</td>
-                  <td>${o.referencia}</td>
-                  <td>${o.largura}mm</td>
-                  <td>${o.cor}</td>
-                  <td>${o.metros}m</td>
-                  <td>${o.dataEntrada}</td>
-                  <td>${o.dataSaida}</td>
-                  <td>${o.dataEntrega}</td>
-                  <td>${o.status}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
+    `;
+    
+    Object.entries(ordensAgrupadas).forEach(([tearId, ordensDoTear]) => {
+      html += `
+        <h2>${tearId} - ${ordensDoTear.length} ORDEM(NS)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>BOCA</th>
+              <th>CLIENTE</th>
+              <th>REFERÊNCIA</th>
+              <th>LARGURA</th>
+              <th>COR</th>
+              <th>METROS</th>
+              <th>ENTRADA</th>
+              <th>SAÍDA</th>
+              <th>ENTREGA</th>
+              <th>ANOTAÇÕES</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      
+      ordensDoTear.forEach(o => {
+        html += `
+          <tr>
+            <td>${o.numeroBoca}</td>
+            <td>${o.cliente}</td>
+            <td>${o.referencia}</td>
+            <td>${o.largura}</td>
+            <td>${o.cor}</td>
+            <td>${o.metros}</td>
+            <td>${formatarData(o.dataEntrada)}</td>
+            <td>${formatarData(o.dataSaida)}</td>
+            <td>${formatarData(o.dataEntrega)}</td>
+            <td></td>
+          </tr>
+        `;
+      });
+      
+      html += `
+          </tbody>
+        </table>
+      `;
+    });
+    
+    html += `
         </body>
       </html>
     `;

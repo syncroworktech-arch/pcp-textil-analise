@@ -484,7 +484,6 @@ export default function Montagens() {
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTRADA</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
-                <th className="border-2 border-border p-1 text-center font-mono font-bold">STATUS</th>
                 <th className="border-2 border-border p-1 text-center font-mono font-bold">ANOTAÇÕES</th>
               </tr>
             </thead>
@@ -516,7 +515,6 @@ export default function Montagens() {
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrada', montagem.entrada)}</td>
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'saida', montagem.saida)}</td>
                     <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'entrega', montagem.entrega)}</td>
-                    <td className="border-2 border-border p-1 text-center">{renderCelula(montagem, 'status', montagem.status)}</td>
                     <td className="border-2 border-border p-1 text-center"></td>
                   </tr>
                 );
