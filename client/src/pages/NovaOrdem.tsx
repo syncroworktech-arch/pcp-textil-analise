@@ -52,9 +52,21 @@ export default function NovaOrdem() {
   const [tearEditado, setTearEditado] = useState<string | null>(null);
   const [bocasEditadas, setBocasEditadas] = useState<number | null>(null);
   const [horasProducao, setHorasProducao] = useState<number>(0);
+  const [previewEdicao, setPreviewEdicao] = useState<Map<string, any>>(new Map());
+  const [previewEditando, setPreviewEditando] = useState<string | null>(null);
 
   const todasTeares = getTodosTeares();
   const produtoSelecionado = produtos[formData.referencia];
+  
+  const handlePreviewCellChange = (cellKey: string, field: string, value: string) => {
+    const currentData = previewEdicao.get(cellKey) || {};
+    setPreviewEdicao(new Map(previewEdicao).set(cellKey, { ...currentData, [field]: value }));
+  };
+  
+  const getPreviewCellValue = (cellKey: string, field: string, defaultValue: string) => {
+    const editData = previewEdicao.get(cellKey) || {};
+    return editData[field] !== undefined ? editData[field] : defaultValue;
+  };
 
   const handleFormChange = (field: string, value: string) => {
     // Quando seleciona um produto, preencher automaticamente largura, cor e corBorracha
@@ -211,16 +223,20 @@ export default function NovaOrdem() {
     const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
     
     bocasDistribuidas.forEach((boca, index) => {
+      const cellKey = `boca-${boca}`;
+      const editData = previewEdicao.get(cellKey) || {};
+      const metrosEditados = editData.metros ? parseFloat(editData.metros) : (index === bocasDistribuidas.length - 1 
+        ? parseFloat(formData.metros) - (metrosPorBoca * (bocasDistribuidas.length - 1))
+        : metrosPorBoca);
+      
       const novaOrdem = {
-        op: `${formData.op}-BOCA${boca}`,
-        cliente: formData.cliente,
+        op: editData.op || `${formData.op}-BOCA${boca}`,
+        cliente: editData.cliente || formData.cliente,
         referencia: formData.referencia,
         largura: parseFloat(formData.largura),
-        cor: formData.cor,
-        corBorracha: corBorrachaFormData,
-        metros: index === bocasDistribuidas.length - 1 
-          ? parseFloat(formData.metros) - (metrosPorBoca * (bocasDistribuidas.length - 1))
-          : metrosPorBoca,
+        cor: editData.cor || formData.cor,
+        corBorracha: editData.corBorracha || corBorrachaFormData,
+        metros: metrosEditados,
         dataEntrega: formData.dataEntrega,
         tearAtribuido: tearEditado,
         bocasUtilizadas: 1,
@@ -542,6 +558,7 @@ export default function NovaOrdem() {
                         </thead>
                         <tbody>
                           {calcularDistribuicaoBocas(tearSelecionado.bocas, bocasEditadas).map((boca, index) => {
+                            const cellKey = `boca-${boca}`;
                             const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
                             const metrosNestaBoca = index === bocasEditadas - 1 
                               ? parseFloat(formData.metros) - (metrosPorBoca * (bocasEditadas - 1))
@@ -549,19 +566,40 @@ export default function NovaOrdem() {
                             const produto = obterProduto(formData.referencia);
                             const velocidade = produto?.velocidadeProducao || 1;
                             const horasNestaBoca = metrosNestaBoca / velocidade;
+                            const isEditingThisRow = previewEditando === cellKey;
 
                             return (
-                              <tr key={boca} className="border-2 border-blue-300 hover:bg-blue-100">
+                              <tr key={boca} className="border-2 border-blue-300 hover:bg-blue-100 cursor-pointer" onClick={() => setPreviewEditando(cellKey)}>
                                 <td className="border border-blue-300 p-2">{boca}</td>
-                                <td className="border border-blue-300 p-2">{formData.op}-BOCA{boca}</td>
-                                <td className="border border-blue-300 p-2">{formData.cliente}</td>
+                                <td className="border border-blue-300 p-2">
+                                  {isEditingThisRow ? (
+                                    <input type="text" value={getPreviewCellValue(cellKey, 'op', `${formData.op}-BOCA${boca}`)} onChange={(e) => handlePreviewCellChange(cellKey, 'op', e.target.value)} className="w-full px-1 border border-gray-400" autoFocus />
+                                  ) : getPreviewCellValue(cellKey, 'op', `${formData.op}-BOCA${boca}`)}
+                                </td>
+                                <td className="border border-blue-300 p-2">
+                                  {isEditingThisRow ? (
+                                    <input type="text" value={getPreviewCellValue(cellKey, 'cliente', formData.cliente)} onChange={(e) => handlePreviewCellChange(cellKey, 'cliente', e.target.value)} className="w-full px-1 border border-gray-400" />
+                                  ) : getPreviewCellValue(cellKey, 'cliente', formData.cliente)}
+                                </td>
                                 <td className="border border-blue-300 p-2">{formData.referencia}</td>
                                 <td className="border border-blue-300 p-2">{formData.largura}</td>
-                                <td className="border border-blue-300 p-2">{formData.cor}</td>
+                                <td className="border border-blue-300 p-2">
+                                  {isEditingThisRow ? (
+                                    <input type="text" value={getPreviewCellValue(cellKey, 'cor', formData.cor)} onChange={(e) => handlePreviewCellChange(cellKey, 'cor', e.target.value)} className="w-full px-1 border border-gray-400" />
+                                  ) : getPreviewCellValue(cellKey, 'cor', formData.cor)}
+                                </td>
                                 {formData.referencia.startsWith('EL') && (
-                                  <td className="border border-blue-300 p-2">{corBorrachaFormData}</td>
+                                  <td className="border border-blue-300 p-2">
+                                    {isEditingThisRow ? (
+                                      <input type="text" value={getPreviewCellValue(cellKey, 'corBorracha', corBorrachaFormData)} onChange={(e) => handlePreviewCellChange(cellKey, 'corBorracha', e.target.value)} className="w-full px-1 border border-gray-400" />
+                                    ) : getPreviewCellValue(cellKey, 'corBorracha', corBorrachaFormData)}
+                                  </td>
                                 )}
-                                <td className="border border-blue-300 p-2 text-right">{metrosNestaBoca.toFixed(2)}</td>
+                                <td className="border border-blue-300 p-2 text-right">
+                                  {isEditingThisRow ? (
+                                    <input type="number" value={getPreviewCellValue(cellKey, 'metros', metrosNestaBoca.toFixed(2))} onChange={(e) => handlePreviewCellChange(cellKey, 'metros', e.target.value)} className="w-full px-1 border border-gray-400 text-right" />
+                                  ) : getPreviewCellValue(cellKey, 'metros', metrosNestaBoca.toFixed(2))}
+                                </td>
                                 <td className="border border-blue-300 p-2 text-right">{horasNestaBoca.toFixed(2)}</td>
                                 <td className="border border-blue-300 p-2">{formData.dataEntrada}</td>
                                 <td className="border border-blue-300 p-2">{dataSaidaCalculada}</td>

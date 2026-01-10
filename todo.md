@@ -247,3 +247,10 @@
 - [x] Identificar problema de sincronizacao entre estado local e contexto global - confirmado
 - [x] Refatorar para usar contexto global corretamente - agora usa IDs e troca sequencias
 - [x] Testar em multiplas linhas e teares - funcionando perfeitamente
+
+
+## Distribuição Inteligente de Bocas em Nova Ordem (Concluido)
+- [x] Analisar página Nova Ordem e campo Tear Recomendado
+- [x] Implementar algoritmo que distribui bocas do meio para fora - algoritmo já existia e funciona perfeitamente
+- [x] Tornar preview do Tear Recomendado totalmente editável - clique em linha para editar OP, Cliente, Cor, Metros
+- [x] Testar distribuição com diferentes quantidades de bocas - confirmado que funciona
