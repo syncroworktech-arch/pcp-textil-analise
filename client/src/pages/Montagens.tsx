@@ -392,6 +392,10 @@ export default function Montagens() {
     if (campo === "boca") {
       displayValue = valor || "";
     }
+    // Para maquinaId, exibir o ID do tear
+    if (campo === "maquinaId") {
+      displayValue = valor || "";
+    }
 
     return (
       <span
@@ -425,7 +429,7 @@ export default function Montagens() {
         <table>
           <thead>
             <tr>
-              <th>1° TEAR</th>
+              <th>TEAR</th>
               <th>PRIORIDADE</th>
               <th>BOCA</th>
               <th>CLIENTE</th>
@@ -481,7 +485,7 @@ export default function Montagens() {
   // Download Excel
   const downloadExcel = () => {
     const csv = [
-      ["1° TEAR", "PRIORIDADE", "BOCA", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "ENTRADA", "SAÍDA", "ENTREGA", "ANOTAÇÕES"],
+      ["TEAR", "PRIORIDADE", "BOCA", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "ENTRADA", "SAÍDA", "ENTREGA", "ANOTAÇÕES"],
       ...montagens.map((m) => {
         const opMatch = String(m.op).match(/^(\d+)/);
         const opNum = opMatch ? opMatch[1] : m.op;
@@ -571,7 +575,7 @@ export default function Montagens() {
               <thead>
                 <tr className="bg-black text-white">
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
-                    1° TEAR
+                    TEAR
                   </th>
                   <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     PRIORIDADE
