@@ -341,3 +341,11 @@
 - [x] Corrigir problema similar em Montagens.tsx
 - [x] Testar drag-and-drop em todas as máquinas
 - [x] Garantir que funcione consistentemente em todas as máquinas
+
+
+## BUG - Drag-and-drop não funciona perfeitamente (CORRIGIDO)
+- [x] Investigar problema de drag-and-drop em detalhes
+- [x] Refatorar implementação em ProgramacaoDiaria.tsx para permitir arrastar para qualquer posição
+- [x] Refatorar implementação em Montagens.tsx para permitir arrastar para qualquer posição
+- [x] Testar drag-and-drop em múltiplas posições
+- [x] Garantir que funcione perfeitamente em todas as 16 máquinas
