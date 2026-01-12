@@ -452,38 +452,47 @@ export default function Relatorio() {
           </CardHeader>
           <CardContent className="pb-3">
             <div className="space-y-3">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2 md:gap-3">
                 <Button
                   onClick={selecionarTodos}
-                  className="brutalist-btn h-8 px-3 text-xs"
+                  className="brutalist-btn h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold"
                 >
                   Selecionar Todos
                 </Button>
                 <Button
                   onClick={limparSelecao}
                   variant="outline"
-                  className="border-border h-8 px-3 text-xs"
+                  className="border-border h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold"
                 >
                   Limpar Seleção
                 </Button>
                 <Button
                   onClick={imprimirRelatorio}
-                  className="brutalist-btn h-8 px-3 text-xs ml-auto"
+                  className="brutalist-btn h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold ml-auto"
                 >
-                  <Printer className="h-3 w-3 mr-1" />
+                  <Printer className="h-4 w-4 md:h-5 md:w-5 mr-1" />
                   Imprimir
                 </Button>
               </div>
               
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
                 {teares.map((tear) => (
-                  <label key={tear.id} className="flex items-center gap-2 cursor-pointer">
-                    <Checkbox
-                      checked={tearsSelecionados.includes(tear.id)}
-                      onCheckedChange={() => toggleTear(tear.id)}
-                    />
-                    <span className="font-mono text-xs">{tear.id}</span>
-                  </label>
+                  <button
+                    key={tear.id}
+                    onClick={() => toggleTear(tear.id)}
+                    className={`
+                      px-3 py-3 md:px-4 md:py-4 rounded-lg font-mono font-bold text-sm md:text-base
+                      transition-all duration-200 border-2 cursor-pointer
+                      ${
+                        tearsSelecionados.includes(tear.id)
+                          ? 'bg-blue-600 text-white border-blue-700 shadow-lg scale-105 hover:bg-blue-700'
+                          : 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200 hover:border-gray-400'
+                      }
+                    `}
+                    title={tear.id}
+                  >
+                    {tear.id.replace('TEAR-', '')}
+                  </button>
                 ))}
               </div>
             </div>

@@ -360,3 +360,11 @@
 - [x] Corrigir textos em botões para ficar visualmente bonito e funcional
 - [x] Testar todas as funcionalidades após correções
 - [x] Garantir que o sistema funcione perfeitamente no mobile
+
+
+## FEATURE - Melhorar Seleção de Máquinas em Relatório Diário (CONCLUÍDO)
+- [x] Analisar campo atual de seleção de máquinas
+- [x] Refatorar para grid de botões maiores e mais visuais
+- [x] Adicionar destaque visual para máquina selecionada (azul com scale-105 e shadow)
+- [x] Testar nova interface (seleção múltipla funcionando perfeitamente)
+- [x] Garantir que funcione bem no mobile (grid responsivo 2-8 colunas)
