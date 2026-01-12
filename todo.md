@@ -368,3 +368,11 @@
 - [x] Adicionar destaque visual para máquina selecionada (azul com scale-105 e shadow)
 - [x] Testar nova interface (seleção múltipla funcionando perfeitamente)
 - [x] Garantir que funcione bem no mobile (grid responsivo 2-8 colunas)
+
+
+## BUG - Edição de Número da Boca em Programação Diária (CORRIGIDO)
+- [x] Analisar problema de edição de número da boca
+- [x] Refatorar para dropdown simples com números (Boca 1-10)
+- [x] Corrigir problema de reordenação ao salvar
+- [x] Testar edição funcionando corretamente
+- [x] Garantir que número fica visível e linha não move

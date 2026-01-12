@@ -244,16 +244,38 @@ export default function ProgramacaoDiaria() {
                   <SelectItem value="CANCELADA">CANCELADA</SelectItem>
                 </SelectContent>
               </Select>
+            ) : campo === 'numeroBoca' ? (
+              <Select value={valorEdicao || String(valor)} onValueChange={(novaBoca) => {
+                const bocaNum = parseInt(novaBoca);
+                if (!isNaN(bocaNum) && bocaNum > 0) {
+                  const atualizacao: any = {};
+                  atualizacao[campo] = bocaNum;
+                  atualizarOrdem(ordem.id, atualizacao);
+                  cancelarEdicaoCelula(ordem.id, campo);
+                }
+              }}>
+                <SelectTrigger className="h-6 text-xs">
+                  <SelectValue placeholder="Selecione boca" />
+                </SelectTrigger>
+                <SelectContent>
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                    <SelectItem key={num} value={String(num)}>
+                      Boca {num}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             ) : (
               <Input
-                type={campo.includes('data') ? 'date' : campo === 'numeroBoca' || campo === 'largura' || campo === 'metros' ? 'number' : 'text'}
+                type={campo.includes('data') ? 'date' : campo === 'largura' || campo === 'metros' ? 'number' : 'text'}
                 value={valorEdicao}
                 onChange={(e) => atualizarValorEdicao(ordem.id, campo, e.target.value)}
                 className="h-5 text-xs"
                 autoFocus
                 onClick={(e) => e.stopPropagation()}
               />
-            )}
+            )
+            }
             {campo !== 'status' && (
               <>
                 <Button
