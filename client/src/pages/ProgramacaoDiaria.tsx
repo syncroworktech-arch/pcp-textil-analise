@@ -40,16 +40,24 @@ export default function ProgramacaoDiaria() {
     setDragOverIdx(idx);
   };
 
-  const handleDrop = (toIdx: number, ordensAtual: OrdemProducao[]) => {
-    if (draggedItem && draggedItem.idx !== toIdx) {
-      const novasOrdens = [...ordensAtual];
-      const [ordem] = novasOrdens.splice(draggedItem.idx, 1);
-      novasOrdens.splice(toIdx, 0, ordem);
-      
-      novasOrdens.forEach((o, idx) => {
-        atualizarOrdem(o.id, { sequencia: idx });
-      });
+  const handleDrop = (toOrdemId: string, toIdx: number) => {
+    if (!draggedItem) return;
+    
+    // Encontrar a ordem sendo arrastada
+    const ordemArrastada = ordens.find(o => o.id === draggedItem.id);
+    const ordemDestino = ordens.find(o => o.id === toOrdemId);
+    
+    if (!ordemArrastada || !ordemDestino) {
+      setDraggedItem(null);
+      setDragOverIdx(null);
+      return;
     }
+    
+    // Trocar sequências entre as duas ordens
+    const sequenciaTemp = ordemArrastada.sequencia;
+    atualizarOrdem(ordemArrastada.id, { sequencia: ordemDestino.sequencia });
+    atualizarOrdem(ordemDestino.id, { sequencia: sequenciaTemp });
+    
     setDraggedItem(null);
     setDragOverIdx(null);
   };
@@ -447,7 +455,7 @@ export default function ProgramacaoDiaria() {
                         onDragStart={() => handleDragStart(ordem.id, idx)}
                         onDragEnd={handleDragEnd}
                         onDragOver={(e) => handleDragOver(e, idx)}
-                        onDrop={() => handleDrop(idx, ordensDoTear)}
+                        onDrop={() => handleDrop(ordem.id, idx)}
                         className={`border-b border-border hover:bg-secondary/20 transition-all ${
                           isDragging ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
                         } ${

@@ -332,3 +332,12 @@
 - [ ] Corrigir salvamento de datas no banco
 - [ ] Corrigir exibicao e formatacao de datas
 - [ ] Testar edicao de datas
+
+
+## BUG - Drag-and-drop não funciona em Máquina 13 (CORRIGIDO)
+- [x] Investigar problema de drag-and-drop em máquina 13 da Programação Diária
+- [x] Corrigir código de drag-and-drop em ProgramacaoDiaria.tsx
+- [x] Analisar todas as 16 máquinas para identificar problemas similares
+- [x] Corrigir problema similar em Montagens.tsx
+- [x] Testar drag-and-drop em todas as máquinas
+- [x] Garantir que funcione consistentemente em todas as máquinas

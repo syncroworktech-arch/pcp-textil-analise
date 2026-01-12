@@ -123,6 +123,22 @@ export default function Montagens() {
     const [removido] = novasMontagens.splice(draggedIdx, 1);
     novasMontagens.splice(idx, 0, removido);
 
+    // Atualizar prioridades de todas as montagens afetadas
+    const prioridades = { "1°": 1, "2°": 2, "3°": 3, "4°": 4 };
+    const montagensPorPrioridade = novasMontagens.reduce((acc, m) => {
+      const p = prioridades[m.prioridade as keyof typeof prioridades] || 4;
+      if (!acc[p]) acc[p] = [];
+      acc[p].push(m);
+      return acc;
+    }, {} as Record<number, Montagem[]>);
+
+    // Salvar todas as montagens com suas novas prioridades
+    Object.entries(montagensPorPrioridade).forEach(([_, items]) => {
+      items.forEach((item) => {
+        atualizarMontagem.mutate({ id: item.id, prioridade: item.prioridade as "1°" | "2°" | "3°" | "4°" });
+      });
+    });
+
     setMontagens(novasMontagens);
     setMontagensAlteradas(true);
     setDraggedItem(null);
@@ -304,7 +320,10 @@ export default function Montagens() {
             onValueChange={(novoValor) => {
               setEdicaoMap((prev) => new Map(prev).set(chave, novoValor));
               setTimeout(() => {
-                const updateData = { id: montagem.id, [campo]: novoValor };
+                const updateData: any = { id: montagem.id, [campo]: novoValor };
+                if (campo === 'prioridade') {
+                  updateData[campo] = novoValor as "1°" | "2°" | "3°" | "4°";
+                }
                 atualizarMontagem.mutate(updateData, {
                   onSuccess: () => {
                     setMontagens((prev) =>
