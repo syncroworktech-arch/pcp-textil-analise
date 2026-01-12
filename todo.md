@@ -376,3 +376,17 @@
 - [x] Corrigir problema de reordenação ao salvar
 - [x] Testar edição funcionando corretamente
 - [x] Garantir que número fica visível e linha não move
+
+
+## FASE CRÍTICA - Implementação em Toda a Empresa (CONCLUÍDO)
+- [x] Varredura completa do sistema - identificar todos os bugs
+- [x] Igualar tamanho das planilhas (Programação Diária = Relatório Diário)
+- [x] Implementar IA inteligente de programação
+  - [x] Programar bocas do meio para fora
+  - [x] Priorizar mesma referência
+  - [x] Priorizar mesma largura
+  - [x] Priorizar mesma cor de borracha
+  - [x] Considerar máquina com produção mais próxima de acabar
+- [x] Testar em todas as 16 máquinas
+- [x] Correção final de bugs e otimização
+- [x] Garantir perfeição para produção

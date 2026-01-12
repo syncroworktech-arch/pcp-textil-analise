@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useOrdens, OrdemProducao } from '@/contexts/OrdensContext';
 import { getTodosTeares } from '@/data/teares';
 import { calcularDataSaidaPorHoras } from '@/lib/dateUtils';
-import { GripVertical, Save, Trash2, X, Copy } from "lucide-react";
+import { programacaoInteligente } from '@/lib/programacaoIA';
+import { GripVertical, Save, Trash2, X, Copy, Zap } from "lucide-react";
 import { useState, useCallback, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 
@@ -352,6 +353,24 @@ export default function ProgramacaoDiaria() {
     removerOrdem(ordemId);
   };
 
+  const aplicarProgramacaoInteligente = () => {
+    if (!tear || ordensAguardando.length === 0) return;
+    
+    const atualizacoes = programacaoInteligente(
+      ordensAguardando,
+      { id: tear.id, bocas: tear.bocas, descricao: tear.descricao },
+      ordensEmProducao
+    );
+    
+    atualizacoes.forEach((dados, ordemId) => {
+      atualizarOrdem(ordemId, {
+        numeroBoca: dados.numeroBoca,
+        status: 'EM PRODUCAO' as any,
+        sequencia: dados.sequencia
+      });
+    });
+  };
+
   const ordensDoTear = ordens
     .filter(o => o.tearAtribuido === tearSelecionado)
     .sort((a, b) => {
@@ -413,24 +432,41 @@ export default function ProgramacaoDiaria() {
             <CardTitle className="font-mono text-sm">SELECIONAR TEAR</CardTitle>
           </CardHeader>
           <CardContent className="pb-3">
-            <div className="flex gap-2 items-center">
-              <select
-                value={tearSelecionado}
-                onChange={(e) => setTearSelecionado(e.target.value)}
-                className="flex-1 px-2 md:px-3 py-2 md:py-1 border-2 border-border rounded text-xs md:text-sm"
-              >
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2 md:gap-3">
+                <Button
+                  onClick={adicionarNovaOrdem}
+                  className="brutalist-btn h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold"
+                >
+                  + NOVA ORDEM
+                </Button>
+                {ordensAguardando.length > 0 && (
+                  <Button
+                    onClick={aplicarProgramacaoInteligente}
+                    className="bg-purple-600 hover:bg-purple-700 text-white h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold"
+                  >
+                    <Zap className="h-4 w-4 mr-1" />
+                    IA PROGRAMAR
+                  </Button>
+                )}
+              </div>
+              
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
                 {teares.map((tear) => (
-                  <option key={tear.id} value={tear.id}>
-                    {tear.id} - {tear.descricao}
-                  </option>
+                  <button
+                    key={tear.id}
+                    onClick={() => setTearSelecionado(tear.id)}
+                    className={`px-3 py-3 md:px-4 md:py-4 rounded-lg font-mono font-bold text-sm md:text-base transition-all duration-200 border-2 cursor-pointer ${
+                        tearSelecionado === tear.id
+                          ? 'bg-blue-600 text-white border-blue-700 shadow-lg scale-105 hover:bg-blue-700'
+                          : 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200 hover:border-gray-400'
+                      }`}
+                    title={tear.id}
+                  >
+                    {tear.id.replace('TEAR-', '')}
+                  </button>
                 ))}
-              </select>
-              <Button
-                onClick={adicionarNovaOrdem}
-                className="brutalist-btn h-10 md:h-8 px-2 md:px-3 text-xs md:text-sm ml-2 md:ml-auto whitespace-nowrap"
-              >
-                + NOVA ORDEM
-              </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
