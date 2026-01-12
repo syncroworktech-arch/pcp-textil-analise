@@ -349,3 +349,14 @@
 - [x] Refatorar implementação em Montagens.tsx para permitir arrastar para qualquer posição
 - [x] Testar drag-and-drop em múltiplas posições
 - [x] Garantir que funcione perfeitamente em todas as 16 máquinas
+
+
+## MOBILE - Varredura Completa e Correções (CONCLUÍDO)
+- [x] Testar sistema em mobile e identificar todos os erros
+- [x] Corrigir erros de funcionalidade (programação, criar ordem, alterações)
+- [x] Corrigir responsividade e layout dos botões em NovaOrdem.tsx
+- [x] Corrigir responsividade e layout dos botões em ProgramacaoDiaria.tsx
+- [x] Corrigir responsividade e layout dos botões em Montagens.tsx
+- [x] Corrigir textos em botões para ficar visualmente bonito e funcional
+- [x] Testar todas as funcionalidades após correções
+- [x] Garantir que o sistema funcione perfeitamente no mobile

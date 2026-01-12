@@ -395,7 +395,7 @@ export default function ProgramacaoDiaria() {
               <select
                 value={tearSelecionado}
                 onChange={(e) => setTearSelecionado(e.target.value)}
-                className="border-2 border-border p-2 text-xs font-mono rounded"
+                className="flex-1 px-2 md:px-3 py-2 md:py-1 border-2 border-border rounded text-xs md:text-sm"
               >
                 {teares.map((tear) => (
                   <option key={tear.id} value={tear.id}>
@@ -405,7 +405,7 @@ export default function ProgramacaoDiaria() {
               </select>
               <Button
                 onClick={adicionarNovaOrdem}
-                className="brutalist-btn h-8 px-3 text-xs ml-auto"
+                className="brutalist-btn h-10 md:h-8 px-2 md:px-3 text-xs md:text-sm ml-2 md:ml-auto whitespace-nowrap"
               >
                 + NOVA ORDEM
               </Button>
@@ -420,24 +420,24 @@ export default function ProgramacaoDiaria() {
               ORDENS PROGRAMADAS - {ordensDoTear.length} ORDEM(NS)
             </CardTitle>
           </CardHeader>
-          <CardContent className="pb-3">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+          <CardContent className="pb-3 p-2 md:p-6">
+            <div className="overflow-x-auto -mx-2 md:mx-0">
+              <table className="w-full text-xs md:text-sm">
                 <thead>
                   <tr className="bg-primary text-primary-foreground">
-                    <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
-                    <th className="border-2 border-border p-1 text-left font-mono font-bold">BOCA</th>
-                    <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
-                    <th className="border-2 border-border p-1 text-left font-mono font-bold">OP</th>
-                    <th className="border-2 border-border p-1 text-left font-mono font-bold">REFERÊNCIA</th>
-                    <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
-                    <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
-                    <th className="border-2 border-border p-1 text-center font-mono font-bold">METROS</th>
-                    <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTRADA</th>
-                    <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
-                    <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
-                    <th className="border-2 border-border p-1 text-center font-mono font-bold">STATUS</th>
-                    <th className="border-2 border-border p-1 text-center font-mono font-bold">AÇÕES</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">ARRASTE</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold">BOCA</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold hidden sm:table-cell">CLIENTE</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold">OP</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold hidden lg:table-cell">REFERÊNCIA</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold hidden md:table-cell">LARGURA</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold">COR</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">METROS</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold hidden md:table-cell">ENTRADA</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">SAÍDA</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold hidden md:table-cell">ENTREGA</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">STATUS</th>
+                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">AÇÕES</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -463,38 +463,38 @@ export default function ProgramacaoDiaria() {
                           isAzul ? 'bg-blue-50 dark:bg-blue-950/10' : 'bg-white dark:bg-background'
                         }`}
                       >
-                        <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700">
-                          <GripVertical className="h-3 w-3 mx-auto" />
+                        <td className="border-2 border-border p-1 md:p-2 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700">
+                          <GripVertical className="h-3 w-3 md:h-4 md:w-4 mx-auto" />
                         </td>
                         {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
-                        {renderCelula(ordem, 'cliente', ordem.cliente, isPrimeira)}
+                        <td className="border-2 border-border p-1 md:p-2 text-left hidden sm:table-cell">{renderCelula(ordem, 'cliente', ordem.cliente, isPrimeira)}</td>
                         {renderCelula(ordem, 'op', ordem.op, isPrimeira)}
-                        {renderCelula(ordem, 'referencia', ordem.referencia, isPrimeira)}
-                        {renderCelula(ordem, 'largura', ordem.largura, isPrimeira)}
+                        <td className="border-2 border-border p-1 md:p-2 text-left hidden lg:table-cell">{renderCelula(ordem, 'referencia', ordem.referencia, isPrimeira)}</td>
+                        <td className="border-2 border-border p-1 md:p-2 text-center hidden md:table-cell">{renderCelula(ordem, 'largura', ordem.largura, isPrimeira)}</td>
                         {renderCelula(ordem, 'cor', ordem.cor, isPrimeira)}
                         {renderCelula(ordem, 'metros', ordem.metros, isPrimeira)}
-                        {renderCelula(ordem, 'dataEntrada', ordem.dataEntrada, isPrimeira)}
+                        <td className="border-2 border-border p-1 md:p-2 text-center hidden md:table-cell">{renderCelula(ordem, 'dataEntrada', ordem.dataEntrada, isPrimeira)}</td>
                         {renderCelula(ordem, 'dataSaida', ordem.dataSaida, isPrimeira)}
-                        {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}
+                        <td className="border-2 border-border p-1 md:p-2 text-center hidden md:table-cell">{renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}</td>
                         {renderCelula(ordem, 'status', ordem.status, isPrimeira)}
-                        <td className="border-2 border-border p-1 text-center flex gap-1 justify-center">
+                        <td className="border-2 border-border p-1 md:p-2 text-center flex gap-0.5 md:gap-1 justify-center">
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => duplicarOrdem(ordem)}
-                            title="Duplicar linha"
-                            className="h-5 px-1 text-xs"
+                            title="Duplicar"
+                            className="h-6 md:h-5 px-1 text-xs"
                           >
-                            <Copy className="h-3 w-3" />
+                            <Copy className="h-3 w-3 md:h-3 md:w-3" />
                           </Button>
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => removerOrdenFunc(ordem.id)}
-                            title="Remover linha"
-                            className="h-5 px-1 text-xs text-red-600 hover:text-red-700"
+                            title="Remover"
+                            className="h-6 md:h-5 px-1 text-xs text-red-600 hover:text-red-700"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3 w-3 md:h-3 md:w-3" />
                           </Button>
                         </td>
                       </tr>

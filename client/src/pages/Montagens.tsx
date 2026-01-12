@@ -642,59 +642,59 @@ export default function Montagens() {
                       dragOverIdx === idx ? "bg-blue-200" : "hover:bg-gray-100"
                     } ${montagem.status === "AGUARDANDO" ? "bg-blue-50" : ""}`}
                   >
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
                       {renderCelula(montagem, "maquinaId")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
                       {renderCelula(montagem, "prioridade")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden sm:table-cell">
                       {renderCelula(montagem, "boca")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden md:table-cell">
                       {renderCelula(montagem, "cliente")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
                       {renderCelula(montagem, "op")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden lg:table-cell">
                       {renderCelula(montagem, "referencia")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden md:table-cell">
                       {renderCelula(montagem, "largura")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
                       {renderCelula(montagem, "cor")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
                       {renderCelula(montagem, "metros")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden md:table-cell">
                       {renderCelula(montagem, "entrada")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
                       {renderCelula(montagem, "saida")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden md:table-cell">
                       {renderCelula(montagem, "entrega")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden lg:table-cell">
                       {renderCelula(montagem, "anotacoes")}
                     </td>
-                    <td className="border-2 border-gray-300 px-3 py-2 text-xs text-center">
+                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 text-center flex gap-0.5 md:gap-2 justify-center">
                       <button
                         onClick={() => duplicarMontagem(montagem)}
-                        className="text-blue-500 hover:text-blue-700 mr-2"
+                        className="text-blue-500 hover:text-blue-700 p-1"
                         title="Duplicar"
                       >
-                        <Copy className="w-4 h-4 inline" />
+                        <Copy className="w-3 h-3 md:w-4 md:h-4 inline" />
                       </button>
                       <button
                         onClick={() => excluirMontagem(montagem.id)}
-                        className="text-red-500 hover:text-red-700"
+                        className="text-red-500 hover:text-red-700 p-1"
                         title="Excluir"
                       >
-                        <Trash2 className="w-4 h-4 inline" />
+                        <Trash2 className="w-3 h-3 md:w-4 md:h-4 inline" />
                       </button>
                     </td>
                   </tr>

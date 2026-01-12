@@ -292,33 +292,33 @@ export default function NovaOrdem() {
 
   return (
     <DashboardLayout>
-      <div className="min-h-screen bg-background p-4">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="min-h-screen bg-background p-2 md:p-4">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
           {/* Formulário */}
-          <div className="lg:col-span-1 space-y-4">
+          <div className="lg:col-span-1 space-y-3 md:space-y-4">
             <Card className="border-2 border-border">
-              <CardHeader className="bg-secondary/50 border-b-2 border-border">
-                <CardTitle className="font-mono text-base">NOVA ORDEM DE PRODUÇÃO</CardTitle>
+              <CardHeader className="bg-secondary/50 border-b-2 border-border p-3 md:p-4">
+                <CardTitle className="font-mono text-sm md:text-base">NOVA ORDEM DE PRODUÇÃO</CardTitle>
               </CardHeader>
-              <CardContent className="pt-6 space-y-3">
+              <CardContent className="pt-4 md:pt-6 space-y-3 md:space-y-4 p-3 md:p-6">
                 {/* OP e Cliente */}
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3">
                   <div>
-                    <Label className="font-mono font-bold text-xs">OP*</Label>
+                    <Label className="font-mono font-bold text-xs md:text-sm">OP*</Label>
                     <Input
                       placeholder="Número OP"
                       value={formData.op}
                       onChange={(e) => handleFormChange('op', e.target.value)}
-                      className="brutalist-input text-sm mt-1"
+                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
                     />
                   </div>
                   <div>
-                    <Label className="font-mono font-bold text-xs">CLIENTE*</Label>
+                    <Label className="font-mono font-bold text-xs md:text-sm">CLIENTE*</Label>
                     <Input
                       placeholder="Nome do cliente"
                       value={formData.cliente}
                       onChange={(e) => handleFormChange('cliente', e.target.value)}
-                      className="brutalist-input text-sm mt-1"
+                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
                     />
                   </div>
                 </div>
@@ -341,24 +341,24 @@ export default function NovaOrdem() {
                 </div>
 
                 {/* Largura e Cor */}
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3">
                   <div>
-                    <Label className="font-mono font-bold text-xs">LARGURA (MM)*</Label>
+                    <Label className="font-mono font-bold text-xs md:text-sm">LARGURA (MM)*</Label>
                     <Input
                       type="number"
                       placeholder="Largura"
                       value={formData.largura}
                       onChange={(e) => handleFormChange('largura', e.target.value)}
-                      className="brutalist-input text-sm mt-1"
+                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
                     />
                   </div>
                   <div>
-                    <Label className="font-mono font-bold text-xs">COR*</Label>
+                    <Label className="font-mono font-bold text-xs md:text-sm">COR*</Label>
                     <Input
                       placeholder="Cor"
                       value={formData.cor}
                       onChange={(e) => handleFormChange('cor', e.target.value)}
-                      className="brutalist-input text-sm mt-1"
+                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
                     />
                   </div>
                 </div>
@@ -366,25 +366,25 @@ export default function NovaOrdem() {
                 {/* Cor Borracha para EL */}
                 {formData.referencia.startsWith('EL') && (
                   <div>
-                    <Label className="font-mono font-bold text-xs">COR BORRACHA*</Label>
+                    <Label className="font-mono font-bold text-xs md:text-sm">COR BORRACHA*</Label>
                     <Input
                       placeholder="Cor da borracha"
                       value={corBorrachaFormData}
                       onChange={(e) => setCorBorrachaFormData(e.target.value)}
-                      className="brutalist-input text-sm mt-1 border-2 border-yellow-400"
+                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9 border-2 border-yellow-400"
                     />
                   </div>
                 )}
 
                 {/* Metros */}
                 <div>
-                  <Label className="font-mono font-bold text-xs">QUANTIDADE (METROS)*</Label>
+                  <Label className="font-mono font-bold text-xs md:text-sm">QUANTIDADE (METROS)*</Label>
                   <Input
                     type="number"
                     placeholder="Metros"
                     value={formData.metros}
                     onChange={(e) => handleFormChange('metros', e.target.value)}
-                    className="brutalist-input text-sm mt-1"
+                    className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
                   />
                 </div>
 
@@ -392,9 +392,9 @@ export default function NovaOrdem() {
 
                 {/* Tipo de Produção */}
                 <div>
-                  <Label className="font-mono font-bold text-xs">TIPO DE PRODUÇÃO*</Label>
+                  <Label className="font-mono font-bold text-xs md:text-sm">TIPO DE PRODUÇÃO*</Label>
                   <Select value={tipoProducao} onValueChange={(value) => setTipoProducao(value as 'REPOSICAO' | 'MONTAGEM')}>
-                    <SelectTrigger className="brutalist-input text-sm mt-1">
+                    <SelectTrigger className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9">
                       <SelectValue placeholder="Selecione o tipo" />
                     </SelectTrigger>
                     <SelectContent>
@@ -403,35 +403,35 @@ export default function NovaOrdem() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3">
                   <div>
-                    <Label className="font-mono font-bold text-xs">DATA ENTRADA*</Label>
+                    <Label className="font-mono font-bold text-xs md:text-sm">DATA ENTRADA*</Label>
                     <Input
                       type="date"
                       value={formData.dataEntrada}
                       onChange={(e) => handleFormChange('dataEntrada', e.target.value)}
-                      className="brutalist-input text-sm mt-1"
+                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
                     />
                   </div>
                   <div>
-                    <Label className="font-mono font-bold text-xs">DATA ENTREGA*</Label>
+                    <Label className="font-mono font-bold text-xs md:text-sm">DATA ENTREGA*</Label>
                     <Input
                       type="date"
                       value={formData.dataEntrega}
                       onChange={(e) => handleFormChange('dataEntrega', e.target.value)}
-                      className="brutalist-input text-sm mt-1"
+                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
                     />
                   </div>
                 </div>
 
                 {/* Observações */}
                 <div>
-                  <Label className="font-mono font-bold text-xs">OBSERVAÇÕES</Label>
+                  <Label className="font-mono font-bold text-xs md:text-sm">OBSERVAÇÕES</Label>
                   <Textarea
                     placeholder="Observações adicionais"
                     value={formData.observacoes}
                     onChange={(e) => handleFormChange('observacoes', e.target.value)}
-                    className="brutalist-input text-sm mt-1 min-h-20"
+                    className="brutalist-input text-sm md:text-base mt-1 min-h-20"
                   />
                 </div>
 
@@ -444,10 +444,10 @@ export default function NovaOrdem() {
 
                 <button
                   onClick={analisarOrdem}
-                  className="w-full px-4 py-2 bg-yellow-400 text-black font-mono font-bold text-sm border-2 border-black hover:bg-yellow-300 transition"
+                  className="w-full px-4 py-3 md:py-2 bg-yellow-400 text-black font-mono font-bold text-sm md:text-base border-2 border-black hover:bg-yellow-300 transition h-12 md:h-10 flex items-center justify-center gap-2"
                 >
-                  <Zap className="inline h-4 w-4 mr-2" />
-                  ANALISAR ORDEM
+                  <Zap className="h-5 w-5 md:h-4 md:w-4" />
+                  <span>ANALISAR ORDEM</span>
                 </button>
               </CardContent>
             </Card>
@@ -481,9 +481,9 @@ export default function NovaOrdem() {
 
                   {/* Seleção de Tear */}
                   <div>
-                    <Label className="font-mono font-bold text-xs">SELECIONAR TEAR</Label>
+                    <Label className="font-mono font-bold text-xs md:text-sm">SELECIONAR TEAR</Label>
                     <Select value={tearEditado || ''} onValueChange={handleTearChange}>
-                      <SelectTrigger className="brutalist-input text-sm mt-1">
+                      <SelectTrigger className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9">
                         <SelectValue placeholder="Selecione um tear" />
                       </SelectTrigger>
                       <SelectContent>
@@ -498,36 +498,36 @@ export default function NovaOrdem() {
 
                   {/* Informações do Tear */}
                   {tearSelecionado && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label className="font-mono font-bold text-xs">BOCAS DISPONÍVEIS</Label>
-                        <p className="font-mono text-lg">{tearSelecionado.bocas}</p>
+                        <Label className="font-mono font-bold text-xs md:text-sm">BOCAS DISPONÍVEIS</Label>
+                        <p className="font-mono text-lg md:text-base">{tearSelecionado.bocas}</p>
                       </div>
                       <div>
-                        <Label className="font-mono font-bold text-xs">BOCAS A USAR</Label>
+                        <Label className="font-mono font-bold text-xs md:text-sm">BOCAS A USAR</Label>
                         <Input
                           type="number"
                           min="1"
                           max={tearSelecionado.bocas}
                           value={bocasEditadas || ''}
                           onChange={(e) => handleBocasChange(parseInt(e.target.value) || 1)}
-                          className="brutalist-input text-sm"
+                          className="brutalist-input text-sm md:text-base h-10 md:h-9"
                         />
                       </div>
                     </div>
                   )}
 
                   {/* Cálculos */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label className="font-mono font-bold text-xs">HORAS DE PRODUÇÃO</Label>
-                      <p className="font-mono text-sm bg-blue-100 p-2 border border-blue-400">
+                      <Label className="font-mono font-bold text-xs md:text-sm">HORAS DE PRODUÇÃO</Label>
+                      <p className="font-mono text-sm md:text-base bg-blue-100 p-2 border border-blue-400">
                         {horasProducao.toFixed(2)} h
                       </p>
                     </div>
                     <div>
-                      <Label className="font-mono font-bold text-xs">DATA SAÍDA ESTIMADA</Label>
-                      <p className="font-mono text-sm bg-yellow-100 p-2 border border-yellow-400">
+                      <Label className="font-mono font-bold text-xs md:text-sm">DATA SAÍDA ESTIMADA</Label>
+                      <p className="font-mono text-sm md:text-base bg-yellow-100 p-2 border border-yellow-400">
                         {dataSaidaCalculada || 'Calculando...'}
                       </p>
                     </div>
@@ -536,7 +536,7 @@ export default function NovaOrdem() {
                   <button
                     onClick={confirmarProgramacao}
                     disabled={ordemConfirmada}
-                    className="w-full px-4 py-2 bg-green-500 text-white font-mono font-bold text-sm border-2 border-green-700 hover:bg-green-600 transition disabled:opacity-50"
+                    className="w-full px-4 py-3 md:py-2 bg-green-500 text-white font-mono font-bold text-sm md:text-base border-2 border-green-700 hover:bg-green-600 transition disabled:opacity-50 h-12 md:h-10 flex items-center justify-center"
                   >
                     {ordemConfirmada ? '✓ CONFIRMADA' : 'CONFIRMAR PROGRAMAÇÃO'}
                   </button>
