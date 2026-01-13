@@ -139,6 +139,7 @@ export const appRouter = router({
       .input(z.object({
         maquinaId: z.number(),
         op: z.string(),
+        boca: z.number().optional(),
         cliente: z.string().optional(),
         referencia: z.string().optional(),
         largura: z.string().optional(),
@@ -161,6 +162,7 @@ export const appRouter = router({
         id: z.number(),
         maquinaId: z.number().optional(),
         op: z.string().optional(),
+        boca: z.number().optional(),
         cliente: z.string().optional(),
         referencia: z.string().optional(),
         largura: z.string().optional(),

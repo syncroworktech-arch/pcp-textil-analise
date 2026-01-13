@@ -390,3 +390,18 @@
 - [x] Testar em todas as 16 máquinas
 - [x] Correção final de bugs e otimização
 - [x] Garantir perfeição para produção
+
+
+## BUG - Bocas não aparecem em Montagens (CORRIGIDO)
+- [x] Investigar fluxo de dados de Nova Ordem para Montagens
+- [x] Adicionar campo `boca` ao schema de montagens
+- [x] Corrigir problema de bocas não serem salvas
+- [x] Testar se bocas aparecem automaticamente em Montagens
+- [x] Garantir que preview mostra as bocas corretas
+
+## BUG - Layout de Programação Diária diferente do Relatório (CORRIGIDO)
+- [x] Analisar estrutura de tabela em Relatório Diário
+- [x] Transformar seletor de tear em grid de botões (idêntico ao Relatório)
+- [x] Verificar colunas, espaçamento e edições
+- [x] Testar todas as edições de células
+- [x] Garantir que funciona perfeitamente

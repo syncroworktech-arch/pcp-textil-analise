@@ -253,12 +253,12 @@ export default function NovaOrdem() {
       
       adicionarOrdem(novaOrdem);
       
-      // Se for MONTAGEM, salvar também no banco de dados
       if (tipoProducao === 'MONTAGEM') {
         const maquinaId = parseInt(tearEditado?.replace('TEAR-', '') || '1');
         criarMontagemMutation.mutate({
           maquinaId,
           op: novaOrdem.op,
+          boca: boca,
           cliente: novaOrdem.cliente,
           referencia: novaOrdem.referencia,
           largura: novaOrdem.largura.toString(),
