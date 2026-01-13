@@ -24,18 +24,18 @@ export default function Home() {
             <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-transparent" />
           </div>
           
-          <div className="relative z-10 p-8 md:p-12 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 mb-6 border-2 border-primary bg-primary/10 text-primary font-mono text-xs font-bold uppercase tracking-wider">
+          <div className="relative z-10 p-4 sm:p-6 md:p-12 max-w-3xl">
+            <div className="inline-flex items-center gap-2 px-2 sm:px-3 py-1 mb-4 sm:mb-6 border-2 border-primary bg-primary/10 text-primary font-mono text-xs font-bold uppercase tracking-wider">
               <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
               Análise Concluída
             </div>
             
-            <h1 className="text-4xl md:text-6xl font-mono font-bold tracking-tight mb-6 text-foreground">
+            <h1 className="text-2xl sm:text-4xl md:text-6xl font-mono font-bold tracking-tight mb-4 sm:mb-6 text-foreground">
               OTIMIZAÇÃO PCP <br />
               <span className="text-primary bg-primary/10 px-2">INDÚSTRIA TÊXTIL</span>
             </h1>
             
-            <p className="text-lg text-muted-foreground mb-8 max-w-xl leading-relaxed">
+            <p className="text-sm sm:text-base md:text-lg text-muted-foreground mb-6 sm:mb-8 max-w-xl leading-relaxed">
               Análise completa da sua programação de produção com sugestões de melhorias baseadas em Lean Manufacturing e modelo de gestão profissional.
             </p>
             
@@ -56,7 +56,7 @@ export default function Home() {
         </section>
 
         {/* Quick Stats / Highlights */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
           <Card className="brutalist-card group hover:-translate-y-1 transition-transform duration-300">
             <CardHeader className="pb-2">
               <CardTitle className="font-mono text-lg flex items-center gap-2">
@@ -113,39 +113,39 @@ export default function Home() {
         </div>
 
         {/* Benefits Section (Required by prompt) */}
-        <section className="py-8 border-t-2 border-border">
-          <h2 className="font-mono font-bold text-2xl mb-6 flex items-center gap-3">
+        <section className="py-6 sm:py-8 border-t-2 border-border">
+          <h2 className="font-mono font-bold text-lg sm:text-2xl mb-4 sm:mb-6 flex items-center gap-3">
             <span className="w-4 h-4 bg-primary block" />
             OBJETIVOS ALCANÇADOS
           </h2>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-8">
             <div className="flex flex-col gap-3">
-              <div className="w-12 h-12 border-2 border-border bg-secondary flex items-center justify-center mb-2 shadow-[4px_4px_0px_0px_var(--color-border)]">
-                <span className="font-mono font-bold text-xl">A</span>
+              <div className="w-10 sm:w-12 h-10 sm:h-12 border-2 border-border bg-secondary flex items-center justify-center mb-2 shadow-[4px_4px_0px_0px_var(--color-border)]">
+                <span className="font-mono font-bold text-lg sm:text-xl">A</span>
               </div>
-              <h3 className="font-mono font-bold text-lg">Exploração Intuitiva</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="font-mono font-bold text-base sm:text-lg">Exploração Intuitiva</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Interface visual que transforma dados brutos em insights claros, permitindo navegar pela produção de forma natural e lógica.
               </p>
             </div>
             
             <div className="flex flex-col gap-3">
-              <div className="w-12 h-12 border-2 border-border bg-secondary flex items-center justify-center mb-2 shadow-[4px_4px_0px_0px_var(--color-border)]">
-                <span className="font-mono font-bold text-xl">B</span>
+              <div className="w-10 sm:w-12 h-10 sm:h-12 border-2 border-border bg-secondary flex items-center justify-center mb-2 shadow-[4px_4px_0px_0px_var(--color-border)]">
+                <span className="font-mono font-bold text-lg sm:text-xl">B</span>
               </div>
-              <h3 className="font-mono font-bold text-lg">Análise de Tendências</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="font-mono font-bold text-base sm:text-lg">Análise de Tendências</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Visualização gráfica de KPIs históricos e futuros para identificar padrões, gargalos e oportunidades de melhoria.
               </p>
             </div>
             
             <div className="flex flex-col gap-3">
-              <div className="w-12 h-12 border-2 border-border bg-secondary flex items-center justify-center mb-2 shadow-[4px_4px_0px_0px_var(--color-border)]">
-                <span className="font-mono font-bold text-xl">C</span>
+              <div className="w-10 sm:w-12 h-10 sm:h-12 border-2 border-border bg-secondary flex items-center justify-center mb-2 shadow-[4px_4px_0px_0px_var(--color-border)]">
+                <span className="font-mono font-bold text-lg sm:text-xl">C</span>
               </div>
-              <h3 className="font-mono font-bold text-lg">Compartilhamento Fácil</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="font-mono font-bold text-base sm:text-lg">Compartilhamento Fácil</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Estrutura digital que permite salvar relatórios, exportar modelos e compartilhar informações vitais com toda a equipe.
               </p>
             </div>
