@@ -193,10 +193,18 @@ export default function Relatorio() {
       valorExibicao = `${valor}m`;
     }
     
+    // Determinar se o campo deve ter borda (apenas campos importantes)
+    const camposComBorda = ['dataSaida', 'dataEntrega', 'status', 'metros', 'dataEntrada'];
+    const temBorda = camposComBorda.includes(campo);
+    
     return (
       <td
         key={chave}
-        className={`border-2 border-border p-1 text-xs cursor-pointer hover:bg-yellow-100 dark:hover:bg-yellow-900/30 ${
+        className={`${
+          temBorda ? 'border-2 border-border' : 'border-b border-border'
+        } p-1 text-xs cursor-pointer transition-all duration-150 ${
+          isEditando ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'hover:bg-yellow-50 dark:hover:bg-yellow-900/20'
+        } ${
           isAzul ? 'text-blue-600 dark:text-blue-400' : 'text-black dark:text-white'
         } ${isAzul ? 'font-normal' : 'font-bold'}`}
         onClick={() => iniciarEdicaoCelula(ordem.id, campo, valor)}
@@ -229,7 +237,7 @@ export default function Relatorio() {
                 type={campo.includes('data') ? 'date' : campo === 'numeroBoca' || campo === 'largura' || campo === 'metros' ? 'number' : 'text'}
                 value={valorEdicao}
                 onChange={(e) => atualizarValorEdicao(ordem.id, campo, e.target.value)}
-                className="h-5 text-xs"
+                className="h-5 text-xs bg-white dark:bg-slate-900 border-2 border-blue-500 rounded"
                 autoFocus
                 onClick={(e) => e.stopPropagation()}
               />
