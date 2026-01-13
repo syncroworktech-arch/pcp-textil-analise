@@ -585,46 +585,46 @@ export default function Montagens() {
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-black text-white">
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     TEAR
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     PRIORIDADE
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hidden sm:table-cell">
                     BOCA
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hidden md:table-cell">
                     CLIENTE
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     OP
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hidden lg:table-cell">
                     REFERÊNCIA
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hidden md:table-cell">
                     LARGURA
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     COR
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     METROS
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hidden md:table-cell">
                     ENTRADA
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     SAÍDA
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hidden md:table-cell">
                     ENTREGA
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hidden lg:table-cell">
                     ANOTAÇÕES
                   </th>
-                  <th className="border-2 border-black px-3 py-2 text-center font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-center font-mono font-bold text-xs whitespace-nowrap">
                     AÇÕES
                   </th>
                 </tr>
@@ -642,46 +642,46 @@ export default function Montagens() {
                       dragOverIdx === idx ? "bg-blue-200" : "hover:bg-gray-100"
                     } ${montagem.status === "AGUARDANDO" ? "bg-blue-50" : ""}`}
                   >
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "maquinaId")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "prioridade")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden sm:table-cell">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hidden sm:table-cell">
                       {renderCelula(montagem, "boca")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden md:table-cell">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hidden md:table-cell">
                       {renderCelula(montagem, "cliente")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "op")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden lg:table-cell">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hidden lg:table-cell">
                       {renderCelula(montagem, "referencia")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden md:table-cell">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hidden md:table-cell">
                       {renderCelula(montagem, "largura")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "cor")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "metros")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden md:table-cell">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hidden md:table-cell">
                       {renderCelula(montagem, "entrada")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "saida")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden md:table-cell">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hidden md:table-cell">
                       {renderCelula(montagem, "entrega")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 hidden lg:table-cell">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hidden lg:table-cell">
                       {renderCelula(montagem, "anotacoes")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 md:px-3 py-1 md:py-2 text-center flex gap-0.5 md:gap-2 justify-center">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-center flex gap-0.5 md:gap-2 justify-center">
                       <button
                         onClick={() => duplicarMontagem(montagem)}
                         className="text-blue-500 hover:text-blue-700 p-1"

@@ -331,11 +331,13 @@ export default function NovaOrdem() {
                       <SelectValue placeholder="Selecione um produto" />
                     </SelectTrigger>
                     <SelectContent>
-                      {Object.entries(produtos).map(([ref, prod]) => (
-                        <SelectItem key={ref} value={ref}>
-                          {ref} - {prod.nome}
-                        </SelectItem>
-                      ))}
+                      {Object.entries(produtos)
+                        .filter(([ref, prod]) => prod && prod.nome && prod.largura && prod.cor)
+                        .map(([ref, prod]) => (
+                          <SelectItem key={ref} value={ref}>
+                            {ref} - {prod.nome}
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </div>
