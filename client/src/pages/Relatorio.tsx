@@ -237,7 +237,7 @@ export default function Relatorio() {
                 type={campo.includes('data') ? 'date' : campo === 'numeroBoca' || campo === 'largura' || campo === 'metros' ? 'number' : 'text'}
                 value={valorEdicao}
                 onChange={(e) => atualizarValorEdicao(ordem.id, campo, e.target.value)}
-                className="h-5 text-xs bg-white dark:bg-slate-900 border-2 border-blue-500 rounded"
+                className="h-8 text-sm px-2 py-1 bg-white dark:bg-slate-900 border-2 border-blue-500 rounded text-black dark:text-white font-semibold"
                 autoFocus
                 onClick={(e) => e.stopPropagation()}
               />
