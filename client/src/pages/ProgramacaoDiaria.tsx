@@ -1,5 +1,3 @@
-'use client';
-
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,7 +6,7 @@ import { useOrdens, OrdemProducao } from '@/contexts/OrdensContext';
 import { getTodosTeares } from '@/data/teares';
 import { calcularDataSaidaPorHoras } from '@/lib/dateUtils';
 import { programacaoInteligente } from '@/lib/programacaoIA';
-import { GripVertical, Save, Trash2, X, Copy, Zap } from "lucide-react";
+import { GripVertical, Save, Trash2, X, Copy, Zap, Edit2, Check } from "lucide-react";
 import { useState, useCallback, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 
@@ -100,62 +98,24 @@ export default function ProgramacaoDiaria() {
 
     const atualizacao: any = {};
     
-    try {
-      if (campo === 'metros' || campo === 'largura' || campo === 'bocasUtilizadas' || campo === 'numeroBoca') {
-        const valor = parseInt(estadoEdicao.valor);
-        if (isNaN(valor) || valor < 0) {
-          cancelarEdicaoCelula(ordemId, campo);
-          return;
-        }
+    if (campo === 'largura' || campo === 'metros') {
+      const valor = parseFloat(estadoEdicao.valor);
+      if (!isNaN(valor)) {
         atualizacao[campo] = valor;
-      } else if (campo === 'status') {
-        const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
-        if (!statusValidos.includes(estadoEdicao.valor)) {
-          cancelarEdicaoCelula(ordemId, campo);
-          return;
-        }
-        atualizacao[campo] = estadoEdicao.valor;
-      } else if (campo === 'dataEntrada' || campo === 'dataSaida' || campo === 'dataEntrega') {
-        const dataRegex = /^\d{4}-\d{2}-\d{2}$/;
-        if (!dataRegex.test(estadoEdicao.valor)) {
-          cancelarEdicaoCelula(ordemId, campo);
-          return;
-        }
-        atualizacao[campo] = estadoEdicao.valor;
-      } else {
-        atualizacao[campo] = estadoEdicao.valor.trim();
+        atualizarOrdem(ordemId, atualizacao);
       }
-      
+    } else if (campo.includes('data')) {
+      atualizacao[campo] = estadoEdicao.valor;
       atualizarOrdem(ordemId, atualizacao);
-    } catch (erro) {
-      console.error(`Erro ao salvar edição de ${campo}:`, erro);
+    } else {
+      atualizacao[campo] = estadoEdicao.valor;
+      atualizarOrdem(ordemId, atualizacao);
     }
-    
+
     cancelarEdicaoCelula(ordemId, campo);
   }, [edicaoMap, ordens, atualizarOrdem]);
 
-  // Limpar edições de ordens que não estão mais no tear selecionado
-  useEffect(() => {
-    const ordensDoTearIds = new Set(ordensDoTear.map(o => o.id));
-    const edicoesPorLimpar: string[] = [];
-    
-    edicaoMap.forEach((_, chave) => {
-      const ordemId = chave.split('-')[0];
-      if (!ordensDoTearIds.has(ordemId)) {
-        edicoesPorLimpar.push(chave);
-      }
-    });
-    
-    if (edicoesPorLimpar.length > 0) {
-      setEdicaoMap((prev) => {
-        const novoMap = new Map(prev);
-        edicoesPorLimpar.forEach(chave => novoMap.delete(chave));
-        return novoMap;
-      });
-    }
-  }, [tearSelecionado]);
-
-  // Cancelar edição de célula
+  // Cancelar edição
   const cancelarEdicaoCelula = useCallback((ordemId: string, campo: string) => {
     const chave = `${ordemId}-${campo}`;
     setEdicaoMap((prev) => {
@@ -165,247 +125,81 @@ export default function ProgramacaoDiaria() {
     });
   }, []);
 
-  // Atualizar valor de edição
-  const atualizarValorEdicao = useCallback((ordemId: string, campo: string, novoValor: string) => {
+  // Atualizar valor durante edição
+  const atualizarValorEdicao = useCallback((ordemId: string, campo: string, valor: string) => {
     const chave = `${ordemId}-${campo}`;
     setEdicaoMap((prev) => {
       const novoMap = new Map(prev);
-      const estadoAtual = novoMap.get(chave) || { valor: '', editando: true };
-      novoMap.set(chave, { ...estadoAtual, valor: novoValor });
+      const estadoAtual = novoMap.get(chave);
+      if (estadoAtual) {
+        novoMap.set(chave, { ...estadoAtual, valor });
+      }
       return novoMap;
     });
   }, []);
 
-  const ehPrimeiraDaBoca = (ordem: OrdemProducao, idx: number, ordensAtual: OrdemProducao[]): boolean => {
-    if (idx === 0) return true;
-    return ordensAtual[idx - 1].numeroBoca !== ordem.numeroBoca;
-  };
-
-  const deveSerAzul = (ordem: OrdemProducao): boolean => {
-    return ordem.status === 'AGUARDANDO';
-  };
-
-  const formatarData = (data: string): string => {
+  const formatarData = (data: string) => {
     if (!data) return '';
-    const [ano, mes, dia] = data.split('-');
-    return `${dia}/${mes}/${ano}`;
-  };
-
-  const renderCelula = (ordem: OrdemProducao, campo: string, valor: any, isPrimeira: boolean = true) => {
-    const chave = `${ordem.id}-${campo}`;
-    const estadoEdicao = edicaoMap.get(chave);
-    const isEditando = estadoEdicao?.editando ?? false;
-    const valorEdicao = estadoEdicao?.valor ?? '';
-    const isAzul = deveSerAzul(ordem);
-    
-
-    
-    // Valor formatado para exibição
-    let valorExibicao = valor;
-    if (campo === 'largura') {
-      valorExibicao = `${valor}mm`;
-    } else if (campo === 'metros') {
-      valorExibicao = `${valor}m`;
-    } else if (campo === 'dataEntrada' || campo === 'dataSaida' || campo === 'dataEntrega') {
-      valorExibicao = formatarData(valor);
+    try {
+      const [ano, mes, dia] = data.split('-');
+      return `${dia}/${mes}/${ano}`;
+    } catch {
+      return data;
     }
-    
-    const handleStatusChange = (novoStatus: string) => {
-      atualizarValorEdicao(ordem.id, campo, novoStatus);
-      
-      const atualizacao: any = {};
-      const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
-      if (statusValidos.includes(novoStatus)) {
-        atualizacao[campo] = novoStatus;
-        atualizarOrdem(ordem.id, atualizacao);
-      }
-      
-      cancelarEdicaoCelula(ordem.id, campo);
-    };
-    
-    // Determinar se o campo deve ter borda (apenas campos importantes)
-    const camposComBorda = ['dataSaida', 'dataEntrega', 'status', 'metros', 'dataEntrada'];
-    const temBorda = camposComBorda.includes(campo);
-    
-    return (
-      <td
-        key={chave}
-        className={`${
-          temBorda ? 'border-2 border-border' : 'border-b border-border'
-        } p-1 text-xs cursor-pointer transition-all duration-150 ${
-          isEditando ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'hover:bg-yellow-50 dark:hover:bg-yellow-900/20'
-        } ${
-          isAzul ? 'text-blue-600 dark:text-blue-400' : 'text-black dark:text-white'
-        } ${isAzul ? 'font-normal' : 'font-bold'}`}
-        onClick={() => iniciarEdicaoCelula(ordem.id, campo, valor)}
-      >
-        {isEditando ? (
-          <div className="flex gap-1 items-center" onClick={(e) => e.stopPropagation()}>
-            {campo === 'status' ? (
-              <Select value={valorEdicao || ordem.status} onValueChange={handleStatusChange}>
-                <SelectTrigger className="h-5 text-xs">
-                  <SelectValue placeholder="Selecione status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="EM PRODUÇÃO">EM PRODUÇÃO</SelectItem>
-                  <SelectItem value="AGUARDANDO">AGUARDANDO</SelectItem>
-                  <SelectItem value="CONCLUÍDO">CONCLUÍDO</SelectItem>
-                  <SelectItem value="CANCELADA">CANCELADA</SelectItem>
-                </SelectContent>
-              </Select>
-            ) : campo === 'numeroBoca' ? (
-              <Select value={valorEdicao || String(valor)} onValueChange={(novaBoca) => {
-                const bocaNum = parseInt(novaBoca);
-                if (!isNaN(bocaNum) && bocaNum > 0) {
-                  const atualizacao: any = {};
-                  atualizacao[campo] = bocaNum;
-                  atualizarOrdem(ordem.id, atualizacao);
-                  cancelarEdicaoCelula(ordem.id, campo);
-                }
-              }}>
-                <SelectTrigger className="h-6 text-xs">
-                  <SelectValue placeholder="Selecione boca" />
-                </SelectTrigger>
-                <SelectContent>
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
-                    <SelectItem key={num} value={String(num)}>
-                      Boca {num}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Input
-                type={campo.includes('data') ? 'date' : campo === 'largura' || campo === 'metros' ? 'number' : 'text'}
-                value={valorEdicao}
-                onChange={(e) => atualizarValorEdicao(ordem.id, campo, e.target.value)}
-                className="h-8 text-sm px-2 py-1 bg-white dark:bg-slate-900 border-2 border-blue-500 rounded text-black dark:text-white font-semibold"
-                autoFocus
-                onClick={(e) => e.stopPropagation()}
-              />
-            )
-            }
-            {campo !== 'status' && (
-              <>
-                <Button
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    salvarEdicaoCelula(ordem.id, campo);
-                  }}
-                  className="h-5 px-1 text-xs"
-                >
-                  <Save className="h-2.5 w-2.5" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    cancelarEdicaoCelula(ordem.id, campo);
-                  }}
-                  className="h-5 px-1 text-xs"
-                >
-                  <X className="h-2.5 w-2.5" />
-                </Button>
-              </>
-            )}
-          </div>
-        ) : (
-          <span>{valorExibicao}</span>
-        )}
-      </td>
-    );
-  };
-
-  const adicionarNovaOrdem = () => {
-    const novaOrdem: Omit<OrdemProducao, 'id' | 'dataLancamento'> = {
-      op: `OP-${Date.now()}`,
-      cliente: 'NOVO CLIENTE',
-      referencia: 'REF',
-      largura: 30,
-      cor: 'COR',
-      metros: 0,
-      dataEntrada: new Date().toISOString().split('T')[0],
-      dataSaida: new Date().toISOString().split('T')[0],
-      dataEntrega: new Date().toISOString().split('T')[0],
-      status: 'AGUARDANDO',
-      numeroBoca: 1,
-      bocasUtilizadas: 1,
-      tearAtribuido: tearSelecionado,
-      sequencia: ordens.length,
-      tempoProducaoMinutos: 0,
-      observacoes: '',
-      metrosPorHora: 16,
-      tipoProducao: 'REPOSICAO',
-    };
-    adicionarOrdem(novaOrdem);
-  };
-
-  const duplicarOrdem = (ordem: OrdemProducao) => {
-    const maxSequencia = ordens.length > 0 ? Math.max(...ordens.map(o => o.sequencia)) + 1 : 0;
-    
-    const ordemDuplicada: Omit<OrdemProducao, 'id' | 'dataLancamento'> = {
-      ...ordem,
-      op: `${ordem.op}-DUP`,
-      sequencia: maxSequencia,
-      status: 'AGUARDANDO',
-      tempoProducaoMinutos: 0,
-      observacoes: '',
-    };
-    
-    adicionarOrdem(ordemDuplicada);
   };
 
   const removerOrdenFunc = (ordemId: string) => {
     removerOrdem(ordemId);
   };
 
+  const ordensDoTear = ordens
+    .filter((ordem) => ordem.tearAtribuido === tearSelecionado)
+    .sort((a, b) => a.sequencia - b.sequencia);
+
+  const deveSerAzul = (ordem: OrdemProducao) => {
+    return ordem.status === 'AGUARDANDO';
+  };
+
+  const ehPrimeiraDaBoca = (ordem: OrdemProducao, idx: number, ordensArray: OrdemProducao[]) => {
+    if (idx === 0) return true;
+    const anterior = ordensArray[idx - 1];
+    return anterior.numeroBoca !== ordem.numeroBoca;
+  };
+
   const aplicarProgramacaoInteligente = () => {
-    if (!tear || ordensAguardando.length === 0) return;
+    const ordensAguardando = ordens.filter(o => o.status === 'AGUARDANDO' && o.tearAtribuido === tearSelecionado);
+    if (ordensAguardando.length === 0) return;
+
+    const tearInfo = teares.find(t => t.id === tearSelecionado);
+    if (!tearInfo) return;
+
+    const ordensEmProducaoTear = ordens.filter(o => o.status === 'EM PRODUÇÃO' && o.tearAtribuido === tearSelecionado);
+    const resultado = programacaoInteligente(ordensAguardando, tearInfo, ordensEmProducaoTear);
     
-    const atualizacoes = programacaoInteligente(
-      ordensAguardando,
-      { id: tear.id, bocas: tear.bocas, descricao: tear.descricao },
-      ordensEmProducao
-    );
-    
-    atualizacoes.forEach((dados, ordemId) => {
+    resultado.forEach((dados, ordemId) => {
       atualizarOrdem(ordemId, {
         numeroBoca: dados.numeroBoca,
-        status: 'EM PRODUCAO' as any,
-        sequencia: dados.sequencia
+        status: 'EM PRODUÇÃO',
+        sequencia: dados.sequencia,
       });
     });
   };
 
-  const ordensDoTear = ordens
-    .filter(o => o.tearAtribuido === tearSelecionado)
-    .sort((a, b) => {
-      if (a.numeroBoca !== b.numeroBoca) {
-        return a.numeroBoca - b.numeroBoca;
-      }
-      return a.sequencia - b.sequencia;
-    });
-
-  const tear = teares.find(t => t.id === tearSelecionado);
-
-  // Calcular resumo de horas - SEPARADO POR STATUS E BOCA
-  // Apenas ordens EM PRODUÇÃO
+  // Cálculos de resumo
   const ordensEmProducao = ordensDoTear.filter(o => o.status === 'EM PRODUÇÃO');
-  const ordensAguardando = ordensDoTear.filter(o => o.status === 'AGUARDANDO');
+  const ordensAguardando = ordens.filter(o => o.status === 'AGUARDANDO' && o.tearAtribuido === tearSelecionado);
   
-  // Total programado (apenas EM PRODUÇÃO) em horas
-  const totalProgramado = ordensEmProducao.reduce((acc, o) => acc + o.tempoProducaoMinutos, 0) / 60;
-  const limiteDiario = 12;
+  const velocidadeProducaoMetrosPorHora = 16;
+  const horasPorDia = 6;
+  
+  const totalProgramado = ordensEmProducao.reduce((acc, o) => {
+    const horas = o.metros / (o.metrosPorHora || velocidadeProducaoMetrosPorHora);
+    return acc + horas;
+  }, 0);
+  
+  const limiteDiario = horasPorDia;
   const disponivel = limiteDiario - totalProgramado;
-  
-  // Calcular dias de produção por BOCA (cada boca produz independentemente)
-  // Velocidade média: 100 metros/hora (ajustável conforme sua máquina)
-  const velocidadeProducaoMetrosPorHora = 100;
-  const horasPorDia = 12;
-  
-  // Agrupar ordens em produção por boca
+
   const metrosPorBoca = new Map<number, number>();
   ordensEmProducao.forEach(o => {
     const boca = o.numeroBoca;
@@ -413,7 +207,6 @@ export default function ProgramacaoDiaria() {
     metrosPorBoca.set(boca, metrosAtuais + o.metros);
   });
   
-  // Calcular dias máximo entre todas as bocas
   let diasProducaoMaximo = 0;
   metrosPorBoca.forEach((metros) => {
     const horasNecessarias = metros / velocidadeProducaoMetrosPorHora;
@@ -421,7 +214,6 @@ export default function ProgramacaoDiaria() {
     diasProducaoMaximo = Math.max(diasProducaoMaximo, dias);
   });
   
-  // Total de ordens aguardando
   const totalAguardando = ordensAguardando.reduce((acc, o) => acc + o.metros, 0);
 
   return (
@@ -430,7 +222,7 @@ export default function ProgramacaoDiaria() {
         <div className="border-b-2 border-border pb-3">
           <h1 className="text-2xl font-mono font-bold tracking-tight">PROGRAMAÇÃO DIÁRIA</h1>
           <p className="text-muted-foreground font-mono text-xs mt-1">
-            CLIQUE EM QUALQUER CÉLULA PARA EDITAR | ARRASTE LINHAS PARA REORDENAR | ALTERE STATUS PARA AGUARDANDO PARA MUDAR PARA AZUL
+            CLIQUE PARA EDITAR | ARRASTE PARA REORDENAR | ALTERE STATUS PARA AGUARDANDO PARA MUDAR PARA AZUL
           </p>
         </div>
 
@@ -443,7 +235,26 @@ export default function ProgramacaoDiaria() {
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2 md:gap-3">
                 <Button
-                  onClick={adicionarNovaOrdem}
+                  onClick={() => adicionarOrdem({
+                    op: `OP-${Date.now()}`,
+                    cliente: 'NOVO CLIENTE',
+                    referencia: 'REF',
+                    largura: 30,
+                    cor: 'COR',
+                    metros: 0,
+                    dataEntrada: new Date().toISOString().split('T')[0],
+                    dataSaida: new Date().toISOString().split('T')[0],
+                    dataEntrega: new Date().toISOString().split('T')[0],
+                    status: 'AGUARDANDO',
+                    numeroBoca: 1,
+                    bocasUtilizadas: 1,
+                    tearAtribuido: tearSelecionado,
+                    sequencia: ordens.length,
+                    tempoProducaoMinutos: 0,
+                    observacoes: '',
+                    metrosPorHora: 16,
+                    tipoProducao: 'REPOSICAO',
+                  })}
                   className="brutalist-btn h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold"
                 >
                   + NOVA ORDEM
@@ -479,96 +290,352 @@ export default function ProgramacaoDiaria() {
           </CardContent>
         </Card>
 
-        {/* Tabela de Ordens */}
+        {/* Ordens em Cards */}
         <Card className="brutalist-card">
           <CardHeader className="pb-3">
             <CardTitle className="font-mono text-sm">
               ORDENS PROGRAMADAS - {ordensDoTear.length} ORDEM(NS)
             </CardTitle>
           </CardHeader>
-          <CardContent className="pb-3 p-2 md:p-6">
-            <div className="overflow-x-auto -mx-2 md:mx-0">
-              <table className="w-full text-xs md:text-sm">
-                <thead>
-                  <tr className="bg-primary text-primary-foreground">
-                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">ARRASTE</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold">BOCA</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold hidden sm:table-cell">CLIENTE</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold">OP</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold hidden lg:table-cell">REFERÊNCIA</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold hidden md:table-cell">LARGURA</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-left font-mono font-bold">COR</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">METROS</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold hidden md:table-cell">ENTRADA</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">SAÍDA</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold hidden md:table-cell">ENTREGA</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">STATUS</th>
-                    <th className="border-2 border-border p-1 md:p-2 text-center font-mono font-bold">AÇÕES</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ordensDoTear.map((ordem, idx) => {
-                    const isPrimeira = ehPrimeiraDaBoca(ordem, idx, ordensDoTear);
-                    const isAzul = deveSerAzul(ordem);
-                    const isDragging = draggedItem?.id === ordem.id;
-                    const isDragOver = dragOverIdx === idx;
-                    
-                    return (
-                      <tr
-                        key={ordem.id}
-                        draggable
-                        onDragStart={() => handleDragStart(ordem.id, idx)}
-                        onDragEnd={handleDragEnd}
-                        onDragOver={(e) => handleDragOver(e, idx)}
-                        onDrop={() => handleDrop(idx, ordensDoTear)}
-                        className={`border-b border-border hover:bg-secondary/20 transition-all ${
-                          isDragging ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
-                        } ${
-                          isDragOver ? 'bg-green-100 dark:bg-green-900/20 border-b-4 border-green-500' : ''
-                        } ${
-                          isAzul ? 'bg-blue-50 dark:bg-blue-950/10' : 'bg-white dark:bg-background'
-                        }`}
-                      >
-                        <td className="border-2 border-border p-1 md:p-2 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700">
-                          <GripVertical className="h-3 w-3 md:h-4 md:w-4 mx-auto" />
-                        </td>
-                        {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
-                        <td className="border-2 border-border p-1 md:p-2 text-left hidden sm:table-cell">{renderCelula(ordem, 'cliente', ordem.cliente, isPrimeira)}</td>
-                        {renderCelula(ordem, 'op', ordem.op, isPrimeira)}
-                        <td className="border-2 border-border p-1 md:p-2 text-left hidden lg:table-cell">{renderCelula(ordem, 'referencia', ordem.referencia, isPrimeira)}</td>
-                        <td className="border-2 border-border p-1 md:p-2 text-center hidden md:table-cell">{renderCelula(ordem, 'largura', ordem.largura, isPrimeira)}</td>
-                        {renderCelula(ordem, 'cor', ordem.cor, isPrimeira)}
-                        {renderCelula(ordem, 'metros', ordem.metros, isPrimeira)}
-                        <td className="border-2 border-border p-1 md:p-2 text-center hidden md:table-cell">{renderCelula(ordem, 'dataEntrada', ordem.dataEntrada, isPrimeira)}</td>
-                        {renderCelula(ordem, 'dataSaida', ordem.dataSaida, isPrimeira)}
-                        <td className="border-2 border-border p-1 md:p-2 text-center hidden md:table-cell">{renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}</td>
-                        {renderCelula(ordem, 'status', ordem.status, isPrimeira)}
-                        <td className="border-2 border-border p-1 md:p-2 text-center flex gap-0.5 md:gap-1 justify-center">
+          <CardContent className="pb-3 space-y-3">
+            {ordensDoTear.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <p className="font-mono">Nenhuma ordem para este tear</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {ordensDoTear.map((ordem, idx) => {
+                  const isAzul = deveSerAzul(ordem);
+                  const isDragging = draggedItem?.id === ordem.id;
+                  
+                  return (
+                    <div
+                      key={ordem.id}
+                      draggable
+                      onDragStart={() => handleDragStart(ordem.id, idx)}
+                      onDragEnd={handleDragEnd}
+                      onDragOver={(e) => handleDragOver(e, idx)}
+                      onDrop={() => handleDrop(idx, ordensDoTear)}
+                      className={`border-2 rounded-lg p-4 transition-all cursor-move ${
+                        isDragging 
+                          ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20 border-yellow-500' 
+                          : isAzul
+                          ? 'bg-blue-50 dark:bg-blue-950/10 border-blue-300 hover:border-blue-500'
+                          : 'bg-white dark:bg-background border-gray-300 hover:border-gray-500'
+                      }`}
+                    >
+                      {/* Header do Card */}
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <GripVertical className="h-4 w-4 text-gray-400" />
+                          <span className="font-mono font-bold text-sm">
+                            {ordem.numeroBoca > 0 ? `Boca ${ordem.numeroBoca}` : 'Sem boca'}
+                          </span>
+                          <span className={`px-2 py-1 rounded text-xs font-bold ${
+                            ordem.status === 'EM PRODUÇÃO' 
+                              ? 'bg-green-200 text-green-800'
+                              : ordem.status === 'AGUARDANDO'
+                              ? 'bg-blue-200 text-blue-800'
+                              : ordem.status === 'CONCLUÍDO'
+                              ? 'bg-gray-200 text-gray-800'
+                              : 'bg-red-200 text-red-800'
+                          }`}>
+                            {ordem.status}
+                          </span>
+                        </div>
+                        <div className="flex gap-1">
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => duplicarOrdem(ordem)}
+                            onClick={() => {
+                              const ordemDuplicada: Omit<OrdemProducao, 'id' | 'dataLancamento'> = {
+                                ...ordem,
+                                op: `${ordem.op}-DUP`,
+                                sequencia: ordensDoTear.length,
+                                status: 'AGUARDANDO',
+                                tempoProducaoMinutos: 0,
+                                observacoes: '',
+                              };
+                              adicionarOrdem(ordemDuplicada);
+                            }}
                             title="Duplicar"
-                            className="h-6 md:h-5 px-1 text-xs"
+                            className="h-8 px-2 text-xs"
                           >
-                            <Copy className="h-3 w-3 md:h-3 md:w-3" />
+                            <Copy className="h-4 w-4" />
                           </Button>
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => removerOrdenFunc(ordem.id)}
                             title="Remover"
-                            className="h-6 md:h-5 px-1 text-xs text-red-600 hover:text-red-700"
+                            className="h-8 px-2 text-xs text-red-600 hover:text-red-700"
                           >
-                            <Trash2 className="h-3 w-3 md:h-3 md:w-3" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                      </div>
+
+                      {/* Grid de Campos */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                        {/* Cliente */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">CLIENTE</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'cliente', ordem.cliente)}
+                            className="p-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-cliente`)?.editando ? (
+                              <Input
+                                value={edicaoMap.get(`${ordem.id}-cliente`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'cliente', e.target.value)}
+                                className="h-6 text-xs p-1"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'cliente')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'cliente');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'cliente');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-semibold truncate">{ordem.cliente}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* OP */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">OP</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'op', ordem.op)}
+                            className="p-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-op`)?.editando ? (
+                              <Input
+                                value={edicaoMap.get(`${ordem.id}-op`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'op', e.target.value)}
+                                className="h-6 text-xs p-1"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'op')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'op');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'op');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-semibold truncate">{ordem.op}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Referência */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">REF</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'referencia', ordem.referencia)}
+                            className="p-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-referencia`)?.editando ? (
+                              <Input
+                                value={edicaoMap.get(`${ordem.id}-referencia`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'referencia', e.target.value)}
+                                className="h-6 text-xs p-1"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'referencia')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'referencia');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'referencia');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-semibold truncate">{ordem.referencia}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Largura */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">LARGURA</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'largura', ordem.largura)}
+                            className="p-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-largura`)?.editando ? (
+                              <Input
+                                type="number"
+                                value={edicaoMap.get(`${ordem.id}-largura`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'largura', e.target.value)}
+                                className="h-6 text-xs p-1"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'largura')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'largura');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'largura');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-semibold">{ordem.largura}mm</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Cor */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">COR</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'cor', ordem.cor)}
+                            className="p-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-cor`)?.editando ? (
+                              <Input
+                                value={edicaoMap.get(`${ordem.id}-cor`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'cor', e.target.value)}
+                                className="h-6 text-xs p-1"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'cor')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'cor');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'cor');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-semibold truncate">{ordem.cor}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Metros */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">METROS</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'metros', ordem.metros)}
+                            className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded border-2 border-blue-400 cursor-pointer hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-metros`)?.editando ? (
+                              <Input
+                                type="number"
+                                value={edicaoMap.get(`${ordem.id}-metros`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'metros', e.target.value)}
+                                className="h-6 text-xs p-1 font-bold"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'metros')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'metros');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'metros');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-bold text-blue-700 dark:text-blue-300">{ordem.metros}m</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Data Entrada */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">ENTRADA</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'dataEntrada', ordem.dataEntrada)}
+                            className="p-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-dataEntrada`)?.editando ? (
+                              <Input
+                                type="date"
+                                value={edicaoMap.get(`${ordem.id}-dataEntrada`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'dataEntrada', e.target.value)}
+                                className="h-6 text-xs p-1"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'dataEntrada')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'dataEntrada');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'dataEntrada');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-semibold">{formatarData(ordem.dataEntrada)}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Data Saída */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">SAÍDA</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'dataSaida', ordem.dataSaida)}
+                            className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded border-2 border-blue-400 cursor-pointer hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-dataSaida`)?.editando ? (
+                              <Input
+                                type="date"
+                                value={edicaoMap.get(`${ordem.id}-dataSaida`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'dataSaida', e.target.value)}
+                                className="h-6 text-xs p-1 font-bold"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'dataSaida')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'dataSaida');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'dataSaida');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-bold text-blue-700 dark:text-blue-300">{formatarData(ordem.dataSaida)}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Data Entrega */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">ENTREGA</label>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'dataEntrega', ordem.dataEntrega)}
+                            className="p-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-dataEntrega`)?.editando ? (
+                              <Input
+                                type="date"
+                                value={edicaoMap.get(`${ordem.id}-dataEntrega`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'dataEntrega', e.target.value)}
+                                className="h-6 text-xs p-1"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'dataEntrega')}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'dataEntrega');
+                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'dataEntrega');
+                                }}
+                              />
+                            ) : (
+                              <p className="text-xs font-mono font-semibold">{formatarData(ordem.dataEntrega)}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Status */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">STATUS</label>
+                          <Select 
+                            value={ordem.status}
+                            onValueChange={(novoStatus) => {
+                              const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
+                              if (statusValidos.includes(novoStatus)) {
+                                atualizarOrdem(ordem.id, { status: novoStatus as any });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="EM PRODUÇÃO">EM PRODUÇÃO</SelectItem>
+                              <SelectItem value="AGUARDANDO">AGUARDANDO</SelectItem>
+                              <SelectItem value="CONCLUÍDO">CONCLUÍDO</SelectItem>
+                              <SelectItem value="CANCELADA">CANCELADA</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -578,7 +645,7 @@ export default function ProgramacaoDiaria() {
             <CardTitle className="font-mono text-sm">RESUMO DE HORAS - {tearSelecionado}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 md:gap-4">
               <div className="border-2 border-border p-3 text-center">
                 <p className="font-mono text-xs text-muted-foreground">TOTAL PROGRAMADO</p>
                 <p className="font-mono text-lg font-bold">{totalProgramado.toFixed(1)}h</p>
@@ -592,7 +659,7 @@ export default function ProgramacaoDiaria() {
                 <p className="font-mono text-lg font-bold">{disponivel.toFixed(1)}h</p>
               </div>
               <div className="border-2 border-border p-3 text-center">
-                <p className="font-mono text-xs text-muted-foreground">DIAS DE PRODUÇÃO (EM PRODUÇÃO)</p>
+                <p className="font-mono text-xs text-muted-foreground">DIAS DE PRODUÇÃO</p>
                 <p className="font-mono text-lg font-bold">{diasProducaoMaximo} dias</p>
               </div>
               <div className="border-2 border-border p-3 text-center">
