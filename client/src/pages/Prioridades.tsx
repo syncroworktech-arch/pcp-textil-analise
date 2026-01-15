@@ -25,6 +25,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
+type StatusPrioridade = "urgente" | "alta" | "media" | "normal";
+
 interface Prioridade {
   id?: number;
   tearId: number;
@@ -32,6 +34,7 @@ interface Prioridade {
   cliente: string;
   cor: string;
   ordem: number;
+  status: StatusPrioridade;
 }
 
 // Campo Editável Inline
@@ -39,12 +42,10 @@ function CampoEditavel({
   valor,
   onChange,
   placeholder = "",
-  className = ""
 }: {
   valor: string;
   onChange: (v: string) => void;
   placeholder?: string;
-  className?: string;
 }) {
   const [editando, setEditando] = useState(false);
   const [valorTemp, setValorTemp] = useState(valor);
@@ -69,18 +70,18 @@ function CampoEditavel({
         <Input
           value={valorTemp}
           onChange={(e) => setValorTemp(e.target.value)}
-          className="bg-gray-900 border-primary text-white font-mono h-10 text-lg"
+          className="bg-white border-2 border-blue-500 text-gray-900 font-mono h-10 text-lg font-bold"
           autoFocus
           onKeyDown={(e) => {
             if (e.key === 'Enter') salvar();
             if (e.key === 'Escape') cancelar();
           }}
         />
-        <Button size="icon" variant="ghost" onClick={salvar} className="text-green-500 hover:text-green-400 h-8 w-8">
-          <Check className="w-4 h-4" />
+        <Button size="icon" variant="ghost" onClick={salvar} className="text-green-600 hover:text-green-500 hover:bg-green-100 h-8 w-8">
+          <Check className="w-5 h-5" />
         </Button>
-        <Button size="icon" variant="ghost" onClick={cancelar} className="text-red-500 hover:text-red-400 h-8 w-8">
-          <X className="w-4 h-4" />
+        <Button size="icon" variant="ghost" onClick={cancelar} className="text-red-600 hover:text-red-500 hover:bg-red-100 h-8 w-8">
+          <X className="w-5 h-5" />
         </Button>
       </div>
     );
@@ -88,26 +89,56 @@ function CampoEditavel({
 
   return (
     <div 
-      className={`group cursor-pointer hover:bg-gray-800 rounded px-2 py-1 -mx-2 transition-all flex items-center gap-2 ${className}`}
+      className="group cursor-pointer hover:bg-white/20 rounded px-2 py-1 -mx-2 transition-all flex items-center gap-2"
       onClick={() => setEditando(true)}
     >
-      <span className="font-mono font-bold text-xl lg:text-2xl">
-        {valor || <span className="text-gray-500 italic">{placeholder}</span>}
+      <span className="font-mono font-black text-xl lg:text-2xl text-white drop-shadow-lg">
+        {valor || <span className="text-white/60 italic font-normal">{placeholder}</span>}
       </span>
-      <Edit3 className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-gray-400" />
+      <Edit3 className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-white" />
     </div>
+  );
+}
+
+// Seletor de Status
+function SeletorStatus({
+  status,
+  onChange,
+}: {
+  status: StatusPrioridade;
+  onChange: (s: StatusPrioridade) => void;
+}) {
+  const statusConfig = {
+    urgente: { label: "URGENTE", bg: "bg-red-600", hover: "hover:bg-red-700" },
+    alta: { label: "ALTA", bg: "bg-orange-500", hover: "hover:bg-orange-600" },
+    media: { label: "MÉDIA", bg: "bg-yellow-500", hover: "hover:bg-yellow-600" },
+    normal: { label: "NORMAL", bg: "bg-green-500", hover: "hover:bg-green-600" },
+  };
+
+  const config = statusConfig[status];
+
+  return (
+    <Select value={status} onValueChange={(v) => onChange(v as StatusPrioridade)}>
+      <SelectTrigger className={`w-32 ${config.bg} ${config.hover} border-0 text-white font-mono font-bold text-sm h-10 shadow-lg`}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="urgente" className="font-mono font-bold text-red-600">URGENTE</SelectItem>
+        <SelectItem value="alta" className="font-mono font-bold text-orange-600">ALTA</SelectItem>
+        <SelectItem value="media" className="font-mono font-bold text-yellow-600">MÉDIA</SelectItem>
+        <SelectItem value="normal" className="font-mono font-bold text-green-600">NORMAL</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }
 
 // Card de Prioridade Sortable
 function SortableCardPrioridade({ 
   prioridade, 
-  posicao,
   onUpdate,
   onRemover
 }: { 
   prioridade: Prioridade;
-  posicao: number;
   onUpdate: (p: Prioridade) => void;
   onRemover: () => void;
 }) {
@@ -129,105 +160,107 @@ function SortableCardPrioridade({
 
   const tearNome = `TEAR ${prioridade.tearId.toString().padStart(2, '0')}`;
 
-  const atualizarCampo = (campo: keyof Prioridade, valor: string) => {
+  const atualizarCampo = (campo: keyof Prioridade, valor: string | StatusPrioridade) => {
     onUpdate({ ...prioridade, [campo]: valor });
   };
 
-  // Cores mais escuras baseadas na posição para melhor contraste
-  const corPosicao = posicao === 1 ? 'border-red-600 bg-red-950' 
-                   : posicao === 2 ? 'border-orange-600 bg-orange-950'
-                   : posicao === 3 ? 'border-yellow-600 bg-yellow-950'
-                   : 'border-green-600 bg-green-950';
+  // Cores baseadas no status - fundos mais vibrantes para melhor contraste
+  const corConfig = {
+    urgente: { 
+      border: 'border-red-500', 
+      bg: 'bg-gradient-to-r from-red-700 to-red-600',
+      text: 'text-white'
+    },
+    alta: { 
+      border: 'border-orange-500', 
+      bg: 'bg-gradient-to-r from-orange-600 to-orange-500',
+      text: 'text-white'
+    },
+    media: { 
+      border: 'border-yellow-500', 
+      bg: 'bg-gradient-to-r from-yellow-600 to-yellow-500',
+      text: 'text-white'
+    },
+    normal: { 
+      border: 'border-green-500', 
+      bg: 'bg-gradient-to-r from-green-600 to-green-500',
+      text: 'text-white'
+    },
+  };
 
-  const corBadge = posicao === 1 ? 'bg-red-600' 
-                 : posicao === 2 ? 'bg-orange-600'
-                 : posicao === 3 ? 'bg-yellow-600'
-                 : 'bg-green-600';
-
-  const textoPrioridade = posicao === 1 ? 'URGENTE' 
-                        : posicao === 2 ? 'ALTA'
-                        : posicao === 3 ? 'MÉDIA'
-                        : 'NORMAL';
+  const config = corConfig[prioridade.status];
 
   return (
     <div 
       ref={setNodeRef}
       style={style}
       className={`
-        relative flex items-center gap-4 lg:gap-8 p-4 lg:p-6 rounded-xl border-2 transition-all
-        ${corPosicao}
-        ${isDragging ? 'shadow-2xl ring-2 ring-primary' : ''}
+        relative flex items-center gap-4 lg:gap-6 p-4 lg:p-6 rounded-xl border-4 transition-all shadow-xl
+        ${config.border} ${config.bg}
+        ${isDragging ? 'shadow-2xl ring-4 ring-white' : ''}
       `}
     >
       {/* Grip para arrastar */}
       <div 
         {...attributes}
         {...listeners}
-        className="flex-shrink-0 text-gray-400 cursor-grab active:cursor-grabbing hover:text-white transition-colors p-2 -m-2"
+        className="flex-shrink-0 text-white/80 cursor-grab active:cursor-grabbing hover:text-white transition-colors p-2 -m-2"
       >
-        <GripVertical className="w-6 h-6 lg:w-8 lg:h-8" />
+        <GripVertical className="w-8 h-8" />
       </div>
 
-      {/* Posição e Badge */}
-      <div className="flex-shrink-0 flex flex-col items-center gap-1">
-        <div className={`
-          w-14 h-14 lg:w-20 lg:h-20 rounded-full flex items-center justify-center
-          ${corBadge} text-white font-mono font-black text-2xl lg:text-4xl shadow-lg
-        `}>
-          {posicao}°
-        </div>
-        <span className={`text-xs font-mono font-bold ${corBadge} px-2 py-0.5 rounded text-white`}>
-          {textoPrioridade}
-        </span>
+      {/* Seletor de Status */}
+      <div className="flex-shrink-0">
+        <SeletorStatus
+          status={prioridade.status}
+          onChange={(s) => atualizarCampo('status', s)}
+        />
       </div>
 
       {/* TEAR */}
-      <div className="flex-shrink-0 w-32 lg:w-44">
-        <div className="text-xs font-mono text-gray-400 uppercase mb-1">Máquina</div>
-        <div className="font-mono font-black text-3xl lg:text-5xl text-primary">
+      <div className="flex-shrink-0 w-32 lg:w-40">
+        <div className="text-xs font-mono text-white/80 uppercase mb-1 font-bold">Máquina</div>
+        <div className="font-mono font-black text-3xl lg:text-5xl text-white drop-shadow-lg">
           {tearNome}
         </div>
       </div>
 
       {/* Separador */}
-      <div className="hidden lg:block w-px h-20 bg-gray-700" />
+      <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
 
       {/* REFERÊNCIA */}
       <div className="flex-1 min-w-0">
-        <div className="text-xs font-mono text-gray-400 uppercase mb-1">Referência</div>
+        <div className="text-xs font-mono text-white/80 uppercase mb-1 font-bold">Referência</div>
         <CampoEditavel
           valor={prioridade.referencia}
           onChange={(v) => atualizarCampo('referencia', v)}
           placeholder="Clique para editar"
-          className="text-white"
         />
       </div>
 
       {/* Separador */}
-      <div className="hidden lg:block w-px h-20 bg-gray-700" />
+      <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
 
       {/* CLIENTE */}
       <div className="flex-1 min-w-0">
-        <div className="text-xs font-mono text-gray-400 uppercase mb-1">Cliente</div>
+        <div className="text-xs font-mono text-white/80 uppercase mb-1 font-bold">Cliente</div>
         <CampoEditavel
           valor={prioridade.cliente}
           onChange={(v) => atualizarCampo('cliente', v)}
           placeholder="Clique para editar"
-          className="text-gray-100"
         />
       </div>
 
       {/* Separador */}
-      <div className="hidden lg:block w-px h-20 bg-gray-700" />
+      <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
 
       {/* COR */}
       <div className="flex-1 min-w-0">
-        <div className="text-xs font-mono text-gray-400 uppercase mb-1">Cor</div>
+        <div className="text-xs font-mono text-white/80 uppercase mb-1 font-bold">Cor</div>
         <CampoEditavel
           valor={prioridade.cor}
           onChange={(v) => atualizarCampo('cor', v)}
           placeholder="Clique para editar"
-          className="text-gray-100"
         />
       </div>
 
@@ -236,7 +269,7 @@ function SortableCardPrioridade({
         variant="ghost"
         size="icon"
         onClick={onRemover}
-        className="flex-shrink-0 text-gray-500 hover:text-red-500 hover:bg-red-500/20 h-12 w-12"
+        className="flex-shrink-0 text-white/70 hover:text-white hover:bg-white/20 h-12 w-12"
       >
         <Trash2 className="w-6 h-6" />
       </Button>
@@ -267,7 +300,7 @@ export default function Prioridades() {
   const criarMutation = trpc.prioridades.criar.useMutation({
     onSuccess: () => {
       utils.prioridades.listar.invalidate();
-      toast.success("Prioridade salva no banco!");
+      toast.success("Prioridade adicionada!");
     }
   });
   const atualizarMutation = trpc.prioridades.atualizar.useMutation({
@@ -292,7 +325,8 @@ export default function Prioridades() {
         referencia: p.referencia || "",
         cliente: p.cliente || "",
         cor: p.cor || "",
-        ordem: p.ordem
+        ordem: p.ordem,
+        status: (p.status as StatusPrioridade) || "normal"
       })));
       if (prioridadesDb.length > 0) {
         const ultima = prioridadesDb.reduce((a, b) => 
@@ -323,12 +357,13 @@ export default function Prioridades() {
               referencia: item.referencia,
               cliente: item.cliente,
               cor: item.cor,
-              ordem: index + 1
+              ordem: index + 1,
+              status: item.status
             });
           }
         });
 
-        toast.success("Ordem de prioridades atualizada!");
+        toast.success("Ordem atualizada!");
         setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
         
         return newItems;
@@ -358,6 +393,7 @@ export default function Prioridades() {
       cliente: "",
       cor: "",
       ordem: prioridades.length + 1,
+      status: "normal",
       data: hoje
     });
 
@@ -380,7 +416,8 @@ export default function Prioridades() {
         referencia: novaPrioridade.referencia,
         cliente: novaPrioridade.cliente,
         cor: novaPrioridade.cor,
-        ordem: novaPrioridade.ordem
+        ordem: novaPrioridade.ordem,
+        status: novaPrioridade.status
       });
       toast.success("Alteração salva!");
     }
@@ -397,6 +434,15 @@ export default function Prioridades() {
   // Teares disponíveis (que não têm prioridade ainda)
   const todosTeares = getTodosTeares();
   const tearesDisponiveis = todosTeares.filter(t => !prioridades.some(p => p.tearId === t.numero));
+
+  // Ordenar por status (urgente primeiro) e depois por ordem
+  const prioridadesOrdenadas = [...prioridades].sort((a, b) => {
+    const statusOrder = { urgente: 0, alta: 1, media: 2, normal: 3 };
+    if (statusOrder[a.status] !== statusOrder[b.status]) {
+      return statusOrder[a.status] - statusOrder[b.status];
+    }
+    return a.ordem - b.ordem;
+  });
 
   return (
     <DashboardLayout>
@@ -441,23 +487,23 @@ export default function Prioridades() {
           </div>
         </div>
 
-        {/* Legenda de Prioridades */}
+        {/* Legenda de Status */}
         <div className="flex flex-wrap gap-4 mb-6 text-sm font-mono print:hidden">
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-red-600" />
-            <span className="text-gray-300">1° Urgente</span>
+            <div className="w-6 h-6 rounded bg-red-600 shadow" />
+            <span className="text-gray-300 font-bold">Urgente</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-orange-600" />
-            <span className="text-gray-300">2° Alta</span>
+            <div className="w-6 h-6 rounded bg-orange-500 shadow" />
+            <span className="text-gray-300 font-bold">Alta</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-yellow-600" />
-            <span className="text-gray-300">3° Média</span>
+            <div className="w-6 h-6 rounded bg-yellow-500 shadow" />
+            <span className="text-gray-300 font-bold">Média</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-green-600" />
-            <span className="text-gray-300">4°+ Normal</span>
+            <div className="w-6 h-6 rounded bg-green-500 shadow" />
+            <span className="text-gray-300 font-bold">Normal</span>
           </div>
         </div>
 
@@ -475,17 +521,16 @@ export default function Prioridades() {
             onDragEnd={handleDragEnd}
           >
             <SortableContext
-              items={prioridades.map(p => p.id || p.tearId)}
+              items={prioridadesOrdenadas.map(p => p.id || p.tearId)}
               strategy={verticalListSortingStrategy}
             >
               <div className="space-y-4">
-                {prioridades.map((prioridade, index) => (
+                {prioridadesOrdenadas.map((prioridade, index) => (
                   <SortableCardPrioridade
                     key={prioridade.id || prioridade.tearId}
                     prioridade={prioridade}
-                    posicao={index + 1}
-                    onUpdate={(p) => atualizarPrioridade(index, p)}
-                    onRemover={() => removerPrioridade(index)}
+                    onUpdate={(p) => atualizarPrioridade(prioridades.findIndex(pr => pr.id === p.id), p)}
+                    onRemover={() => removerPrioridade(prioridades.findIndex(pr => pr.id === prioridade.id))}
                   />
                 ))}
               </div>
@@ -497,7 +542,7 @@ export default function Prioridades() {
         <div className="mt-6 p-4 bg-gray-800/50 rounded-lg border border-gray-700 print:hidden">
           <p className="text-gray-400 text-sm font-mono flex items-center gap-2">
             <GripVertical className="w-4 h-4" />
-            Arraste os cards para reordenar as prioridades • Clique em qualquer campo para editar • Alterações são salvas automaticamente
+            Arraste os cards para reordenar • Clique no status para alterar a prioridade • Clique em qualquer campo para editar
           </p>
         </div>
       </div>

@@ -64,6 +64,13 @@
       "when": 1768443901460,
       "tag": "0008_sturdy_cobalt_man",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1768484975968,
+      "tag": "0009_many_hercules",
+      "breakpoints": true
     }
   ]
 }

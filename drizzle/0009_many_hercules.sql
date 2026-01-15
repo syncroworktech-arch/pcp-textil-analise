@@ -1,0 +1,1 @@
+ALTER TABLE `prioridades` ADD `status` enum('urgente','alta','media','normal') DEFAULT 'normal' NOT NULL;

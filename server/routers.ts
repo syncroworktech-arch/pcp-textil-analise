@@ -194,6 +194,7 @@ export const appRouter = router({
         cliente: z.string().optional(),
         cor: z.string().optional(),
         ordem: z.number().optional(),
+        status: z.enum(["urgente", "alta", "media", "normal"]).optional(),
         data: z.string(),
       }))
       .mutation(({ ctx, input }) =>
@@ -204,6 +205,7 @@ export const appRouter = router({
           cliente: input.cliente || null,
           cor: input.cor || null,
           ordem: input.ordem || 1,
+          status: input.status || "normal",
           data: new Date(input.data),
         })
       ),
@@ -215,6 +217,7 @@ export const appRouter = router({
         cliente: z.string().optional(),
         cor: z.string().optional(),
         ordem: z.number().optional(),
+        status: z.enum(["urgente", "alta", "media", "normal"]).optional(),
       }))
       .mutation(({ input }) => atualizarPrioridade(input.id, input)),
     remover: protectedProcedure
