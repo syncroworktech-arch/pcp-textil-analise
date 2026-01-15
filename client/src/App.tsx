@@ -17,6 +17,7 @@ import ProgramacaoDiaria from "./pages/ProgramacaoDiaria";
 import Relatorio from "./pages/Relatorio";
 import Configuracoes from "./pages/Configuracoes";
 import Montagens from "./pages/Montagens";
+import Prioridades from "./pages/Prioridades";
 import { useAuth } from "./_core/hooks/useAuth";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -54,6 +55,7 @@ function Router() {
       <Route path="/praticas" component={() => <ProtectedRoute component={Praticas} />} />
       <Route path="/config" component={() => <ProtectedRoute component={Configuracoes} />} />
       <Route path="/montagens" component={() => <ProtectedRoute component={Montagens} />} />
+      <Route path="/prioridades" component={() => <ProtectedRoute component={Prioridades} />} />
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
