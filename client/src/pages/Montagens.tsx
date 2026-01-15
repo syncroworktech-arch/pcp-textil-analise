@@ -229,14 +229,14 @@ export default function Montagens() {
       } else if (campo === "anotacoes") {
         // Anotações podem estar vazias
         updateData[campo] = novoValor || null;
-      } else if (campo === "maquinaId") {
-        // Converter tear para número
+      } else if (campo === "maquinaId" || campo === "boca") {
+        // Converter tear ou boca para número
         const num = parseInt(novoValor);
-        if (isNaN(num)) {
-          toast.error("Tear deve ser um número");
+        if (novoValor && isNaN(num)) {
+          toast.error(`${campo === 'boca' ? 'Boca' : 'Tear'} deve ser um número`);
           return;
         }
-        updateData[campo] = num;
+        updateData[campo] = novoValor ? num : null;
       } else {
         updateData[campo] = novoValor;
       }
