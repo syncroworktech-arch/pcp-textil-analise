@@ -3,7 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem } from "./db";
+import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade, limparPrioridadesDoDia } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -181,6 +181,47 @@ export const appRouter = router({
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(({ input }) => removerMontagem(input.id)),
+  }),
+
+  prioridades: router({
+    listar: protectedProcedure.query(({ ctx }) =>
+      getPrioridadesPorUsuario(ctx.user.id)
+    ),
+    criar: protectedProcedure
+      .input(z.object({
+        tearId: z.number(),
+        referencia: z.string().optional(),
+        cliente: z.string().optional(),
+        cor: z.string().optional(),
+        ordem: z.number().optional(),
+        data: z.string(),
+      }))
+      .mutation(({ ctx, input }) =>
+        criarPrioridade({
+          userId: ctx.user.id,
+          tearId: input.tearId,
+          referencia: input.referencia || null,
+          cliente: input.cliente || null,
+          cor: input.cor || null,
+          ordem: input.ordem || 1,
+          data: new Date(input.data),
+        })
+      ),
+    atualizar: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        tearId: z.number().optional(),
+        referencia: z.string().optional(),
+        cliente: z.string().optional(),
+        cor: z.string().optional(),
+        ordem: z.number().optional(),
+      }))
+      .mutation(({ input }) => atualizarPrioridade(input.id, input)),
+    remover: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(({ input }) => removerPrioridade(input.id)),
+    limparDia: protectedProcedure
+      .mutation(({ ctx }) => limparPrioridadesDoDia(ctx.user.id)),
   }),
 });
 

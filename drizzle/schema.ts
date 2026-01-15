@@ -130,3 +130,25 @@ export const montagesRelacoes = relations(montagens, ({ one }) => ({
   usuario: one(users, { fields: [montagens.userId], references: [users.id] }),
   maquina: one(maquinas, { fields: [montagens.maquinaId], references: [maquinas.id] }),
 }));
+
+// Tabela de prioridades do dia
+export const prioridades = mysqlTable("prioridades", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tearId: int("tearId").notNull(),
+  referencia: varchar("referencia", { length: 255 }),
+  cliente: varchar("cliente", { length: 255 }),
+  cor: varchar("cor", { length: 100 }),
+  ordem: int("ordem").default(1).notNull(),
+  data: date("data").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Prioridade = typeof prioridades.$inferSelect;
+export type InsertPrioridade = typeof prioridades.$inferInsert;
+
+// Relações de prioridades
+export const prioridadesRelacoes = relations(prioridades, ({ one }) => ({
+  usuario: one(users, { fields: [prioridades.userId], references: [users.id] }),
+}));

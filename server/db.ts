@@ -1,6 +1,6 @@
 import { eq, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, maquinas, ordensProducao, InsertMaquina, InsertOrdemProducao, produtos, InsertProduto, montagens, InsertMontagem } from "../drizzle/schema";
+import { InsertUser, users, maquinas, ordensProducao, InsertMaquina, InsertOrdemProducao, produtos, InsertProduto, montagens, InsertMontagem, prioridades, InsertPrioridade } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -218,4 +218,48 @@ export async function removerMontagem(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   return await db.delete(montagens).where(eq(montagens.id, id));
+}
+
+// ============ PRIORIDADES ============
+
+export async function getPrioridadesPorUsuario(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(prioridades)
+    .where(eq(prioridades.userId, userId))
+    .orderBy(prioridades.ordem);
+}
+
+export async function criarPrioridade(data: InsertPrioridade) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return await db.insert(prioridades).values(data);
+}
+
+export async function atualizarPrioridade(id: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { id: _, ...updateData } = data;
+  
+  if (Object.keys(updateData).length === 0) {
+    return { success: true };
+  }
+  
+  return await db.update(prioridades).set(updateData).where(eq(prioridades.id, id));
+}
+
+export async function removerPrioridade(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return await db.delete(prioridades).where(eq(prioridades.id, id));
+}
+
+export async function limparPrioridadesDoDia(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.delete(prioridades)
+    .where(eq(prioridades.userId, userId));
 }

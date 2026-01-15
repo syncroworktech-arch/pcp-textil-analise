@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
-import { Printer, Flame, ThermometerSun, AlertTriangle, Clock, Check, X, Star, Edit3, Save } from "lucide-react";
+import { Printer, Flame, GripVertical, Check, X, Edit3, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { teares, getTodosTeares } from "@/data/teares";
+import { getTodosTeares } from "@/data/teares";
 
 interface Prioridade {
   id?: number;
@@ -14,87 +14,31 @@ interface Prioridade {
   referencia: string;
   cliente: string;
   cor: string;
-  metros: string;
-  saida: string;
-  entrega: string;
-  prioridade: string;
-  op: string;
-  ativo: boolean;
+  ordem: number;
 }
 
-// Componente Termômetro de Prioridade Interativo
-function TermometroPrioridade({ 
-  prioridade, 
-  onChange,
-  editavel = true 
-}: { 
-  prioridade: string; 
-  onChange?: (p: string) => void;
-  editavel?: boolean;
-}) {
-  const niveis = [
-    { valor: "1°", nivel: 4, cor: "bg-red-500", corHover: "hover:bg-red-600", label: "URGENTE", icon: Flame },
-    { valor: "2°", nivel: 3, cor: "bg-orange-500", corHover: "hover:bg-orange-600", label: "ALTA", icon: AlertTriangle },
-    { valor: "3°", nivel: 2, cor: "bg-yellow-500", corHover: "hover:bg-yellow-600", label: "MÉDIA", icon: ThermometerSun },
-    { valor: "4°", nivel: 1, cor: "bg-green-500", corHover: "hover:bg-green-600", label: "NORMAL", icon: Clock },
-  ];
-
-  const config = niveis.find(n => n.valor === prioridade) || niveis[3];
-
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="text-xs font-mono text-gray-400 uppercase">Prioridade</div>
-      
-      {/* Botões de seleção de prioridade */}
-      <div className="flex flex-col gap-2">
-        {niveis.map((n) => {
-          const IconComponent = n.icon;
-          const isSelected = n.valor === prioridade;
-          return (
-            <button
-              key={n.valor}
-              onClick={() => editavel && onChange?.(n.valor)}
-              disabled={!editavel}
-              className={`
-                flex items-center gap-2 px-4 py-2 rounded-lg font-mono text-sm font-bold transition-all
-                ${isSelected ? `${n.cor} text-white scale-105 shadow-lg` : 'bg-gray-700 text-gray-400'}
-                ${editavel ? `cursor-pointer ${n.corHover}` : 'cursor-default'}
-              `}
-            >
-              <IconComponent className="w-4 h-4" />
-              <span>{n.label}</span>
-              {isSelected && <Check className="w-4 h-4 ml-auto" />}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// Campo Editável
+// Campo Editável Inline
 function CampoEditavel({
-  label,
   valor,
   onChange,
-  tipo = "text",
-  tamanho = "grande",
-  corTexto = "text-white"
+  placeholder = "",
+  className = ""
 }: {
-  label: string;
   valor: string;
   onChange: (v: string) => void;
-  tipo?: "text" | "date" | "number";
-  tamanho?: "grande" | "medio" | "pequeno";
-  corTexto?: string;
+  placeholder?: string;
+  className?: string;
 }) {
   const [editando, setEditando] = useState(false);
   const [valorTemp, setValorTemp] = useState(valor);
 
+  useEffect(() => {
+    setValorTemp(valor);
+  }, [valor]);
+
   const salvar = () => {
     onChange(valorTemp);
     setEditando(false);
-    toast.success("Campo atualizado!");
   };
 
   const cancelar = () => {
@@ -102,178 +46,147 @@ function CampoEditavel({
     setEditando(false);
   };
 
-  const tamanhoClasses = {
-    grande: "text-4xl lg:text-6xl",
-    medio: "text-2xl lg:text-3xl",
-    pequeno: "text-xl lg:text-2xl"
-  };
-
   if (editando) {
     return (
-      <div className="space-y-1">
-        <div className="text-xs font-mono text-gray-400 uppercase tracking-wider">{label}</div>
-        <div className="flex items-center gap-2">
-          <Input
-            type={tipo}
-            value={valorTemp}
-            onChange={(e) => setValorTemp(e.target.value)}
-            className="bg-gray-700 border-primary text-white font-mono text-lg h-12"
-            autoFocus
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') salvar();
-              if (e.key === 'Escape') cancelar();
-            }}
-          />
-          <Button size="icon" variant="ghost" onClick={salvar} className="text-green-500 hover:text-green-400">
-            <Check className="w-5 h-5" />
-          </Button>
-          <Button size="icon" variant="ghost" onClick={cancelar} className="text-red-500 hover:text-red-400">
-            <X className="w-5 h-5" />
-          </Button>
-        </div>
+      <div className="flex items-center gap-2">
+        <Input
+          value={valorTemp}
+          onChange={(e) => setValorTemp(e.target.value)}
+          className="bg-gray-700 border-primary text-white font-mono h-10 text-lg"
+          autoFocus
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') salvar();
+            if (e.key === 'Escape') cancelar();
+          }}
+        />
+        <Button size="icon" variant="ghost" onClick={salvar} className="text-green-500 hover:text-green-400 h-8 w-8">
+          <Check className="w-4 h-4" />
+        </Button>
+        <Button size="icon" variant="ghost" onClick={cancelar} className="text-red-500 hover:text-red-400 h-8 w-8">
+          <X className="w-4 h-4" />
+        </Button>
       </div>
     );
   }
 
   return (
     <div 
-      className="group cursor-pointer hover:bg-gray-700/50 rounded-lg p-2 -m-2 transition-all"
+      className={`group cursor-pointer hover:bg-gray-700/50 rounded px-2 py-1 -mx-2 transition-all flex items-center gap-2 ${className}`}
       onClick={() => setEditando(true)}
     >
-      <div className="text-xs font-mono text-gray-400 uppercase tracking-wider mb-1 flex items-center gap-2">
-        {label}
-        <Edit3 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-      </div>
-      <div className={`font-mono font-bold ${tamanhoClasses[tamanho]} ${corTexto}`}>
-        {valor || "-"}
-      </div>
+      <span className="font-mono font-bold text-xl lg:text-2xl">
+        {valor || <span className="text-gray-500 italic">{placeholder}</span>}
+      </span>
+      <Edit3 className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-gray-400" />
     </div>
   );
 }
 
-// Card de Prioridade Editável
-function CardPrioridadeEditavel({ 
+// Card de Prioridade Simplificado
+function CardPrioridade({ 
   prioridade, 
+  posicao,
   onUpdate,
-  onRemover,
-  destaque = false
+  onRemover
 }: { 
   prioridade: Prioridade;
+  posicao: number;
   onUpdate: (p: Prioridade) => void;
   onRemover: () => void;
-  destaque?: boolean;
 }) {
-  const tearInfo = teares[`TEAR-${prioridade.tearId.toString().padStart(2, '0')}`];
-  const tearNome = tearInfo ? `TEAR ${prioridade.tearId.toString().padStart(2, '0')}` : `TEAR ${prioridade.tearId}`;
+  const tearNome = `TEAR ${prioridade.tearId.toString().padStart(2, '0')}`;
 
   const atualizarCampo = (campo: keyof Prioridade, valor: string) => {
     onUpdate({ ...prioridade, [campo]: valor });
   };
 
+  // Cores baseadas na posição
+  const corPosicao = posicao === 1 ? 'border-red-500 bg-red-500/10' 
+                   : posicao === 2 ? 'border-orange-500 bg-orange-500/10'
+                   : posicao === 3 ? 'border-yellow-500 bg-yellow-500/10'
+                   : 'border-green-500 bg-green-500/10';
+
+  const corBadge = posicao === 1 ? 'bg-red-500' 
+                 : posicao === 2 ? 'bg-orange-500'
+                 : posicao === 3 ? 'bg-yellow-500'
+                 : 'bg-green-500';
+
   return (
     <div className={`
-      relative bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-6 lg:p-8 transition-all duration-300
-      ${destaque 
-        ? 'border-4 border-yellow-500 shadow-[0_0_30px_rgba(234,179,8,0.3)]' 
-        : 'border-2 border-gray-700 hover:border-primary'}
+      relative flex items-center gap-4 lg:gap-8 p-4 lg:p-6 rounded-xl border-2 transition-all
+      ${corPosicao}
     `}>
-      {/* Badge de Destaque */}
-      {destaque && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-yellow-500 text-black px-4 py-1 rounded-full font-mono font-bold text-sm flex items-center gap-2">
-          <Star className="w-4 h-4" />
-          PRIORIDADE DO DIA
-        </div>
-      )}
+      {/* Posição */}
+      <div className={`
+        flex-shrink-0 w-12 h-12 lg:w-16 lg:h-16 rounded-full flex items-center justify-center
+        ${corBadge} text-white font-mono font-black text-2xl lg:text-3xl
+      `}>
+        {posicao}°
+      </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
-        {/* Informações principais */}
-        <div className="flex-1 space-y-4">
-          {/* Máquina */}
-          <div className="text-5xl lg:text-7xl font-mono font-black text-primary">
-            {tearNome}
-          </div>
-          
-          {/* Referência */}
-          <CampoEditavel
-            label="Referência"
-            valor={prioridade.referencia}
-            onChange={(v) => atualizarCampo('referencia', v)}
-            tamanho="grande"
-          />
-          
-          {/* Cliente e Cor */}
-          <div className="grid grid-cols-2 gap-4">
-            <CampoEditavel
-              label="Cliente"
-              valor={prioridade.cliente}
-              onChange={(v) => atualizarCampo('cliente', v)}
-              tamanho="medio"
-              corTexto="text-gray-200"
-            />
-            <CampoEditavel
-              label="Cor"
-              valor={prioridade.cor}
-              onChange={(v) => atualizarCampo('cor', v)}
-              tamanho="medio"
-              corTexto="text-gray-200"
-            />
-          </div>
-          
-          {/* Metros e Datas */}
-          <div className="grid grid-cols-3 gap-4">
-            <CampoEditavel
-              label="Metros"
-              valor={prioridade.metros}
-              onChange={(v) => atualizarCampo('metros', v)}
-              tipo="number"
-              tamanho="pequeno"
-              corTexto="text-blue-400"
-            />
-            <CampoEditavel
-              label="Saída"
-              valor={prioridade.saida}
-              onChange={(v) => atualizarCampo('saida', v)}
-              tamanho="pequeno"
-              corTexto="text-yellow-400"
-            />
-            <CampoEditavel
-              label="Entrega"
-              valor={prioridade.entrega}
-              onChange={(v) => atualizarCampo('entrega', v)}
-              tamanho="pequeno"
-              corTexto="text-green-400"
-            />
-          </div>
+      {/* Grip para arrastar (visual) */}
+      <div className="flex-shrink-0 text-gray-500 cursor-grab active:cursor-grabbing hidden lg:block">
+        <GripVertical className="w-6 h-6" />
+      </div>
 
-          {/* OP */}
-          <div className="pt-2 border-t border-gray-700">
-            <CampoEditavel
-              label="OP"
-              valor={prioridade.op}
-              onChange={(v) => atualizarCampo('op', v)}
-              tamanho="pequeno"
-              corTexto="text-gray-300"
-            />
-          </div>
+      {/* TEAR */}
+      <div className="flex-shrink-0 w-32 lg:w-40">
+        <div className="text-xs font-mono text-gray-400 uppercase mb-1">Máquina</div>
+        <div className="font-mono font-black text-2xl lg:text-4xl text-primary">
+          {tearNome}
         </div>
-        
-        {/* Termômetro de Prioridade */}
-        <div className="flex justify-center lg:justify-end">
-          <TermometroPrioridade 
-            prioridade={prioridade.prioridade} 
-            onChange={(p) => atualizarCampo('prioridade', p)}
-          />
-        </div>
+      </div>
+
+      {/* Separador */}
+      <div className="hidden lg:block w-px h-16 bg-gray-600" />
+
+      {/* REFERÊNCIA */}
+      <div className="flex-1 min-w-0">
+        <div className="text-xs font-mono text-gray-400 uppercase mb-1">Referência</div>
+        <CampoEditavel
+          valor={prioridade.referencia}
+          onChange={(v) => atualizarCampo('referencia', v)}
+          placeholder="Clique para editar"
+          className="text-white"
+        />
+      </div>
+
+      {/* Separador */}
+      <div className="hidden lg:block w-px h-16 bg-gray-600" />
+
+      {/* CLIENTE */}
+      <div className="flex-1 min-w-0">
+        <div className="text-xs font-mono text-gray-400 uppercase mb-1">Cliente</div>
+        <CampoEditavel
+          valor={prioridade.cliente}
+          onChange={(v) => atualizarCampo('cliente', v)}
+          placeholder="Clique para editar"
+          className="text-gray-200"
+        />
+      </div>
+
+      {/* Separador */}
+      <div className="hidden lg:block w-px h-16 bg-gray-600" />
+
+      {/* COR */}
+      <div className="flex-1 min-w-0">
+        <div className="text-xs font-mono text-gray-400 uppercase mb-1">Cor</div>
+        <CampoEditavel
+          valor={prioridade.cor}
+          onChange={(v) => atualizarCampo('cor', v)}
+          placeholder="Clique para editar"
+          className="text-gray-200"
+        />
       </div>
 
       {/* Botão Remover */}
       <Button
         variant="ghost"
-        size="sm"
+        size="icon"
         onClick={onRemover}
-        className="absolute top-4 right-4 text-gray-500 hover:text-red-500"
+        className="flex-shrink-0 text-gray-500 hover:text-red-500 h-10 w-10"
       >
-        <X className="w-5 h-5" />
+        <Trash2 className="w-5 h-5" />
       </Button>
     </div>
   );
@@ -284,43 +197,47 @@ export default function Prioridades() {
   const [tearSelecionado, setTearSelecionado] = useState<string>("");
   const [ultimaAlteracao, setUltimaAlteracao] = useState<string>(new Date().toLocaleString('pt-BR'));
 
-  // Carregar montagens do banco
-  const { data: montagensDb, refetch } = trpc.montagens.listar.useQuery();
-  const atualizarMontagem = trpc.montagens.atualizar.useMutation();
+  // tRPC hooks
+  const utils = trpc.useUtils();
+  const { data: prioridadesDb } = trpc.prioridades.listar.useQuery();
+  const criarMutation = trpc.prioridades.criar.useMutation({
+    onSuccess: () => {
+      utils.prioridades.listar.invalidate();
+      toast.success("Prioridade salva no banco!");
+    }
+  });
+  const atualizarMutation = trpc.prioridades.atualizar.useMutation({
+    onSuccess: () => {
+      utils.prioridades.listar.invalidate();
+      toast.success("Alteração salva!");
+    }
+  });
+  const removerMutation = trpc.prioridades.remover.useMutation({
+    onSuccess: () => {
+      utils.prioridades.listar.invalidate();
+      toast.success("Prioridade removida!");
+    }
+  });
 
+  // Carregar prioridades do banco
   useEffect(() => {
-    if (montagensDb && montagensDb.length > 0) {
-      // Converter montagens para prioridades
-      const prioridadesConvertidas: Prioridade[] = montagensDb
-        .filter(m => m.prioridade === "1°") // Apenas prioridade 1
-        .map(m => ({
-          id: m.id,
-          tearId: m.maquinaId,
-          referencia: m.referencia || "",
-          cliente: m.cliente || "",
-          cor: m.cor || "",
-          metros: m.metros || "",
-          saida: m.saida ? new Date(m.saida).toLocaleDateString('pt-BR') : "",
-          entrega: m.entrega ? new Date(m.entrega).toLocaleDateString('pt-BR') : "",
-          prioridade: m.prioridade,
-          op: m.op,
-          ativo: true
-        }));
-      
-      setPrioridades(prioridadesConvertidas);
-      
-      // Calcular última alteração
-      const ultimaData = montagensDb.reduce((max, m) => {
-        if (!m.updatedAt) return max;
-        const dataM = new Date(m.updatedAt);
-        return dataM > max ? dataM : max;
-      }, new Date(0));
-      
-      if (ultimaData.getTime() > 0) {
-        setUltimaAlteracao(ultimaData.toLocaleString('pt-BR'));
+    if (prioridadesDb) {
+      setPrioridades(prioridadesDb.map(p => ({
+        id: p.id,
+        tearId: p.tearId,
+        referencia: p.referencia || "",
+        cliente: p.cliente || "",
+        cor: p.cor || "",
+        ordem: p.ordem
+      })));
+      if (prioridadesDb.length > 0) {
+        const ultima = prioridadesDb.reduce((a, b) => 
+          new Date(a.updatedAt) > new Date(b.updatedAt) ? a : b
+        );
+        setUltimaAlteracao(new Date(ultima.updatedAt).toLocaleString('pt-BR'));
       }
     }
-  }, [montagensDb]);
+  }, [prioridadesDb]);
 
   const adicionarPrioridade = () => {
     if (!tearSelecionado) {
@@ -336,54 +253,47 @@ export default function Prioridades() {
       return;
     }
 
-    const novaPrioridade: Prioridade = {
+    const hoje = new Date().toISOString().split('T')[0];
+    
+    criarMutation.mutate({
       tearId,
       referencia: "",
       cliente: "",
       cor: "",
-      metros: "",
-      saida: "",
-      entrega: "",
-      prioridade: "1°",
-      op: "",
-      ativo: true
-    };
+      ordem: prioridades.length + 1,
+      data: hoje
+    });
 
-    setPrioridades([...prioridades, novaPrioridade]);
     setTearSelecionado("");
     setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
-    toast.success(`Prioridade adicionada para Tear ${tearId}!`);
   };
 
-  const atualizarPrioridade = async (index: number, novaPrioridade: Prioridade) => {
+  const atualizarPrioridade = (index: number, novaPrioridade: Prioridade) => {
+    // Atualizar estado local imediatamente
     const novasPrioridades = [...prioridades];
     novasPrioridades[index] = novaPrioridade;
     setPrioridades(novasPrioridades);
     setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
-
-    // Se tem ID, atualizar no banco
+    
+    // Salvar no banco
     if (novaPrioridade.id) {
-      try {
-        await atualizarMontagem.mutateAsync({
-          id: novaPrioridade.id,
-          referencia: novaPrioridade.referencia,
-          cliente: novaPrioridade.cliente,
-          cor: novaPrioridade.cor,
-          metros: novaPrioridade.metros,
-          prioridade: novaPrioridade.prioridade as "1°" | "2°" | "3°" | "4°",
-          op: novaPrioridade.op
-        });
-      } catch (error) {
-        console.error("Erro ao atualizar:", error);
-      }
+      atualizarMutation.mutate({
+        id: novaPrioridade.id,
+        tearId: novaPrioridade.tearId,
+        referencia: novaPrioridade.referencia,
+        cliente: novaPrioridade.cliente,
+        cor: novaPrioridade.cor,
+        ordem: novaPrioridade.ordem
+      });
     }
   };
 
   const removerPrioridade = (index: number) => {
-    const novasPrioridades = prioridades.filter((_, i) => i !== index);
-    setPrioridades(novasPrioridades);
+    const prioridade = prioridades[index];
+    if (prioridade.id) {
+      removerMutation.mutate({ id: prioridade.id });
+    }
     setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
-    toast.success("Prioridade removida!");
   };
 
   // Teares disponíveis (que não têm prioridade ainda)
@@ -420,8 +330,8 @@ export default function Prioridades() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button onClick={adicionarPrioridade} className="bg-primary hover:bg-primary/90">
-                <Star className="w-4 h-4 mr-2" />
+              <Button onClick={adicionarPrioridade} className="bg-primary hover:bg-primary/90" disabled={criarMutation.isPending}>
+                <Plus className="w-4 h-4 mr-2" />
                 Adicionar
               </Button>
             </div>
@@ -437,58 +347,55 @@ export default function Prioridades() {
           </div>
         </div>
 
-        {/* Instruções */}
-        <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-4 mb-6 print:hidden">
-          <div className="flex items-start gap-3">
-            <Edit3 className="w-5 h-5 text-primary mt-0.5" />
-            <div>
-              <p className="text-sm text-gray-300 font-mono">
-                <strong>Clique em qualquer campo</strong> para editar • Selecione um tear e clique em "Adicionar" para criar nova prioridade
-              </p>
-            </div>
+        {/* Legenda */}
+        <div className="flex flex-wrap gap-4 mb-6 text-sm font-mono print:hidden">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-red-500 rounded-full" />
+            <span className="text-gray-300">1° Urgente</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-orange-500 rounded-full" />
+            <span className="text-gray-300">2° Alta</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-yellow-500 rounded-full" />
+            <span className="text-gray-300">3° Média</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 bg-green-500 rounded-full" />
+            <span className="text-gray-300">4°+ Normal</span>
           </div>
         </div>
         
-        {/* Cards de Prioridades */}
+        {/* Lista de Prioridades */}
         {prioridades.length === 0 ? (
           <div className="text-center py-16 bg-gray-800/30 rounded-2xl border-2 border-dashed border-gray-700">
-            <Star className="w-16 h-16 mx-auto mb-4 text-gray-600" />
+            <Flame className="w-16 h-16 mx-auto mb-4 text-gray-600" />
             <p className="text-xl font-mono text-gray-500">Nenhuma prioridade definida</p>
             <p className="text-sm mt-2 text-gray-600">Selecione um tear acima e clique em "Adicionar"</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 print:grid-cols-1 print:gap-4">
+          <div className="space-y-4 print:space-y-2">
             {prioridades.map((prioridade, index) => (
-              <CardPrioridadeEditavel 
-                key={`${prioridade.tearId}-${index}`}
+              <CardPrioridade 
+                key={prioridade.id || `${prioridade.tearId}-${index}`}
                 prioridade={prioridade}
+                posicao={index + 1}
                 onUpdate={(p) => atualizarPrioridade(index, p)}
                 onRemover={() => removerPrioridade(index)}
-                destaque={index === 0}
               />
             ))}
           </div>
         )}
 
-        {/* Legenda */}
+        {/* Instruções */}
         <div className="mt-8 bg-gray-800/50 border border-gray-700 rounded-lg p-4 print:hidden">
-          <div className="text-sm font-mono text-gray-400 mb-3">LEGENDA DE PRIORIDADES:</div>
-          <div className="flex flex-wrap gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-red-500 rounded" />
-              <span className="text-sm font-mono text-gray-300">1° URGENTE</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-orange-500 rounded" />
-              <span className="text-sm font-mono text-gray-300">2° ALTA</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-yellow-500 rounded" />
-              <span className="text-sm font-mono text-gray-300">3° MÉDIA</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-green-500 rounded" />
-              <span className="text-sm font-mono text-gray-300">4° NORMAL</span>
+          <div className="flex items-start gap-3">
+            <Edit3 className="w-5 h-5 text-primary mt-0.5" />
+            <div>
+              <p className="text-sm text-gray-300 font-mono">
+                <strong>Clique em qualquer campo</strong> para editar • Alterações são salvas automaticamente no banco de dados
+              </p>
             </div>
           </div>
         </div>
