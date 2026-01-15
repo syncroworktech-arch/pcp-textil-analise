@@ -436,7 +436,10 @@ export default function Montagens() {
         </style>
       </head>
       <body>
-        <h1>MONTAGENS - ${new Date().toLocaleDateString("pt-BR")}</h1>
+        <h1>PLANILHA DE MONTAGENS</h1>
+        <p style="text-align: center; font-size: 12px; color: #d97706; font-weight: bold; margin-bottom: 10px;">
+          Última alteração: ${new Date().toLocaleString('pt-BR')}
+        </p>
         <table>
           <thead>
             <tr>
@@ -541,9 +544,18 @@ export default function Montagens() {
   return (
     <DashboardLayout>
       <div className="p-6">
-        <h1 className="text-3xl font-bold font-mono mb-2">MONTAGENS</h1>
-        <p className="text-gray-600 mb-4 text-sm">
+        <h1 className="text-3xl font-bold font-mono mb-2">PLANILHA DE MONTAGENS</h1>
+        <p className="text-gray-600 mb-2 text-sm">
           Clique em qualquer célula para editar • Total: {montagens.length} montagens
+        </p>
+        <p className="text-yellow-500 font-mono text-sm mb-4 print:block font-bold">
+          Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt) 
+            ? montagens.reduce((max, m) => {
+                if (!max) return m.updatedAt ? new Date(m.updatedAt).toLocaleString('pt-BR') : '';
+                if (!m.updatedAt) return max;
+                return new Date(m.updatedAt) > new Date(max) ? new Date(m.updatedAt).toLocaleString('pt-BR') : max;
+              }, '') || new Date().toLocaleString('pt-BR')
+            : new Date().toLocaleString('pt-BR')}
         </p>
 
         <div className="flex gap-2 mb-4 flex-wrap">
