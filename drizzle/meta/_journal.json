@@ -71,6 +71,13 @@
       "when": 1768484975968,
       "tag": "0009_many_hercules",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1768491031233,
+      "tag": "0010_sleepy_cammi",
+      "breakpoints": true
     }
   ]
 }

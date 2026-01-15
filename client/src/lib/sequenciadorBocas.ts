@@ -75,7 +75,7 @@ export function reorganizarSequenciasBoca(
   ordens: OrdemProducao[],
   tearId: string,
   numeroBoca: number,
-  novaOrdem: string[]
+  novaOrdem: (number | string)[]
 ): OrdemProducao[] {
   return ordens.map((ordem, index) => {
     if (ordem.tearAtribuido === tearId && ordem.numeroBoca === numeroBoca) {

@@ -405,3 +405,16 @@
 - [x] Verificar colunas, espaçamento e edições
 - [x] Testar todas as edições de células
 - [x] Garantir que funciona perfeitamente
+
+
+## Sincronização com Banco de Dados (Concluído)
+- [x] Modificar OrdensContext para usar tRPC em vez de localStorage
+- [x] Sincronizar Programação Diária com banco de dados
+- [x] Sincronizar Relatório Diário com banco de dados
+- [x] Testar sincronização entre dispositivos
+
+## Sistema Inteligente de Agrupamento Automático (Concluído)
+- [x] Implementar detecção de referência + cor de borracha iguais
+- [x] Posicionar nova ordem logo após ordem similar na sequência
+- [x] Atribuir mesma máquina e bocas automaticamente
+- [x] Testar agrupamento automático em Nova Ordem

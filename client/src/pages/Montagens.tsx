@@ -22,6 +22,7 @@ interface Montagem {
   status: string;
   prioridade: string;
   anotacoes: string | null;
+  updatedAt?: string | Date | null;
 }
 
 export default function Montagens() {

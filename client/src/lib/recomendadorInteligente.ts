@@ -8,6 +8,9 @@ export interface RecomendacaoInteligente {
   motivo: string;
   filaProducao: boolean;
   sequenciaRecomendada?: string;
+  ordemSimilar?: OrdemProducao; // Ordem similar encontrada para agrupamento
+  bocaSugerida?: number; // Boca sugerida para agrupamento
+  sequenciaSugerida?: number; // Sequência sugerida após ordem similar
 }
 
 /**
@@ -136,6 +139,14 @@ export function recomendarTearInteligente(
     ordens
   );
 
+  // AGRUPAMENTO INTELIGENTE: Buscar ordem com mesma referência E cor de borracha
+  const ordemParaAgrupamento = ordens.find(
+    (o) =>
+      o.referencia?.toLowerCase() === referencia.toLowerCase() &&
+      (corBorracha ? o.corBorracha?.toLowerCase() === corBorracha.toLowerCase() : true) &&
+      (o.status === 'EM PRODUÇÃO' || o.status === 'AGUARDANDO')
+  );
+
   for (const tear of teares) {
     // Verificar compatibilidade básica de largura
     if (!verificarCompatibilidadeLargura(largura, tear.larguraMaxima)) continue;
@@ -148,9 +159,24 @@ export function recomendarTearInteligente(
     // Analisar ordens já programadas neste tear
     const ordensNoTear = ordens.filter((o) => o.tearAtribuido === tear.id);
 
+    // PRIORIDADE 0: AGRUPAMENTO INTELIGENTE - Mesma referência E cor de borracha
+    // Se encontrou ordem para agrupamento neste tear, dar máxima prioridade
+    let ordemSimilarEncontrada: OrdemProducao | undefined;
+    let bocaSugeridaAgrupamento: number | undefined;
+    let sequenciaSugeridaAgrupamento: number | undefined;
+
+    if (ordemParaAgrupamento && ordemParaAgrupamento.tearAtribuido === tear.id) {
+      score += 10000; // Máxima prioridade para agrupamento
+      motivo = `🎯 AGRUPAMENTO: Mesma referência (${referencia}) e cor de borracha (${corBorracha || 'N/A'}) no ${tear.id}`;
+      sequenciaRecomendada = `Colocar LOGO APÓS OP ${ordemParaAgrupamento.op} na mesma máquina e boca`;
+      ordemSimilarEncontrada = ordemParaAgrupamento;
+      bocaSugeridaAgrupamento = ordemParaAgrupamento.numeroBoca;
+      sequenciaSugeridaAgrupamento = ordemParaAgrupamento.sequencia + 1;
+    }
+
     // PRIORIDADE 1: Mesma referência em produção (MÁXIMA PRIORIDADE)
     const mesmaReferenciaNoTear = ordensNoTear.some((o) => o.referencia === referencia);
-    if (mesmaReferenciaNoTear) {
+    if (score < 10000 && mesmaReferenciaNoTear) {
       score += 5000;
       motivo = "✓ Mesma referência já em produção nesta máquina";
       sequenciaRecomendada = "Colocar em sequência após ordem atual";
@@ -269,6 +295,9 @@ export function recomendarTearInteligente(
       motivo,
       filaProducao,
       sequenciaRecomendada,
+      ordemSimilar: ordemSimilarEncontrada,
+      bocaSugerida: bocaSugeridaAgrupamento,
+      sequenciaSugerida: sequenciaSugeridaAgrupamento,
     });
   }
 

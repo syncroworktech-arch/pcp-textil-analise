@@ -1,84 +1,182 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { trpc } from '@/lib/trpc';
+import { toast } from 'sonner';
 
 export interface OrdemProducao {
-  id: string;
+  id: number | string; // number do banco, string para compatibilidade temporária
   op: string;
   cliente: string;
   referencia: string;
   largura: number;
   cor: string;
-  corBorracha?: string; // Cor da borracha para produtos EL
+  corBorracha?: string;
   metros: number;
   dataEntrega: string;
-  tearAtribuido: string;
+  tearAtribuido: string; // maquinaId convertido para string TEAR-XX
+  maquinaId?: number; // Opcional, será calculado a partir de tearAtribuido se não fornecido
   bocasUtilizadas: number;
   tempoProducaoMinutos: number;
   status: 'AGUARDANDO' | 'EM PRODUÇÃO' | 'CONCLUÍDO' | 'CANCELADA';
   dataLancamento: string;
-  dataUltimaAlteracao?: string; // Data e hora da última alteração
+  dataUltimaAlteracao?: string;
   observacoes: string;
-  sequencia: number; // Ordem de execução na máquina
-  dataEntrada: string; // Data de início da produção
-  dataSaida: string; // Data de término da produção (calculada)
-  numeroBoca: number; // Número da boca (1, 2, 3, ...)
-  metrosPorHora: number; // Produtividade do produto em metros/hora
-  tipoProducao: 'REPOSICAO' | 'MONTAGEM'; // Tipo de produção
-  prioridade?: '1°' | '2°' | '3°' | '4°'; // Prioridade de montagem (apenas para MONTAGEM)
+  sequencia: number;
+  dataEntrada: string;
+  dataSaida: string;
+  numeroBoca: number;
+  metrosPorHora: number;
+  tipoProducao: 'REPOSICAO' | 'MONTAGEM';
+  prioridade?: '1°' | '2°' | '3°' | '4°';
 }
 
 interface OrdensContextType {
   ordens: OrdemProducao[];
-  adicionarOrdem: (ordem: Omit<OrdemProducao, 'id' | 'dataLancamento'>) => string;
-  atualizarOrdem: (id: string, dados: Partial<OrdemProducao>) => void;
-  removerOrdem: (id: string) => void;
+  carregando: boolean;
+  adicionarOrdem: (ordem: Omit<OrdemProducao, 'id' | 'dataLancamento'>) => Promise<number | string | null>;
+  atualizarOrdem: (id: number | string, dados: Partial<OrdemProducao>) => void;
+  removerOrdem: (id: number | string) => void;
   obterOrdensPorTear: (tearId: string) => OrdemProducao[];
   obterOrdensPorStatus: (status: OrdemProducao['status']) => OrdemProducao[];
-  reordenarOrdensTear: (tearId: string, novaSequencia: string[]) => void;
-  moverOrdemParaTear: (ordemId: string, novoTearId: string, novaSequencia: number) => void;
+  reordenarOrdensTear: (tearId: string, novaSequencia: (number | string)[]) => void;
+  moverOrdemParaTear: (ordemId: number | string, novoTearId: string, novaSequencia: number) => void;
   limparOrdens: () => void;
+  recarregarOrdens: () => void;
+  buscarOrdensSimilares: (referencia: string, corBorracha?: string) => Promise<OrdemProducao[]>;
 }
 
 const OrdensContext = createContext<OrdensContextType | undefined>(undefined);
 
-// Sistema iniciado vazio - sem dados padrão
-const DADOS_PADRAO: OrdemProducao[] = [];
+// Converter maquinaId para tearAtribuido (ex: 1 -> "TEAR-01")
+function maquinaIdParaTear(maquinaId: number): string {
+  return `TEAR-${String(maquinaId).padStart(2, '0')}`;
+}
+
+// Converter tearAtribuido para maquinaId (ex: "TEAR-01" -> 1)
+function tearParaMaquinaId(tear: string): number {
+  const match = tear.match(/TEAR-(\d+)/);
+  return match ? parseInt(match[1]) : 1;
+}
+
+// Converter data do banco para string local
+function formatarDataBanco(data: Date | string | null): string {
+  if (!data) return new Date().toISOString().split('T')[0];
+  if (typeof data === 'string') return data.split('T')[0];
+  return data.toISOString().split('T')[0];
+}
 
 export function OrdensProvider({ children }: { children: React.ReactNode }) {
-  const [ordens, setOrdens] = useState<OrdemProducao[]>(() => {
-    // Carregar ordens do localStorage ao inicializar
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem('ordens-pcp');
-        if (stored) {
-          return JSON.parse(stored);
-        }
-      } catch (e) {
-        console.error('Erro ao carregar ordens do localStorage', e);
-      }
+  const [ordens, setOrdens] = useState<OrdemProducao[]>([]);
+  const [carregando, setCarregando] = useState(true);
+
+  // tRPC hooks
+  const utils = trpc.useUtils();
+  const { data: ordensDb, isLoading, refetch } = trpc.ordens.listar.useQuery();
+  
+  const criarOrdemMutation = trpc.ordens.criar.useMutation({
+    onSuccess: () => {
+      utils.ordens.listar.invalidate();
+    },
+    onError: (error) => {
+      toast.error(`Erro ao criar ordem: ${error.message}`);
     }
-    return DADOS_PADRAO;
   });
 
-  // Sincronizar ordens com localStorage sempre que mudam
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('ordens-pcp', JSON.stringify(ordens));
+  const atualizarOrdemMutation = trpc.ordens.atualizar.useMutation({
+    onSuccess: () => {
+      utils.ordens.listar.invalidate();
+    },
+    onError: (error) => {
+      toast.error(`Erro ao atualizar ordem: ${error.message}`);
     }
-  }, [ordens]);
+  });
 
-  const adicionarOrdem = useCallback((ordem: Omit<OrdemProducao, 'id' | 'dataLancamento'>) => {
-    const novoId = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    const novaOrdem: OrdemProducao = {
-      ...ordem,
-      id: novoId,
-      dataLancamento: new Date().toISOString().split('T')[0],
-    };
-    
-    setOrdens((prev) => [...prev, novaOrdem]);
-    return novoId;
-  }, []);
+  const removerOrdemMutation = trpc.ordens.remover.useMutation({
+    onSuccess: () => {
+      utils.ordens.listar.invalidate();
+      toast.success('Ordem removida');
+    },
+    onError: (error) => {
+      toast.error(`Erro ao remover ordem: ${error.message}`);
+    }
+  });
 
-  const atualizarOrdem = useCallback((id: string, dados: Partial<OrdemProducao>) => {
+  const buscarSimilaresMutation = trpc.ordens.buscarSimilares.useQuery(
+    { referencia: '', corBorracha: '' },
+    { enabled: false }
+  );
+
+  // Sincronizar ordens do banco com estado local
+  useEffect(() => {
+    if (ordensDb) {
+      const ordensConvertidas: OrdemProducao[] = ordensDb.map((o: any) => ({
+        id: o.id,
+        op: o.op,
+        cliente: o.cliente || '',
+        referencia: o.referencia || '',
+        largura: parseInt(o.largura) || 0,
+        cor: o.cor || '',
+        corBorracha: o.corBorracha || '',
+        metros: o.metros || 0,
+        dataEntrega: formatarDataBanco(o.dataEntrega),
+        tearAtribuido: maquinaIdParaTear(o.maquinaId),
+        maquinaId: o.maquinaId,
+        bocasUtilizadas: o.bocasUtilizadas || 1,
+        tempoProducaoMinutos: 0,
+        status: o.status as OrdemProducao['status'],
+        dataLancamento: formatarDataBanco(o.createdAt),
+        dataUltimaAlteracao: o.updatedAt ? new Date(o.updatedAt).toLocaleString('pt-BR') : undefined,
+        observacoes: o.observacoes || '',
+        sequencia: o.sequencia || 0,
+        dataEntrada: formatarDataBanco(o.dataEntrada),
+        dataSaida: formatarDataBanco(o.dataSaida),
+        numeroBoca: o.boca || 1,
+        metrosPorHora: o.metrosPorHora || 16,
+        tipoProducao: (o.tipoProducao || 'REPOSICAO') as OrdemProducao['tipoProducao'],
+      }));
+      setOrdens(ordensConvertidas);
+      setCarregando(false);
+    }
+  }, [ordensDb]);
+
+  useEffect(() => {
+    setCarregando(isLoading);
+  }, [isLoading]);
+
+  const adicionarOrdem = useCallback(async (ordem: Omit<OrdemProducao, 'id' | 'dataLancamento'>): Promise<number | string | null> => {
+    try {
+      const maquinaId = ordem.maquinaId || tearParaMaquinaId(ordem.tearAtribuido);
+      
+      await criarOrdemMutation.mutateAsync({
+        maquinaId,
+        op: ordem.op,
+        boca: ordem.numeroBoca,
+        bocasUtilizadas: ordem.bocasUtilizadas,
+        cliente: ordem.cliente,
+        referencia: ordem.referencia,
+        largura: String(ordem.largura),
+        cor: ordem.cor,
+        corBorracha: ordem.corBorracha,
+        metros: ordem.metros,
+        metrosPorHora: ordem.metrosPorHora,
+        dataEntrada: ordem.dataEntrada ? new Date(ordem.dataEntrada) : undefined,
+        dataSaida: ordem.dataSaida ? new Date(ordem.dataSaida) : undefined,
+        dataEntrega: ordem.dataEntrega ? new Date(ordem.dataEntrega) : undefined,
+        status: ordem.status,
+        tipoProducao: ordem.tipoProducao,
+        sequencia: ordem.sequencia,
+        observacoes: ordem.observacoes,
+      });
+      
+      toast.success('Ordem criada com sucesso');
+      return null; // O ID será atualizado pelo refetch
+    } catch (error) {
+      console.error('Erro ao adicionar ordem:', error);
+      return null;
+    }
+  }, [criarOrdemMutation]);
+
+  const atualizarOrdem = useCallback((id: number | string, dados: Partial<OrdemProducao>) => {
+    // Atualizar estado local imediatamente para feedback visual
     setOrdens((prev) =>
       prev.map((ordem) =>
         ordem.id === id ? { 
@@ -88,11 +186,46 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         } : ordem
       )
     );
-  }, []);
 
-  const removerOrdem = useCallback((id: string) => {
+    // Preparar dados para o banco - converter id para number se necessário
+    const idNumerico = typeof id === 'string' ? parseInt(id) : id;
+    if (isNaN(idNumerico)) return; // ID inválido, não salvar
+    
+    const dadosBanco: any = { id: idNumerico };
+    
+    if (dados.maquinaId !== undefined) dadosBanco.maquinaId = dados.maquinaId;
+    if (dados.tearAtribuido !== undefined) dadosBanco.maquinaId = tearParaMaquinaId(dados.tearAtribuido);
+    if (dados.numeroBoca !== undefined) dadosBanco.boca = dados.numeroBoca;
+    if (dados.bocasUtilizadas !== undefined) dadosBanco.bocasUtilizadas = dados.bocasUtilizadas;
+    if (dados.cliente !== undefined) dadosBanco.cliente = dados.cliente;
+    if (dados.referencia !== undefined) dadosBanco.referencia = dados.referencia;
+    if (dados.largura !== undefined) dadosBanco.largura = String(dados.largura);
+    if (dados.cor !== undefined) dadosBanco.cor = dados.cor;
+    if (dados.corBorracha !== undefined) dadosBanco.corBorracha = dados.corBorracha;
+    if (dados.metros !== undefined) dadosBanco.metros = dados.metros;
+    if (dados.metrosPorHora !== undefined) dadosBanco.metrosPorHora = dados.metrosPorHora;
+    if (dados.dataEntrada !== undefined) dadosBanco.dataEntrada = new Date(dados.dataEntrada);
+    if (dados.dataSaida !== undefined) dadosBanco.dataSaida = new Date(dados.dataSaida);
+    if (dados.dataEntrega !== undefined) dadosBanco.dataEntrega = new Date(dados.dataEntrega);
+    if (dados.status !== undefined) dadosBanco.status = dados.status;
+    if (dados.tipoProducao !== undefined) dadosBanco.tipoProducao = dados.tipoProducao;
+    if (dados.sequencia !== undefined) dadosBanco.sequencia = dados.sequencia;
+    if (dados.observacoes !== undefined) dadosBanco.observacoes = dados.observacoes;
+
+    // Enviar para o banco
+    atualizarOrdemMutation.mutate(dadosBanco);
+  }, [atualizarOrdemMutation]);
+
+  const removerOrdem = useCallback((id: number | string) => {
+    // Remover do estado local imediatamente
     setOrdens((prev) => prev.filter((ordem) => ordem.id !== id));
-  }, []);
+    
+    // Remover do banco - converter id para number se necessário
+    const idNumerico = typeof id === 'string' ? parseInt(id) : id;
+    if (!isNaN(idNumerico)) {
+      removerOrdemMutation.mutate({ id: idNumerico });
+    }
+  }, [removerOrdemMutation]);
 
   const obterOrdensPorTear = useCallback((tearId: string) => {
     return ordens
@@ -104,53 +237,121 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
     return ordens.filter((ordem) => ordem.status === status);
   }, [ordens]);
 
-  const reordenarOrdensTear = useCallback((tearId: string, novaSequencia: string[]) => {
-    setOrdens((prev) =>
-      prev.map((ordem) => {
+  const reordenarOrdensTear = useCallback((tearId: string, novaSequencia: (number | string)[]) => {
+    setOrdens((prev) => {
+      const novasOrdens = prev.map((ordem) => {
         if (ordem.tearAtribuido === tearId) {
           const novaPos = novaSequencia.indexOf(ordem.id);
-          return { ...ordem, sequencia: novaPos + 1 };
+          if (novaPos !== -1) {
+            // Atualizar no banco - converter id para number
+            const idNum = typeof ordem.id === 'string' ? parseInt(ordem.id) : ordem.id;
+            if (!isNaN(idNum)) atualizarOrdemMutation.mutate({ id: idNum, sequencia: novaPos + 1 });
+            return { ...ordem, sequencia: novaPos + 1 };
+          }
         }
         return ordem;
-      })
-    );
-  }, []);
+      });
+      return novasOrdens;
+    });
+  }, [atualizarOrdemMutation]);
 
-  const moverOrdemParaTear = useCallback((ordemId: string, novoTearId: string, novaSequencia: number) => {
+  const moverOrdemParaTear = useCallback((ordemId: number | string, novoTearId: string, novaSequencia: number) => {
     setOrdens((prev) => {
-      // Atualizar sequência das ordens no tear antigo
       const ordemAtual = prev.find((o) => o.id === ordemId);
       if (!ordemAtual) return prev;
 
       const tearAntigo = ordemAtual.tearAtribuido;
+      const novoMaquinaId = tearParaMaquinaId(novoTearId);
+      
+      // Atualizar no banco - converter id para number
+      const idNum = typeof ordemId === 'string' ? parseInt(ordemId) : ordemId;
+      if (!isNaN(idNum)) {
+        atualizarOrdemMutation.mutate({ 
+          id: idNum, 
+          maquinaId: novoMaquinaId,
+          sequencia: novaSequencia 
+        });
+      }
       
       return prev.map((ordem) => {
-        // Se é a ordem sendo movida
         if (ordem.id === ordemId) {
-          return { ...ordem, tearAtribuido: novoTearId, sequencia: novaSequencia };
+          return { 
+            ...ordem, 
+            tearAtribuido: novoTearId, 
+            maquinaId: novoMaquinaId,
+            sequencia: novaSequencia 
+          };
         }
         
-        // Se está no tear antigo e tem sequência >= da ordem movida, decrementar
         if (ordem.tearAtribuido === tearAntigo && ordem.sequencia > ordemAtual.sequencia) {
+          const idNum2 = typeof ordem.id === 'string' ? parseInt(ordem.id) : ordem.id;
+          if (!isNaN(idNum2)) atualizarOrdemMutation.mutate({ id: idNum2, sequencia: ordem.sequencia - 1 });
           return { ...ordem, sequencia: ordem.sequencia - 1 };
         }
         
-        // Se está no novo tear e tem sequência >= da nova posição, incrementar
         if (ordem.tearAtribuido === novoTearId && ordem.sequencia >= novaSequencia) {
+          const idNum3 = typeof ordem.id === 'string' ? parseInt(ordem.id) : ordem.id;
+          if (!isNaN(idNum3)) atualizarOrdemMutation.mutate({ id: idNum3, sequencia: ordem.sequencia + 1 });
           return { ...ordem, sequencia: ordem.sequencia + 1 };
         }
         
         return ordem;
       });
     });
-  }, []);
+  }, [atualizarOrdemMutation]);
 
   const limparOrdens = useCallback(() => {
+    // Remover todas as ordens do banco
+    ordens.forEach((ordem) => {
+      const idNum = typeof ordem.id === 'string' ? parseInt(ordem.id) : ordem.id;
+      if (!isNaN(idNum)) removerOrdemMutation.mutate({ id: idNum });
+    });
     setOrdens([]);
-  }, []);
+  }, [ordens, removerOrdemMutation]);
+
+  const recarregarOrdens = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  // Buscar ordens similares para agrupamento inteligente
+  const buscarOrdensSimilares = useCallback(async (referencia: string, corBorracha?: string): Promise<OrdemProducao[]> => {
+    try {
+      const similares = await utils.ordens.buscarSimilares.fetch({ referencia, corBorracha: corBorracha || '' });
+      
+      return similares.map((o: any) => ({
+        id: o.id,
+        op: o.op,
+        cliente: o.cliente || '',
+        referencia: o.referencia || '',
+        largura: parseInt(o.largura) || 0,
+        cor: o.cor || '',
+        corBorracha: o.corBorracha || '',
+        metros: o.metros || 0,
+        dataEntrega: formatarDataBanco(o.dataEntrega),
+        tearAtribuido: maquinaIdParaTear(o.maquinaId),
+        maquinaId: o.maquinaId,
+        bocasUtilizadas: o.bocasUtilizadas || 1,
+        tempoProducaoMinutos: 0,
+        status: o.status as OrdemProducao['status'],
+        dataLancamento: formatarDataBanco(o.createdAt),
+        dataUltimaAlteracao: o.updatedAt ? new Date(o.updatedAt).toLocaleString('pt-BR') : undefined,
+        observacoes: o.observacoes || '',
+        sequencia: o.sequencia || 0,
+        dataEntrada: formatarDataBanco(o.dataEntrada),
+        dataSaida: formatarDataBanco(o.dataSaida),
+        numeroBoca: o.boca || 1,
+        metrosPorHora: o.metrosPorHora || 16,
+        tipoProducao: (o.tipoProducao || 'REPOSICAO') as OrdemProducao['tipoProducao'],
+      }));
+    } catch (error) {
+      console.error('Erro ao buscar ordens similares:', error);
+      return [];
+    }
+  }, [utils]);
 
   const value: OrdensContextType = {
     ordens,
+    carregando,
     adicionarOrdem,
     atualizarOrdem,
     removerOrdem,
@@ -159,6 +360,8 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
     reordenarOrdensTear,
     moverOrdemParaTear,
     limparOrdens,
+    recarregarOrdens,
+    buscarOrdensSimilares,
   };
 
   return (

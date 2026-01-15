@@ -20,8 +20,8 @@ export function programacaoInteligente(
   ordensAguardando: OrdemProducao[],
   tear: TearInfo,
   ordensEmProducao: OrdemProducao[]
-): Map<string, { numeroBoca: number; sequencia: number }> {
-  const atualizacoes = new Map<string, { numeroBoca: number; sequencia: number }>();
+): Map<number | string, { numeroBoca: number; sequencia: number }> {
+  const atualizacoes = new Map<number | string, { numeroBoca: number; sequencia: number }>();
 
   if (ordensAguardando.length === 0) return atualizacoes;
 

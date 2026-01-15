@@ -139,6 +139,25 @@ export async function removerOrdem(id: number) {
   return await db.delete(ordensProducao).where(eq(ordensProducao.id, id));
 }
 
+// Alias para removerOrdem
+export const deletarOrdem = removerOrdem;
+
+// Buscar ordens similares por referência e cor de borracha para agrupamento inteligente
+export async function buscarOrdensSimilares(userId: number, referencia: string, corBorracha?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  // Buscar ordens com mesma referência e cor de borracha (se fornecida)
+  const condicoes = [eq(ordensProducao.userId, userId), eq(ordensProducao.referencia, referencia)];
+  if (corBorracha) {
+    condicoes.push(eq(ordensProducao.corBorracha, corBorracha));
+  }
+  
+  return await db.select().from(ordensProducao)
+    .where(and(...condicoes))
+    .orderBy(ordensProducao.sequencia);
+}
+
 export async function getProdutosPorUsuario(userId: number) {
   const db = await getDb();
   if (!db) return [];

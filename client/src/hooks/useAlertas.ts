@@ -6,7 +6,7 @@ export interface Alerta {
   tipo: "limite_horas" | "conflito_agendamento" | "prazo_proximo";
   severidade: "aviso" | "erro" | "critico";
   mensagem: string;
-  ordemId?: string;
+  ordemId?: number | string;
   tearId?: string;
 }
 

@@ -18,14 +18,14 @@ export default function ProgramacaoDiaria() {
   
   // Estado de edição: Map com chave "ordemId-campo"
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
-  const [draggedItem, setDraggedItem] = useState<{ id: string; idx: number } | null>(null);
+  const [draggedItem, setDraggedItem] = useState<{ id: number | string; idx: number } | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   
   // Estado de seleção de linhas
   const [linhasSelecionadas, setLinhasSelecionadas] = useState<Set<string>>(new Set());
   const [filtroStatus, setFiltroStatus] = useState<string>('TODOS');
 
-  const handleDragStart = (ordemId: string, idx: number) => {
+  const handleDragStart = (ordemId: number | string, idx: number) => {
     setDraggedItem({ id: ordemId, idx });
   };
 
@@ -69,7 +69,7 @@ export default function ProgramacaoDiaria() {
   };
 
   // Iniciar edição de célula
-  const iniciarEdicaoCelula = useCallback((ordemId: string, campo: string, valor: any) => {
+  const iniciarEdicaoCelula = useCallback((ordemId: number | string, campo: string, valor: any) => {
     const chave = `${ordemId}-${campo}`;
     const valorBruto = extrairValorBruto(campo, valor);
     
@@ -81,7 +81,7 @@ export default function ProgramacaoDiaria() {
   }, []);
 
   // Salvar edição de célula
-  const salvarEdicaoCelula = useCallback((ordemId: string, campo: string) => {
+  const salvarEdicaoCelula = useCallback((ordemId: number | string, campo: string) => {
     const chave = `${ordemId}-${campo}`;
     const estadoEdicao = edicaoMap.get(chave);
     
@@ -116,7 +116,7 @@ export default function ProgramacaoDiaria() {
   }, [edicaoMap, ordens, atualizarOrdem]);
 
   // Cancelar edição
-  const cancelarEdicaoCelula = useCallback((ordemId: string, campo: string) => {
+  const cancelarEdicaoCelula = useCallback((ordemId: number | string, campo: string) => {
     const chave = `${ordemId}-${campo}`;
     setEdicaoMap((prev) => {
       const novoMap = new Map(prev);
@@ -126,7 +126,7 @@ export default function ProgramacaoDiaria() {
   }, []);
 
   // Atualizar valor durante edição
-  const atualizarValorEdicao = useCallback((ordemId: string, campo: string, valor: string) => {
+  const atualizarValorEdicao = useCallback((ordemId: number | string, campo: string, valor: string) => {
     const chave = `${ordemId}-${campo}`;
     setEdicaoMap((prev) => {
       const novoMap = new Map(prev);
@@ -148,7 +148,7 @@ export default function ProgramacaoDiaria() {
     }
   };
 
-  const removerOrdenFunc = (ordemId: string) => {
+  const removerOrdenFunc = (ordemId: number | string) => {
     removerOrdem(ordemId);
   };
 

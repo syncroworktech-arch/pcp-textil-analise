@@ -214,13 +214,28 @@ export default function NovaOrdem() {
       return;
     }
 
-    // Calcular distribuição de bocas do meio para fora
-    const bocasDistribuidas = calcularDistribuicaoBocas(
-      todasTeares.find(t => t.id === tearEditado)?.bocas || 1,
-      bocasEditadas
-    );
+    // AGRUPAMENTO INTELIGENTE: Se encontrou ordem similar, usar mesma boca e sequência
+    const usarAgrupamento = recomendacao.ordemSimilar && recomendacao.bocaSugerida && recomendacao.sequenciaSugerida;
+    
+    // Calcular distribuição de bocas
+    let bocasDistribuidas: number[];
+    let sequenciaBase: number;
+    
+    if (usarAgrupamento) {
+      // AGRUPAMENTO: Usar mesma boca da ordem similar
+      bocasDistribuidas = [recomendacao.bocaSugerida!];
+      sequenciaBase = recomendacao.sequenciaSugerida!;
+      toast.info(`🎯 Agrupando com OP ${recomendacao.ordemSimilar!.op} na Boca ${recomendacao.bocaSugerida}`);
+    } else {
+      // Distribuição normal do meio para fora
+      bocasDistribuidas = calcularDistribuicaoBocas(
+        todasTeares.find(t => t.id === tearEditado)?.bocas || 1,
+        bocasEditadas
+      );
+      sequenciaBase = 999;
+    }
 
-    const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
+    const metrosPorBoca = parseFloat(formData.metros) / bocasDistribuidas.length;
     
     bocasDistribuidas.forEach((boca, index) => {
       const cellKey = `boca-${boca}`;
@@ -243,7 +258,7 @@ export default function NovaOrdem() {
         tempoProducaoMinutos: calcularTempoProducao(metrosPorBoca, formData.referencia, 1),
         status: 'AGUARDANDO' as const,
         observacoes: formData.observacoes,
-        sequencia: 999 + index,
+        sequencia: sequenciaBase + index,
         dataEntrada: formData.dataEntrada,
         dataSaida: dataSaidaCalculada,
         numeroBoca: boca,

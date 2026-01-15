@@ -3,7 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade, limparPrioridadesDoDia } from "./db";
+import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, buscarOrdensSimilares, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade, limparPrioridadesDoDia } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -27,16 +27,21 @@ export const appRouter = router({
         maquinaId: z.number(),
         op: z.string(),
         boca: z.number().optional(),
+        bocasUtilizadas: z.number().optional(),
         cliente: z.string().optional(),
         referencia: z.string().optional(),
         largura: z.string().optional(),
         cor: z.string().optional(),
         corBorracha: z.string().optional(),
+        metros: z.number().optional(),
+        metrosPorHora: z.number().optional(),
         dataEntrada: z.date().optional(),
         dataSaida: z.date().optional(),
         dataEntrega: z.date().optional(),
         status: z.enum(["EM PRODUÇÃO", "AGUARDANDO", "CONCLUÍDO", "CANCELADA"]).optional(),
+        tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]).optional(),
         sequencia: z.number().optional(),
+        observacoes: z.string().optional(),
       }))
       .mutation(({ ctx, input }) =>
         criarOrdem({
@@ -47,17 +52,23 @@ export const appRouter = router({
     atualizar: protectedProcedure
       .input(z.object({
         id: z.number(),
+        maquinaId: z.number().optional(),
         boca: z.number().optional(),
+        bocasUtilizadas: z.number().optional(),
         cliente: z.string().optional(),
         referencia: z.string().optional(),
         largura: z.string().optional(),
         cor: z.string().optional(),
         corBorracha: z.string().optional(),
+        metros: z.number().optional(),
+        metrosPorHora: z.number().optional(),
         dataEntrada: z.date().optional(),
         dataSaida: z.date().optional(),
         dataEntrega: z.date().optional(),
         status: z.enum(["EM PRODUÇÃO", "AGUARDANDO", "CONCLUÍDO", "CANCELADA"]).optional(),
+        tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]).optional(),
         sequencia: z.number().optional(),
+        observacoes: z.string().optional(),
       }))
       .mutation(({ input }) => {
         const { id, ...data } = input;
@@ -66,6 +77,15 @@ export const appRouter = router({
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(({ input }) => removerOrdem(input.id)),
+    // Buscar ordens similares para agrupamento inteligente
+    buscarSimilares: protectedProcedure
+      .input(z.object({
+        referencia: z.string(),
+        corBorracha: z.string().optional(),
+      }))
+      .query(({ ctx, input }) =>
+        buscarOrdensSimilares(ctx.user.id, input.referencia, input.corBorracha)
+      ),
   }),
 
   maquinas: router({

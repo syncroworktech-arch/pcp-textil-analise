@@ -19,8 +19,8 @@ export default function Relatorio() {
   
   // Estado de edição: Map com chave "ordemId-campo"
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
-  const [draggedItem, setDraggedItem] = useState<{ id: string; tearId: string } | null>(null);
-  const [dragOverItem, setDragOverItem] = useState<{ id: string; tearId: string } | null>(null);
+  const [draggedItem, setDraggedItem] = useState<{ id: number | string; tearId: string } | null>(null);
+  const [dragOverItem, setDragOverItem] = useState<{ id: number | string; tearId: string } | null>(null);
 
   const toggleTear = (tearId: string) => {
     setTearsSelecionados((prev) =>
@@ -38,7 +38,7 @@ export default function Relatorio() {
     setTearsSelecionados([]);
   };
 
-  const handleDragStart = (ordemId: string, tearId: string) => {
+  const handleDragStart = (ordemId: number | string, tearId: string) => {
     setDraggedItem({ id: ordemId, tearId });
   };
 
@@ -47,13 +47,13 @@ export default function Relatorio() {
     setDragOverItem(null);
   };
 
-  const handleDragOver = (e: React.DragEvent, ordemId: string, tearId: string) => {
+  const handleDragOver = (e: React.DragEvent, ordemId: number | string, tearId: string) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setDragOverItem({ id: ordemId, tearId });
   };
 
-  const handleDrop = (ordemId: string, tearId: string) => {
+  const handleDrop = (ordemId: number | string, tearId: string) => {
     if (!draggedItem || !dragOverItem) {
       setDraggedItem(null);
       setDragOverItem(null);
@@ -92,7 +92,7 @@ export default function Relatorio() {
   };
 
   // Iniciar edição de célula
-  const iniciarEdicaoCelula = useCallback((ordemId: string, campo: string, valor: any) => {
+  const iniciarEdicaoCelula = useCallback((ordemId: number | string, campo: string, valor: any) => {
     const chave = `${ordemId}-${campo}`;
     const valorBruto = extrairValorBruto(campo, valor);
     
@@ -104,7 +104,7 @@ export default function Relatorio() {
   }, []);
 
   // Salvar edição de célula
-  const salvarEdicaoCelula = useCallback((ordemId: string, campo: string) => {
+  const salvarEdicaoCelula = useCallback((ordemId: number | string, campo: string) => {
     const chave = `${ordemId}-${campo}`;
     const estadoEdicao = edicaoMap.get(chave);
     
@@ -149,7 +149,7 @@ export default function Relatorio() {
   }, [edicaoMap, ordens, atualizarOrdem]);
 
   // Cancelar edição de célula
-  const cancelarEdicaoCelula = useCallback((ordemId: string, campo: string) => {
+  const cancelarEdicaoCelula = useCallback((ordemId: number | string, campo: string) => {
     const chave = `${ordemId}-${campo}`;
     setEdicaoMap((prev) => {
       const novoMap = new Map(prev);
@@ -159,7 +159,7 @@ export default function Relatorio() {
   }, []);
 
   // Atualizar valor de edição
-  const atualizarValorEdicao = useCallback((ordemId: string, campo: string, novoValor: string) => {
+  const atualizarValorEdicao = useCallback((ordemId: number | string, campo: string, novoValor: string) => {
     const chave = `${ordemId}-${campo}`;
     setEdicaoMap((prev) => {
       const novoMap = new Map(prev);
@@ -286,7 +286,7 @@ export default function Relatorio() {
     adicionarOrdem(ordemDuplicada);
   };
 
-  const removerOrdenFunc = (ordemId: string) => {
+  const removerOrdenFunc = (ordemId: number | string) => {
     removerOrdem(ordemId);
   };
 
