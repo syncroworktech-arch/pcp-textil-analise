@@ -224,6 +224,15 @@ export default function ProgramacaoDiaria() {
           <p className="text-muted-foreground font-mono text-xs mt-1">
             CLIQUE PARA EDITAR | ARRASTE PARA REORDENAR | ALTERE STATUS PARA AGUARDANDO PARA MUDAR PARA AZUL
           </p>
+          {ordens.length > 0 && (
+            <p className="text-muted-foreground font-mono text-xs mt-2 print:block">
+              Última alteração: {ordens.reduce((max, o) => {
+                if (!max) return o.dataUltimaAlteracao || '';
+                if (!o.dataUltimaAlteracao) return max;
+                return new Date(o.dataUltimaAlteracao) > new Date(max) ? o.dataUltimaAlteracao : max;
+              }, '')}
+            </p>
+          )}
         </div>
 
         {/* Seletor de Tear */}

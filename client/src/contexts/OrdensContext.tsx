@@ -15,6 +15,7 @@ export interface OrdemProducao {
   tempoProducaoMinutos: number;
   status: 'AGUARDANDO' | 'EM PRODUÇÃO' | 'CONCLUÍDO' | 'CANCELADA';
   dataLancamento: string;
+  dataUltimaAlteracao?: string; // Data e hora da última alteração
   observacoes: string;
   sequencia: number; // Ordem de execução na máquina
   dataEntrada: string; // Data de início da produção
@@ -80,7 +81,11 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
   const atualizarOrdem = useCallback((id: string, dados: Partial<OrdemProducao>) => {
     setOrdens((prev) =>
       prev.map((ordem) =>
-        ordem.id === id ? { ...ordem, ...dados } : ordem
+        ordem.id === id ? { 
+          ...ordem, 
+          ...dados,
+          dataUltimaAlteracao: new Date().toLocaleString('pt-BR')
+        } : ordem
       )
     );
   }, []);

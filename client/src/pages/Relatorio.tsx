@@ -364,8 +364,19 @@ export default function Relatorio() {
     `;
     
     Object.entries(ordensAgrupadas).forEach(([tearId, ordensDoTear]) => {
+      const tear = getTodosTeares().find(t => t.id === tearId);
+      const ultimaAlteracao = ordensDoTear.reduce((max, o) => {
+        if (!max) return o.dataUltimaAlteracao || '';
+        if (!o.dataUltimaAlteracao) return max;
+        return new Date(o.dataUltimaAlteracao) > new Date(max) ? o.dataUltimaAlteracao : max;
+      }, '');
+      
+      const infoMaquina = tear ? `Bocas: ${tear.bocas} | Largura Max: ${tear.larguraMaxima}mm | Alimentador: ${tear.alimentador === 'COM' ? 'SIM' : 'NAO'}` : '';
+      
       html += `
         <h2>${tearId} - ${ordensDoTear.length} ORDEM(NS)</h2>
+        <p style="text-align: center; font-size: 8px; margin: 5px 0; font-family: Courier New, monospace;">Ultima alteracao: ${ultimaAlteracao}</p>
+        <p style="text-align: center; font-size: 8px; margin: 5px 0; font-family: Courier New, monospace;">${infoMaquina}</p>
         <table>
           <thead>
             <tr>
