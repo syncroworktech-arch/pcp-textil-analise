@@ -195,81 +195,97 @@ function SortableCardPrioridade({
       ref={setNodeRef}
       style={style}
       className={`
-        relative flex items-center gap-4 lg:gap-6 p-4 lg:p-6 rounded-xl border-4 transition-all shadow-xl
+        relative flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-4 lg:p-6 rounded-xl border-4 transition-all shadow-xl
         ${config.border} ${config.bg}
         ${isDragging ? 'shadow-2xl ring-4 ring-white' : ''}
       `}
     >
-      {/* Grip para arrastar */}
-      <div 
-        {...attributes}
-        {...listeners}
-        className="flex-shrink-0 text-white/80 cursor-grab active:cursor-grabbing hover:text-white transition-colors p-2 -m-2"
-      >
-        <GripVertical className="w-8 h-8" />
+      {/* Header Mobile: Grip + Status + Tear + Remover */}
+      <div className="flex items-center gap-2 sm:gap-4">
+        {/* Grip para arrastar */}
+        <div 
+          {...attributes}
+          {...listeners}
+          className="flex-shrink-0 text-white/80 cursor-grab active:cursor-grabbing hover:text-white transition-colors p-1 sm:p-2"
+        >
+          <GripVertical className="w-6 h-6 sm:w-8 sm:h-8" />
+        </div>
+
+        {/* Seletor de Status */}
+        <div className="flex-shrink-0">
+          <SeletorStatus
+            status={prioridade.status}
+            onChange={(s) => atualizarCampo('status', s)}
+          />
+        </div>
+
+        {/* TEAR */}
+        <div className="flex-shrink-0">
+          <div className="text-[10px] sm:text-xs font-mono text-white/80 uppercase font-bold">Máquina</div>
+          <div className="font-mono font-black text-xl sm:text-3xl lg:text-5xl text-white drop-shadow-lg">
+            {tearNome}
+          </div>
+        </div>
+
+        {/* Botão Remover - Mobile */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onRemover}
+          className="sm:hidden ml-auto flex-shrink-0 text-white/70 hover:text-white hover:bg-white/20 h-10 w-10"
+        >
+          <Trash2 className="w-5 h-5" />
+        </Button>
       </div>
 
-      {/* Seletor de Status */}
-      <div className="flex-shrink-0">
-        <SeletorStatus
-          status={prioridade.status}
-          onChange={(s) => atualizarCampo('status', s)}
-        />
-      </div>
+      {/* Separador */}
+      <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
 
-      {/* TEAR */}
-      <div className="flex-shrink-0 w-32 lg:w-40">
-        <div className="text-xs font-mono text-white/80 uppercase mb-1 font-bold">Máquina</div>
-        <div className="font-mono font-black text-3xl lg:text-5xl text-white drop-shadow-lg">
-          {tearNome}
+      {/* Campos Editáveis - Grid em Mobile */}
+      <div className="flex-1 grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-4 lg:gap-6">
+        {/* REFERÊNCIA */}
+        <div className="min-w-0">
+          <div className="text-[10px] sm:text-xs font-mono text-white/80 uppercase font-bold">Ref.</div>
+          <CampoEditavel
+            valor={prioridade.referencia}
+            onChange={(v) => atualizarCampo('referencia', v)}
+            placeholder="Editar"
+          />
+        </div>
+
+        {/* Separador */}
+        <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
+
+        {/* CLIENTE */}
+        <div className="min-w-0">
+          <div className="text-[10px] sm:text-xs font-mono text-white/80 uppercase font-bold">Cliente</div>
+          <CampoEditavel
+            valor={prioridade.cliente}
+            onChange={(v) => atualizarCampo('cliente', v)}
+            placeholder="Editar"
+          />
+        </div>
+
+        {/* Separador */}
+        <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
+
+        {/* COR */}
+        <div className="min-w-0">
+          <div className="text-[10px] sm:text-xs font-mono text-white/80 uppercase font-bold">Cor</div>
+          <CampoEditavel
+            valor={prioridade.cor}
+            onChange={(v) => atualizarCampo('cor', v)}
+            placeholder="Editar"
+          />
         </div>
       </div>
 
-      {/* Separador */}
-      <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
-
-      {/* REFERÊNCIA */}
-      <div className="flex-1 min-w-0">
-        <div className="text-xs font-mono text-white/80 uppercase mb-1 font-bold">Referência</div>
-        <CampoEditavel
-          valor={prioridade.referencia}
-          onChange={(v) => atualizarCampo('referencia', v)}
-          placeholder="Clique para editar"
-        />
-      </div>
-
-      {/* Separador */}
-      <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
-
-      {/* CLIENTE */}
-      <div className="flex-1 min-w-0">
-        <div className="text-xs font-mono text-white/80 uppercase mb-1 font-bold">Cliente</div>
-        <CampoEditavel
-          valor={prioridade.cliente}
-          onChange={(v) => atualizarCampo('cliente', v)}
-          placeholder="Clique para editar"
-        />
-      </div>
-
-      {/* Separador */}
-      <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
-
-      {/* COR */}
-      <div className="flex-1 min-w-0">
-        <div className="text-xs font-mono text-white/80 uppercase mb-1 font-bold">Cor</div>
-        <CampoEditavel
-          valor={prioridade.cor}
-          onChange={(v) => atualizarCampo('cor', v)}
-          placeholder="Clique para editar"
-        />
-      </div>
-
-      {/* Botão Remover */}
+      {/* Botão Remover - Desktop */}
       <Button
         variant="ghost"
         size="icon"
         onClick={onRemover}
-        className="flex-shrink-0 text-white/70 hover:text-white hover:bg-white/20 h-12 w-12"
+        className="hidden sm:flex flex-shrink-0 text-white/70 hover:text-white hover:bg-white/20 h-12 w-12"
       >
         <Trash2 className="w-6 h-6" />
       </Button>

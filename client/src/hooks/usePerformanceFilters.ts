@@ -95,7 +95,12 @@ export const usePerformanceFilters = () => {
     return data;
   }, [ordens, teares]);
 
-  const machines = Array.from(new Set(allData.map((d) => d.machine))).sort();
+  const machines = Array.from(new Set(allData.map((d) => d.machine))).sort((a, b) => {
+    // Extrair o número do tear (ex: "TEAR-03" -> 3)
+    const numA = parseInt(a.replace(/\D/g, ''), 10);
+    const numB = parseInt(b.replace(/\D/g, ''), 10);
+    return numA - numB;
+  });
 
   const filteredData = allData.filter((item) => {
     const machineMatch =
