@@ -31,6 +31,7 @@ export default function Montagens() {
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const [edicaoMap, setEdicaoMap] = useState<Map<string, string>>(new Map());
   const [montagensAlteradas, setMontagensAlteradas] = useState(false);
+  const [filtroTear, setFiltroTear] = useState<string>("todos");
 
   // Carregar montagens do banco
   const { data: montagensDb } = trpc.montagens.listar.useQuery();
@@ -545,8 +546,8 @@ export default function Montagens() {
     <DashboardLayout>
       <div className="p-6">
         <h1 className="text-3xl font-bold font-mono mb-2">PLANILHA DE MONTAGENS</h1>
-        <p className="text-gray-600 mb-2 text-sm">
-          Clique em qualquer célula para editar • Total: {montagens.length} montagens
+        <p className="text-sm text-gray-500 mb-2">
+          Clique em qualquer célula para editar • Total: {filtroTear === "todos" ? montagens.length : montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens {filtroTear !== "todos" && `(Tear ${filtroTear})`}
         </p>
         <p className="text-yellow-500 font-mono text-sm mb-4 print:block font-bold">
           Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt) 
@@ -558,7 +559,25 @@ export default function Montagens() {
             : new Date().toLocaleString('pt-BR')}
         </p>
 
-        <div className="flex gap-2 mb-4 flex-wrap">
+        <div className="flex gap-2 mb-4 flex-wrap items-center">
+          {/* Filtro por Tear */}
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-mono font-bold text-gray-600">Filtrar por Tear:</span>
+            <Select value={filtroTear} onValueChange={setFiltroTear}>
+              <SelectTrigger className="w-32 h-8 text-xs">
+                <SelectValue placeholder="Todos" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos</SelectItem>
+                {Array.from(new Set(montagens.map(m => m.maquinaId))).sort((a, b) => a - b).map(tearId => (
+                  <SelectItem key={tearId} value={String(tearId)}>Tear {tearId}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="flex-1" />
+          
           <Button
             onClick={downloadWord}
             variant="outline"
@@ -642,7 +661,9 @@ export default function Montagens() {
                 </tr>
               </thead>
               <tbody>
-                {montagens.map((montagem, idx) => (
+                {montagens
+                  .filter(m => filtroTear === "todos" || String(m.maquinaId) === filtroTear)
+                  .map((montagem, idx) => (
                   <tr
                     key={montagem.id}
                     draggable
