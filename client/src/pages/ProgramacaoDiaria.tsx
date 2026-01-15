@@ -224,15 +224,13 @@ export default function ProgramacaoDiaria() {
           <p className="text-muted-foreground font-mono text-xs mt-1">
             CLIQUE PARA EDITAR | ARRASTE PARA REORDENAR | ALTERE STATUS PARA AGUARDANDO PARA MUDAR PARA AZUL
           </p>
-          {ordens.length > 0 && (
-            <p className="text-muted-foreground font-mono text-xs mt-2 print:block">
-              Última alteração: {ordens.reduce((max, o) => {
-                if (!max) return o.dataUltimaAlteracao || '';
-                if (!o.dataUltimaAlteracao) return max;
-                return new Date(o.dataUltimaAlteracao) > new Date(max) ? o.dataUltimaAlteracao : max;
-              }, '')}
-            </p>
-          )}
+          <p className="text-yellow-500 font-mono text-sm mt-2 print:block font-bold">
+            Última alteração: {ordens.length > 0 ? ordens.reduce((max, o) => {
+              if (!max) return o.dataUltimaAlteracao || new Date().toLocaleString('pt-BR');
+              if (!o.dataUltimaAlteracao) return max;
+              return new Date(o.dataUltimaAlteracao) > new Date(max) ? o.dataUltimaAlteracao : max;
+            }, '') || new Date().toLocaleString('pt-BR') : new Date().toLocaleString('pt-BR')}
+          </p>
         </div>
 
         {/* Seletor de Tear */}
@@ -337,9 +335,25 @@ export default function ProgramacaoDiaria() {
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
                           <GripVertical className="h-4 w-4 text-gray-400" />
-                          <span className="font-mono font-bold text-sm">
-                            {ordem.numeroBoca > 0 ? `Boca ${ordem.numeroBoca}` : 'Sem boca'}
-                          </span>
+                          <div
+                            onClick={() => iniciarEdicaoCelula(ordem.id, 'numeroBoca', ordem.numeroBoca)}
+                            className="font-mono font-bold text-sm cursor-pointer hover:bg-yellow-100 dark:hover:bg-yellow-900/20 px-2 py-1 rounded transition-all"
+                          >
+                            {edicaoMap.get(`${ordem.id}-numeroBoca`)?.editando ? (
+                              <Input
+                                type="number"
+                                value={edicaoMap.get(`${ordem.id}-numeroBoca`)?.valor || ''}
+                                onChange={(e) => atualizarValorEdicao(ordem.id, 'numeroBoca', e.target.value)}
+                                className="h-6 w-16 text-xs p-1"
+                                autoFocus
+                                onBlur={() => salvarEdicaoCelula(ordem.id, 'numeroBoca')}
+                                onKeyDown={(e) => e.key === 'Enter' && salvarEdicaoCelula(ordem.id, 'numeroBoca')}
+                                onClick={(e) => e.stopPropagation()}
+                              />
+                            ) : (
+                              <span>{ordem.numeroBoca > 0 ? `Boca ${ordem.numeroBoca}` : 'Sem boca'}</span>
+                            )}
+                          </div>
                           <span className={`px-2 py-1 rounded text-xs font-bold ${
                             ordem.status === 'EM PRODUÇÃO' 
                               ? 'bg-green-200 text-green-800'

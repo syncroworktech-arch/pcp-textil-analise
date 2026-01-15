@@ -230,7 +230,7 @@ export default function NovaOrdem() {
         : metrosPorBoca);
       
       const novaOrdem = {
-        op: editData.op || `${formData.op}-BOCA${boca}`,
+        op: editData.op || formData.op,
         cliente: editData.cliente || formData.cliente,
         referencia: formData.referencia,
         largura: parseFloat(formData.largura),

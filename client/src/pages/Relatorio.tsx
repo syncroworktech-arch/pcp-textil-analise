@@ -458,6 +458,13 @@ export default function Relatorio() {
           <p className="text-muted-foreground font-mono text-xs mt-1">
             CLIQUE EM QUALQUER CÉLULA PARA EDITAR | SELECIONE TEARES PARA VISUALIZAR
           </p>
+          <p className="text-yellow-500 font-mono text-sm mt-2 print:block font-bold">
+            Última alteração: {ordens.length > 0 ? ordens.reduce((max, o) => {
+              if (!max) return o.dataUltimaAlteracao || new Date().toLocaleString('pt-BR');
+              if (!o.dataUltimaAlteracao) return max;
+              return new Date(o.dataUltimaAlteracao) > new Date(max) ? o.dataUltimaAlteracao : max;
+            }, '') || new Date().toLocaleString('pt-BR') : new Date().toLocaleString('pt-BR')}
+          </p>
         </div>
 
         {/* Seletor de Teares */}
