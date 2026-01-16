@@ -418,3 +418,10 @@
 - [x] Posicionar nova ordem logo após ordem similar na sequência
 - [x] Atribuir mesma máquina e bocas automaticamente
 - [x] Testar agrupamento automático em Nova Ordem
+
+
+## Melhorias Visuais de Impressão (Concluído)
+- [x] Adicionar linha vermelha espessa entre teares na Planilha de Montagens (filtro "todos os teares")
+- [x] Garantir que a linha vermelha apareça na impressão
+- [x] Corrigir cores dos cards na impressão da Planilha de Prioridades
+- [x] Testar visualização e impressão

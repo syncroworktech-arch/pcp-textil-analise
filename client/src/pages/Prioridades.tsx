@@ -165,26 +165,31 @@ function SortableCardPrioridade({
   };
 
   // Cores baseadas no status - fundos mais vibrantes para melhor contraste
+  // Classes de impressão adicionadas para manter cores ao imprimir
   const corConfig = {
     urgente: { 
       border: 'border-red-500', 
       bg: 'bg-gradient-to-r from-red-700 to-red-600',
-      text: 'text-white'
+      text: 'text-white',
+      printClass: 'prioridade-card-urgente'
     },
     alta: { 
       border: 'border-orange-500', 
       bg: 'bg-gradient-to-r from-orange-600 to-orange-500',
-      text: 'text-white'
+      text: 'text-white',
+      printClass: 'prioridade-card-alta'
     },
     media: { 
       border: 'border-yellow-500', 
       bg: 'bg-gradient-to-r from-yellow-600 to-yellow-500',
-      text: 'text-white'
+      text: 'text-white',
+      printClass: 'prioridade-card-media'
     },
     normal: { 
       border: 'border-green-500', 
       bg: 'bg-gradient-to-r from-green-600 to-green-500',
-      text: 'text-white'
+      text: 'text-white',
+      printClass: 'prioridade-card-normal'
     },
   };
 
@@ -196,7 +201,7 @@ function SortableCardPrioridade({
       style={style}
       className={`
         relative flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-4 lg:p-6 rounded-xl border-4 transition-all shadow-xl
-        ${config.border} ${config.bg}
+        ${config.border} ${config.bg} ${config.printClass}
         ${isDragging ? 'shadow-2xl ring-4 ring-white' : ''}
       `}
     >

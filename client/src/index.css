@@ -204,3 +204,80 @@
     @apply border-2 border-border bg-background font-mono rounded-none focus:ring-0 focus:border-accent;
   }
 }
+
+
+/* Estilos de impressão */
+@media print {
+  /* Linha vermelha separadora entre teares */
+  .tear-separator {
+    border-top: 4px solid #dc2626 !important;
+  }
+  
+  .tear-separator td {
+    border-top: 4px solid #dc2626 !important;
+  }
+  
+  /* Manter cores dos cards de prioridade na impressão - cores vibrantes */
+  .prioridade-card-urgente {
+    background: linear-gradient(to right, #dc2626, #ef4444) !important;
+    background-color: #dc2626 !important;
+    border-color: #b91c1c !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  .prioridade-card-urgente * {
+    color: white !important;
+  }
+  
+  .prioridade-card-alta {
+    background: linear-gradient(to right, #ea580c, #f97316) !important;
+    background-color: #ea580c !important;
+    border-color: #c2410c !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  .prioridade-card-alta * {
+    color: white !important;
+  }
+  
+  .prioridade-card-media {
+    background: linear-gradient(to right, #ca8a04, #eab308) !important;
+    background-color: #ca8a04 !important;
+    border-color: #a16207 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  .prioridade-card-media * {
+    color: white !important;
+  }
+  
+  .prioridade-card-normal {
+    background: linear-gradient(to right, #16a34a, #22c55e) !important;
+    background-color: #16a34a !important;
+    border-color: #15803d !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  .prioridade-card-normal * {
+    color: white !important;
+  }
+  
+  /* Forçar cores na impressão */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Linha vermelha separadora entre teares (também visível na tela) */
+.tear-separator {
+  border-top: 4px solid #dc2626 !important;
+}
+
+.tear-separator td {
+  border-top: 4px solid #dc2626 !important;
+}

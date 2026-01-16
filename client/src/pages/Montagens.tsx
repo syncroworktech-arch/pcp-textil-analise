@@ -422,6 +422,9 @@ export default function Montagens() {
 
   // Download Word
   const downloadWord = () => {
+    // Ordenar por maquinaId para agrupar teares
+    const montagensOrdenadas = [...montagens].sort((a, b) => a.maquinaId - b.maquinaId);
+    
     const html = `
       <!DOCTYPE html>
       <html>
@@ -435,6 +438,7 @@ export default function Montagens() {
           th { background-color: #000; color: #fff; padding: 4px 3px; text-align: left; font-size: 9px; border: 2px solid #000; white-space: nowrap; }
           td { border: 2px solid #000; padding: 4px 3px; font-size: 9px; }
           tr:nth-child(even) { background-color: #f5f5f5; }
+          .tear-separator td { border-top: 4px solid #dc2626 !important; }
         </style>
       </head>
       <body>
@@ -461,10 +465,13 @@ export default function Montagens() {
             </tr>
           </thead>
           <tbody>
-            ${montagens
+            ${montagensOrdenadas
               .map(
-                (m) => `
-              <tr>
+                (m, idx) => {
+                  const tearAnterior = idx > 0 ? montagensOrdenadas[idx - 1].maquinaId : null;
+                  const isTearDiferente = tearAnterior !== null && tearAnterior !== m.maquinaId;
+                  return `
+              <tr class="${isTearDiferente ? 'tear-separator' : ''}">
                 <td>${m.maquinaId}</td>
                 <td>${m.prioridade}</td>
                 <td>${m.boca || ""}</td>
@@ -479,7 +486,8 @@ export default function Montagens() {
                 <td>${formatarData(m.entrega)}</td>
                 <td>${m.anotacoes || ""}</td>
               </tr>
-            `
+            `;
+                }
               )
               .join("")}
           </tbody>
@@ -662,9 +670,19 @@ export default function Montagens() {
                 </tr>
               </thead>
               <tbody>
-                {montagens
-                  .filter(m => filtroTear === "todos" || String(m.maquinaId) === filtroTear)
-                  .map((montagem, idx) => (
+                {(() => {
+                  const montagensFiltradas = montagens.filter(m => filtroTear === "todos" || String(m.maquinaId) === filtroTear);
+                  // Ordenar por maquinaId para agrupar teares quando filtro "todos"
+                  const montagemsOrdenadas = filtroTear === "todos" 
+                    ? [...montagensFiltradas].sort((a, b) => a.maquinaId - b.maquinaId)
+                    : montagensFiltradas;
+                  
+                  return montagemsOrdenadas.map((montagem, idx) => {
+                    // Verificar se é o primeiro item de um novo tear (para adicionar linha separadora)
+                    const tearAnterior = idx > 0 ? montagemsOrdenadas[idx - 1].maquinaId : null;
+                    const isTearDiferente = filtroTear === "todos" && tearAnterior !== null && tearAnterior !== montagem.maquinaId;
+                    
+                    return (
                   <tr
                     key={montagem.id}
                     draggable
@@ -674,7 +692,7 @@ export default function Montagens() {
                     onDrop={() => handleDrop(idx)}
                     className={`${
                       dragOverIdx === idx ? "bg-blue-200" : "hover:bg-gray-100"
-                    } ${montagem.status === "AGUARDANDO" ? "bg-blue-50" : ""}`}
+                    } ${montagem.status === "AGUARDANDO" ? "bg-blue-50" : ""}${isTearDiferente ? " tear-separator" : ""}`}
                   >
                     <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "maquinaId")}
@@ -732,7 +750,9 @@ export default function Montagens() {
                       </button>
                     </td>
                   </tr>
-                ))}
+                    );
+                  });
+                })()}
               </tbody>
             </table>
           </div>
