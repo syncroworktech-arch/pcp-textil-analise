@@ -598,3 +598,10 @@
 - [x] Ocultar aba "Selecionar Teares" na impressão
 - [x] Mostrar apenas colunas de BOCA até ENTREGA na impressão (formato retrato)
 - [x] Ocultar colunas desnecessárias (ARRASTE, STATUS, AÇÕES) na impressão
+
+
+## Correção - Layout Limpo Relatório Diário
+- [x] Remover bordas do Card na impressão
+- [x] Ocultar "Última alteração" na impressão
+- [x] Ocultar contador "X - Y ORDEM(NS)" na impressão
+- [x] Deixar apenas título e tabela limpa

@@ -230,6 +230,13 @@
     background: white !important;
   }
   
+  /* Remover bordas de Card na impressão */
+  .brutalist-card {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  
   /* Orientação retrato (vertical) para todas as planilhas */
   @page {
     size: A4 portrait;
