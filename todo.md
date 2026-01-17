@@ -425,3 +425,11 @@
 - [x] Garantir que a linha vermelha apareça na impressão
 - [x] Corrigir cores dos cards na impressão da Planilha de Prioridades
 - [x] Testar visualização e impressão
+
+
+## Otimização de Impressão da Planilha de Montagens
+- [x] Ocultar sidebar, cabeçalhos e botões do site na impressão
+- [x] Ajustar tabela para caber todos os campos em folha A4 paisagem
+- [x] Otimizar tamanhos de fonte e espaçamento para impressão
+- [x] Adicionar cabeçalho com título e data na impressão
+- [x] Testar impressão em diferentes navegadores

@@ -554,11 +554,29 @@ export default function Montagens() {
   return (
     <DashboardLayout>
       <div className="p-6">
-        <h1 className="text-3xl font-bold font-mono mb-2">PLANILHA DE MONTAGENS</h1>
-        <p className="text-sm text-gray-500 mb-2">
+        {/* Cabeçalho para impressão */}
+        <div className="print-header hidden print:block">
+          <h1 className="text-xl font-bold font-mono">PLANILHA DE MONTAGENS</h1>
+          <p className="text-sm text-gray-700">
+            Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt) 
+              ? montagens.reduce((max, m) => {
+                  if (!max) return m.updatedAt ? new Date(m.updatedAt).toLocaleString('pt-BR') : '';
+                  if (!m.updatedAt) return max;
+                  return new Date(m.updatedAt) > new Date(max) ? new Date(m.updatedAt).toLocaleString('pt-BR') : max;
+                }, '') || new Date().toLocaleString('pt-BR')
+              : new Date().toLocaleString('pt-BR')}
+          </p>
+          <p className="text-sm text-gray-700">
+            {filtroTear === "todos" ? `Total: ${montagens.length} montagens` : `Tear ${filtroTear} - ${montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens`}
+          </p>
+        </div>
+
+        {/* Cabeçalho para tela */}
+        <h1 className="text-3xl font-bold font-mono mb-2 print:hidden">PLANILHA DE MONTAGENS</h1>
+        <p className="text-sm text-gray-500 mb-2 print:hidden">
           Clique em qualquer célula para editar • Total: {filtroTear === "todos" ? montagens.length : montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens {filtroTear !== "todos" && `(Tear ${filtroTear})`}
         </p>
-        <p className="text-yellow-500 font-mono text-sm mb-4 print:block font-bold">
+        <p className="text-yellow-500 font-mono text-sm mb-4 font-bold print:hidden">
           Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt) 
             ? montagens.reduce((max, m) => {
                 if (!max) return m.updatedAt ? new Date(m.updatedAt).toLocaleString('pt-BR') : '';
@@ -568,7 +586,7 @@ export default function Montagens() {
             : new Date().toLocaleString('pt-BR')}
         </p>
 
-        <div className="flex gap-2 mb-4 flex-wrap items-center">
+        <div className="flex gap-2 mb-4 flex-wrap items-center no-print">
           {/* Filtro por Tear */}
           <div className="flex items-center gap-2">
             <span className="text-sm font-mono font-bold text-gray-600">Filtrar por Tear:</span>
@@ -621,7 +639,7 @@ export default function Montagens() {
             Nenhuma montagem cadastrada
           </div>
         ) : (
-          <div className="overflow-x-auto border border-gray-300">
+          <div className="overflow-x-auto border border-gray-300 montagens-print-container">
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-black text-white">

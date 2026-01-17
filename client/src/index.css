@@ -208,6 +208,83 @@
 
 /* Estilos de impressão */
 @media print {
+  /* Ocultar elementos do site na impressão */
+  .sidebar,
+  nav,
+  header,
+  footer,
+  button,
+  .no-print {
+    display: none !important;
+  }
+  
+  /* Layout otimizado para impressão */
+  body {
+    margin: 0;
+    padding: 10mm;
+    background: white !important;
+  }
+  
+  /* Orientação paisagem para Planilha de Montagens */
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  
+  /* Ajustar container para impressão */
+  .container,
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  
+  /* Tabela de Montagens - ajustar para caber em A4 */
+  .montagens-print-container {
+    width: 100%;
+    overflow: visible !important;
+  }
+  
+  .montagens-print-container table {
+    width: 100%;
+    font-size: 7px !important;
+    border-collapse: collapse;
+  }
+  
+  .montagens-print-container th,
+  .montagens-print-container td {
+    padding: 2px 3px !important;
+    border: 1px solid #000 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  .montagens-print-container th {
+    background-color: #000 !important;
+    color: #fff !important;
+    font-weight: bold;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  /* Cabeçalho de impressão */
+  .print-header {
+    text-align: center;
+    margin-bottom: 5mm;
+  }
+  
+  .print-header h1 {
+    font-size: 14px;
+    font-weight: bold;
+    margin: 0 0 2mm 0;
+  }
+  
+  .print-header p {
+    font-size: 10px;
+    margin: 0;
+  }
+  
   /* Linha vermelha separadora entre teares */
   .tear-separator {
     border-top: 4px solid #dc2626 !important;
