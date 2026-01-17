@@ -250,6 +250,7 @@ export const appRouter = router({
 
   planilhas: router({
     listar: protectedProcedure.query(({ ctx }) => listarPlanilhasWord(ctx.user.id)),
+    listarRecentes: protectedProcedure.query(({ ctx }) => listarPlanilhasWord(ctx.user.id)),
     salvar: protectedProcedure
       .input(z.object({
         tipo: z.enum(["montagens", "relatorio", "prioridades"]),

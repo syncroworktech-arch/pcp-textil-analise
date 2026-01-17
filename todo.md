@@ -522,3 +522,13 @@
 - [ ] Mostrar histórico de planilhas com data/hora
 - [ ] Adicionar botão para baixar cada planilha do histórico
 - [ ] Testar fluxo completo de geração, salvamento e download
+
+
+## CORREÇÃO - Abertura Automática de Word e Aba de Histórico (PENDENTE)
+- [ ] Corrigir abrirWordAutomaticamente para usar blob:// URL em vez de download
+- [ ] Criar tabela de histórico de planilhas no banco de dados
+- [ ] Criar procedimentos tRPC para salvar e listar histórico
+- [ ] Criar aba "Planilhas em Word" em Configurações
+- [ ] Implementar 3 abas internas (Montagens, Relatório, Prioridades)
+- [ ] Mostrar versão mais recente com data/hora
+- [ ] Adicionar botão para redownload de cada planilha

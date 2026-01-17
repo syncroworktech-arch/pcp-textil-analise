@@ -3,12 +3,13 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { LogOut, User, Lock, Bell, Package } from "lucide-react";
-import CadastroProdutos from "./CadastroProdutos";
+  import { LogOut, User, Lock, Bell, Package, FileText } from "lucide-react";
+  import CadastroProdutos from "./CadastroProdutos";
+  import PlanilhasWord from "./PlanilhasWord";
 
 export default function Configuracoes() {
   const { user, logout } = useAuth();
-  const [abaAtiva, setAbaAtiva] = useState<'perfil' | 'seguranca' | 'notificacoes' | 'dados' | 'produtos' | 'sair'>('perfil');
+  const [abaAtiva, setAbaAtiva] = useState<'perfil' | 'seguranca' | 'notificacoes' | 'dados' | 'produtos' | 'planilhas' | 'sair'>('perfil');
 
   const handleLogout = async () => {
     await logout();
@@ -79,6 +80,17 @@ export default function Configuracoes() {
           >
             <Package className="inline mr-2 h-4 w-4" />
             Produtos
+          </button>
+          <button
+            onClick={() => setAbaAtiva('planilhas')}
+            className={`px-4 py-2 font-mono font-bold transition-colors ${
+              abaAtiva === 'planilhas'
+                ? 'text-primary border-b-2 border-primary -mb-4 pb-4'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <FileText className="inline mr-2 h-4 w-4" />
+            Planilhas em Word
           </button>
           <button
             onClick={() => setAbaAtiva('sair')}
@@ -188,6 +200,10 @@ export default function Configuracoes() {
 
         {abaAtiva === 'produtos' && (
           <CadastroProdutos />
+        )}
+
+        {abaAtiva === 'planilhas' && (
+          <PlanilhasWord />
         )}
 
         {abaAtiva === 'sair' && (

@@ -39,6 +39,7 @@ export default function Montagens() {
   const { data: montagensDb } = trpc.montagens.listar.useQuery();
   const atualizarMontagem = trpc.montagens.atualizar.useMutation();
   const removerMontagem = trpc.montagens.remover.useMutation();
+  const salvarPlanilhaWord = trpc.planilhas.salvar.useMutation();
 
   useEffect(() => {
     if (montagensDb) {

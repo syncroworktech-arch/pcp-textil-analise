@@ -56,25 +56,27 @@ const DEFAULT_FONT = 'Arial Black';
 const abrirWordAutomaticamente = async (doc: any, nomeArquivo: string) => {
   try {
     const blob = await Packer.toBlob(doc);
-    const url = URL.createObjectURL(blob);
     
-    // Criar link temporário e simular clique para download
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = nomeArquivo;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Salvar arquivo
+    saveAs(blob, nomeArquivo);
     
-    // Tentar abrir no Word (funciona em Windows com Word instalado)
+    // Aguardar um pouco para o arquivo ser salvo
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Tentar abrir no Word (Windows)
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.src = `ms-word:ofe|u|${encodeURIComponent(nomeArquivo)}`;
+    document.body.appendChild(iframe);
+    
     setTimeout(() => {
-      window.open(url, '_blank');
-    }, 500);
+      document.body.removeChild(iframe);
+    }, 2000);
     
     return blob;
   } catch (error) {
     console.error('Erro ao abrir Word:', error);
-    throw error;
+    saveAs(await Packer.toBlob(doc), nomeArquivo);
   }
 };
 
