@@ -489,3 +489,26 @@
 - [x] Adicionar campo `op: z.string().optional()` ao schema de atualização
 - [x] Testar edição e salvamento no banco de dados
 - [x] Confirmar que valor persiste no banco (OP-FUNCIONA-2026)
+
+
+## Geração Automática de Word e Histórico de Planilhas
+- [ ] Criar função de geração de Word para Montagens
+- [ ] Criar função de geração de Word para Relatório Diário
+- [ ] Criar função de geração de Word para Prioridades
+- [ ] Adicionar tabela de histórico de planilhas no banco de dados
+- [ ] Implementar salvamento automático ao gerar Word
+- [ ] Criar aba "Planilhas em Word" em Configurações
+- [ ] Mostrar última versão de cada planilha com data/hora
+- [ ] Adicionar botão de download para cada planilha
+- [ ] Testar geração e download de Word
+
+
+## Geração Automática de Word ao Imprimir (Concluído)
+- [x] Instalar biblioteca docx para geração de Word
+- [x] Criar utilitário wordGenerator.ts com funções de geração
+- [x] Integrar geração de Word em Montagens.tsx
+- [x] Integrar geração de Word em Relatório Diário.tsx
+- [x] Integrar geração de Word em Prioridades.tsx
+- [x] Criar schema de banco de dados para histórico de planilhas
+- [x] Criar procedimentos tRPC para salvar e listar planilhas
+- [x] Testar geração e download de Word em todas as planilhas

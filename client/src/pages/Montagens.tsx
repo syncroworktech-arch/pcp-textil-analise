@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
+import { gerarWordMontagens, baixarWord } from "@/lib/wordGenerator";
 
 interface Montagem {
   id: number;
@@ -624,7 +625,30 @@ export default function Montagens() {
             Download Excel
           </Button>
           <Button
-            onClick={() => window.print()}
+            onClick={async () => {
+              try {
+                const montagensParaWord = montagens.map(m => ({
+                  id: m.id,
+                  tear: `TEAR-${String(m.maquinaId).padStart(2, '0')}`,
+                  prioridade: m.prioridade,
+                  cliente: m.cliente || '',
+                  op: (() => { const match = String(m.op).match(/^(\d+)/); return match ? match[1] : m.op; })(),
+                  referencia: m.referencia || '',
+                  largura: m.largura || '',
+                  cor: m.cor || '',
+                  metros: m.metros || '',
+                  entrada: formatarData(m.entrada),
+                  saida: formatarData(m.saida),
+                  entrega: formatarData(m.entrega),
+                }));
+                const blob = await gerarWordMontagens(montagensParaWord, filtroTear === 'todos' ? undefined : filtroTear);
+                baixarWord(blob, `montagens-${new Date().toISOString().split('T')[0]}.docx`);
+                toast.success('Documento Word gerado com sucesso!');
+              } catch (erro) {
+                console.error('Erro ao gerar Word:', erro);
+                toast.error('Erro ao gerar documento Word');
+              }
+            }}
             variant="outline"
             size="sm"
             className="text-xs"

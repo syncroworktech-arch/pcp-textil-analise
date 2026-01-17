@@ -10,6 +10,8 @@ import { getTodosTeares } from "@/data/teares";
 import { Download, GripVertical, Printer, Save, Trash2, X, Plus, Copy } from "lucide-react";
 import { useState, useCallback } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import { gerarWordRelatorio, baixarWord } from "@/lib/wordGenerator";
+import { toast } from "sonner";
 
 export default function Relatorio() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
@@ -489,7 +491,31 @@ export default function Relatorio() {
                   Limpar Seleção
                 </Button>
                 <Button
-                  onClick={imprimirRelatorio}
+                  onClick={async () => {
+                    try {
+                      const ordensParaWord = ordens.map(o => ({
+                        id: o.id as number,
+                        tear: o.tearAtribuido || '',
+                        boca: o.numeroBoca,
+                        cliente: o.cliente,
+                        op: o.op,
+                        referencia: o.referencia,
+                        largura: `${o.largura}mm`,
+                        cor: o.cor,
+                        metros: `${o.metros}m`,
+                        entrada: o.dataEntrada ? new Date(o.dataEntrada).toLocaleDateString('pt-BR') : '',
+                        saida: o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : '',
+                        entrega: o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : '',
+                        status: o.status,
+                      }));
+                      const blob = await gerarWordRelatorio(ordensParaWord, tearsSelecionados);
+                      baixarWord(blob, `relatorio-diario-${new Date().toISOString().split('T')[0]}.docx`);
+                      toast.success('Documento Word gerado com sucesso!');
+                    } catch (erro) {
+                      console.error('Erro ao gerar Word:', erro);
+                      toast.error('Erro ao gerar documento Word');
+                    }
+                  }}
                   className="brutalist-btn h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold ml-auto"
                 >
                   <Printer className="h-4 w-4 md:h-5 md:w-5 mr-1" />

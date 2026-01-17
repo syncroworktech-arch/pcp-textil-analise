@@ -158,3 +158,18 @@ export type InsertPrioridade = typeof prioridades.$inferInsert;
 export const prioridadesRelacoes = relations(prioridades, ({ one }) => ({
   usuario: one(users, { fields: [prioridades.userId], references: [users.id] }),
 }));
+
+
+// Tabela de histórico de planilhas em Word
+export const planilhasWord = mysqlTable("planilhasWord", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tipo: mysqlEnum("tipo", ["montagens", "relatorio", "prioridades"]).notNull(),
+  nomeArquivo: varchar("nomeArquivo", { length: 255 }).notNull(),
+  urlArquivo: text("urlArquivo").notNull(),
+  dataGeracao: timestamp("dataGeracao").defaultNow().notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PlanilhaWord = typeof planilhasWord.$inferSelect;
+export type InsertPlanilhaWord = typeof planilhasWord.$inferInsert;

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { getTodosTeares } from "@/data/teares";
+import { gerarWordPrioridades, baixarWord } from "@/lib/wordGenerator";
 import {
   DndContext,
   closestCenter,
@@ -501,7 +502,28 @@ export default function Prioridades() {
               </Button>
             </div>
             
-            <Button variant="outline" onClick={() => window.print()} className="border-gray-600">
+            <Button 
+              variant="outline" 
+              onClick={async () => {
+                try {
+                  const prioridadesParaWord = prioridades.map(p => ({
+                    id: p.id || 0,
+                    tear: `TEAR-${String(p.tearId).padStart(2, '0')}`,
+                    referencia: p.referencia,
+                    cliente: p.cliente,
+                    cor: p.cor,
+                    status: p.status,
+                  }));
+                  const blob = await gerarWordPrioridades(prioridadesParaWord);
+                  baixarWord(blob, `prioridades-${new Date().toISOString().split('T')[0]}.docx`);
+                  toast.success('Documento Word gerado com sucesso!');
+                } catch (erro) {
+                  console.error('Erro ao gerar Word:', erro);
+                  toast.error('Erro ao gerar documento Word');
+                }
+              }} 
+              className="border-gray-600"
+            >
               <Printer className="w-4 h-4 mr-2" />
               Imprimir
             </Button>

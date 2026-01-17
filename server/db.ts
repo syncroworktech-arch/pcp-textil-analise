@@ -1,4 +1,4 @@
-import { eq, and } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, maquinas, ordensProducao, InsertMaquina, InsertOrdemProducao, produtos, InsertProduto, montagens, InsertMontagem, prioridades, InsertPrioridade } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -290,4 +290,45 @@ export async function limparPrioridadesDoDia(userId: number) {
   
   return await db.delete(prioridades)
     .where(eq(prioridades.userId, userId));
+}
+
+
+// Funções de Planilhas Word
+export async function salvarPlanilhaWord(planilha: { userId: number; tipo: 'montagens' | 'relatorio' | 'prioridades'; nomeArquivo: string; urlArquivo: string }) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not available');
+  
+  const { planilhasWord } = await import('../drizzle/schema');
+  
+  await db.insert(planilhasWord).values({
+    userId: planilha.userId,
+    tipo: planilha.tipo,
+    nomeArquivo: planilha.nomeArquivo,
+    urlArquivo: planilha.urlArquivo,
+    dataGeracao: new Date(),
+  });
+}
+
+export async function listarPlanilhasWord(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { planilhasWord } = await import('../drizzle/schema');
+  
+  // Buscar última planilha de cada tipo
+  const result = await db
+    .select()
+    .from(planilhasWord)
+    .where(eq(planilhasWord.userId, userId))
+    .orderBy(desc(planilhasWord.dataGeracao));
+  
+  // Agrupar por tipo e pegar apenas a mais recente
+  const porTipo = result.reduce((acc, p) => {
+    if (!acc[p.tipo]) {
+      acc[p.tipo] = p;
+    }
+    return acc;
+  }, {} as Record<string, typeof result[0]>);
+  
+  return Object.values(porTipo);
 }

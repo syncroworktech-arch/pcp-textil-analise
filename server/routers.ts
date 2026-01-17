@@ -3,7 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, buscarOrdensSimilares, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade, limparPrioridadesDoDia } from "./db";
+import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, buscarOrdensSimilares, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade, limparPrioridadesDoDia, salvarPlanilhaWord, listarPlanilhasWord } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -246,6 +246,24 @@ export const appRouter = router({
       .mutation(({ input }) => removerPrioridade(input.id)),
     limparDia: protectedProcedure
       .mutation(({ ctx }) => limparPrioridadesDoDia(ctx.user.id)),
+  }),
+
+  planilhas: router({
+    listar: protectedProcedure.query(({ ctx }) => listarPlanilhasWord(ctx.user.id)),
+    salvar: protectedProcedure
+      .input(z.object({
+        tipo: z.enum(["montagens", "relatorio", "prioridades"]),
+        nomeArquivo: z.string(),
+        urlArquivo: z.string(),
+      }))
+      .mutation(({ ctx, input }) =>
+        salvarPlanilhaWord({
+          userId: ctx.user.id,
+          tipo: input.tipo,
+          nomeArquivo: input.nomeArquivo,
+          urlArquivo: input.urlArquivo,
+        })
+      ),
   }),
 });
 
