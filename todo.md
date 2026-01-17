@@ -440,3 +440,8 @@
 - [x] Aumentar tamanho de fonte de 7px para 9px
 - [x] Ajustar padding e espaçamento para melhor legibilidade
 - [x] Testar impressão com 12 colunas (sem AÇÕES)
+
+
+## Ocultar Coluna SAÍDA na Impressão
+- [x] Ocultar coluna SAÍDA na impressão da Planilha de Montagens
+- [x] Testar impressão com 11 colunas (sem AÇÕES e SAÍDA)

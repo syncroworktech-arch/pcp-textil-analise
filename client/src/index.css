@@ -268,9 +268,13 @@
     print-color-adjust: exact !important;
   }
   
-  /* Ocultar coluna AÇÕES na impressão */
+  /* Ocultar colunas AÇÕES e SAÍDA na impressão */
   .montagens-print-container th:last-child,
   .montagens-print-container td:last-child {
+    display: none !important;
+  }
+  
+  .hide-on-print {
     display: none !important;
   }
   

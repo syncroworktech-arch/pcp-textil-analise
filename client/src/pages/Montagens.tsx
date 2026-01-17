@@ -673,7 +673,7 @@ export default function Montagens() {
                   <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     ENTRADA
                   </th>
-                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hide-on-print">
                     SAÍDA
                   </th>
                   <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
@@ -742,7 +742,7 @@ export default function Montagens() {
                     <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "entrada")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hide-on-print">
                       {renderCelula(montagem, "saida")}
                     </td>
                     <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
