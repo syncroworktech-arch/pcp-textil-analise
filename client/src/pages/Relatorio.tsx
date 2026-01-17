@@ -14,10 +14,15 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { gerarWordRelatorio, baixarWord, abrirWordAutomaticamente } from "@/lib/wordGenerator";
 import { toast } from "sonner";
 
-const formatarData = (data: string | Date | null | undefined): string => {
+const formatarData = (data: string | Date | null | undefined, apenasdiaMes: boolean = false): string => {
   if (!data) return '';
   try {
     const d = typeof data === 'string' ? new Date(data) : data;
+    if (apenasdiaMes) {
+      const dia = String(d.getDate()).padStart(2, '0');
+      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      return `${dia}/${mes}`;
+    }
     return d.toLocaleDateString('pt-BR');
   } catch {
     return '';
@@ -206,6 +211,14 @@ export default function Relatorio() {
       valorExibicao = `${valor}mm`;
     } else if (campo === 'metros') {
       valorExibicao = `${valor}m`;
+    } else if (campo.includes('data') && valor) {
+      // Na impressão, mostrar apenas dia/mês
+      valorExibicao = (
+        <>
+          <span className="print:hidden">{formatarData(valor)}</span>
+          <span className="hidden print:inline">{formatarData(valor, true)}</span>
+        </>
+      );
     }
     
 
@@ -489,6 +502,7 @@ export default function Relatorio() {
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">STATUS</th>
+                      <th className="border-2 border-border p-1 text-left font-mono font-bold">ANOTAÇÕES</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">AÇÕES</th>
                     </tr>
                   </thead>
@@ -529,6 +543,7 @@ export default function Relatorio() {
                           {renderCelula(ordem, 'dataSaida', ordem.dataSaida, isPrimeira)}
                           {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}
                           <td className="print:hidden">{renderCelula(ordem, 'status', ordem.status, isPrimeira)}</td>
+                          {renderCelula(ordem, 'observacoes', ordem.observacoes, isPrimeira)}
                           <td className="border-2 border-border p-1 text-center flex gap-1 justify-center">
                             <Button
                               size="sm"

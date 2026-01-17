@@ -623,3 +623,9 @@
 ## Correção - Ocultar STATUS na Impressão
 - [x] Ocultar coluna STATUS no cabeçalho da tabela do Relatório Diário
 - [x] Ocultar células STATUS nas linhas da tabela do Relatório Diário
+
+
+## Correção - Datas e Coluna ANOTAÇÕES
+- [x] Campo `observacoes` já existe no schema (usar como ANOTAÇÕES)
+- [x] Adicionar coluna ANOTAÇÕES (observacoes) na tabela do Relatório Diário
+- [x] Formatar datas para mostrar apenas dia/mês (DD/MM) na impressão
