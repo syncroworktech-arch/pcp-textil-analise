@@ -352,9 +352,10 @@ export default function Relatorio() {
   return (
     <DashboardLayout>
       <div className="space-y-4 animate-in fade-in duration-500 p-4">
-        <div className="border-b-2 border-border pb-3">
-          <h1 className="text-2xl font-mono font-bold tracking-tight">RELATÓRIO DIÁRIO</h1>
-          <p className="text-muted-foreground font-mono text-xs mt-1">
+        <div className="border-b-2 border-border pb-3 print:border-0">
+          <h1 className="text-2xl font-mono font-bold tracking-tight print:hidden">RELATÓRIO DIÁRIO</h1>
+          <h1 className="hidden print:block text-2xl font-bold font-mono mb-4 text-center">RELATÓRIO DIÁRIO</h1>
+          <p className="text-muted-foreground font-mono text-xs mt-1 print:hidden">
             CLIQUE EM QUALQUER CÉLULA PARA EDITAR | SELECIONE TEARES PARA VISUALIZAR
           </p>
           <p className="text-yellow-500 font-mono text-sm mt-2 print:block font-bold">

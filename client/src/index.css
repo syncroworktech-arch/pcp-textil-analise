@@ -214,7 +214,12 @@
   header,
   footer,
   button,
-  .no-print {
+  .no-print,
+  [role="combobox"],
+  select,
+  input[type="text"],
+  input[type="date"],
+  .print\:hidden {
     display: none !important;
   }
   
@@ -225,10 +230,10 @@
     background: white !important;
   }
   
-  /* Orientação paisagem para Planilha de Montagens */
+  /* Orientação retrato (vertical) para todas as planilhas */
   @page {
-    size: A4 landscape;
-    margin: 10mm;
+    size: A4 portrait;
+    margin: 15mm;
   }
   
   /* Ajustar container para impressão */
@@ -247,7 +252,7 @@
   
   .montagens-print-container table {
     width: 100%;
-    font-size: 9px !important;
+    font-size: 7px !important;
     border-collapse: collapse;
   }
   

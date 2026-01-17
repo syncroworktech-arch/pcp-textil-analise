@@ -517,6 +517,9 @@ export default function Montagens() {
 
         {/* Cabeçalho para tela */}
         <h1 className="text-3xl font-bold font-mono mb-2 print:hidden">PLANILHA DE MONTAGENS</h1>
+        
+        {/* Cabeçalho para impressão */}
+        <h1 className="hidden print:block text-2xl font-bold font-mono mb-4 text-center">PLANILHA DE MONTAGENS</h1>
         <p className="text-sm text-gray-500 mb-2 print:hidden">
           Clique em qualquer célula para editar • Total: {filtroTear === "todos" ? montagens.length : montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens {filtroTear !== "todos" && `(Tear ${filtroTear})`}
         </p>

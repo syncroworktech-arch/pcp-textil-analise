@@ -584,3 +584,11 @@
 - [x] Implementar visualização de impressão otimizada em Prioridades
 - [x] Manter salvamento automático no histórico ao clicar em Imprimir
 - [x] Testar impressão via Ctrl+P em todas as 3 planilhas
+
+
+## Correção - Orientação e Layout de Impressão
+- [x] Mudar orientação de paisagem para retrato (vertical) em A4
+- [x] Ocultar todos os elementos do sistema na impressão (sidebar, botões, navegação, filtros)
+- [x] Mostrar apenas conteúdo importante (tabelas com dados das planilhas)
+- [x] Ajustar tamanho de fonte para caber em retrato (7px)
+- [x] Testar impressão em todas as 3 planilhas
