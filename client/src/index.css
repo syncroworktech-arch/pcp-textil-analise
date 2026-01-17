@@ -237,6 +237,13 @@
     background: transparent !important;
   }
   
+  /* Remover TODAS as bordas da tabela na impressão */
+  table,
+  th,
+  td {
+    border: none !important;
+  }
+  
   /* Orientação retrato (vertical) para todas as planilhas */
   @page {
     size: A4 portrait;

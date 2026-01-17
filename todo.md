@@ -605,3 +605,9 @@
 - [x] Ocultar "Última alteração" na impressão
 - [x] Ocultar contador "X - Y ORDEM(NS)" na impressão
 - [x] Deixar apenas título e tabela limpa
+
+
+## URGENTE - Relatório Diário Impressão
+- [x] Remover TODAS as molduras/bordas da tabela na impressão
+- [x] Mostrar TODOS os campos da tabela (não ocultar nenhuma coluna)
+- [x] Deixar apenas tabela limpa com dados, sem elementos visuais
