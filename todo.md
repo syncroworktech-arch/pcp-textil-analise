@@ -575,3 +575,12 @@
 - [x] Implementar salvamento automático em Prioridades quando houver alteração
 - [x] Testar botão Imprimir em todas as 3 planilhas
 - [x] Verificar se planilhas salvas aparecem em Configurações > Planilhas em Word
+
+
+## Correção - Erro ao Abrir Word Automaticamente
+- [x] Remover tentativa de abrir Word automaticamente (erro: "Office não reconhece o comando emitido")
+- [x] Implementar visualização de impressão otimizada em Montagens (layout profissional A4)
+- [x] Implementar visualização de impressão otimizada em Relatório Diário
+- [x] Implementar visualização de impressão otimizada em Prioridades
+- [x] Manter salvamento automático no histórico ao clicar em Imprimir
+- [x] Testar impressão via Ctrl+P em todas as 3 planilhas

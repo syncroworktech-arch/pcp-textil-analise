@@ -604,8 +604,9 @@ export default function Montagens() {
                   console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
                 }
                 
-                await abrirWordAutomaticamente(doc, nomeArquivo);
-                toast.success('Planilha de Montagens aberta no Word');
+                // Abrir visualização de impressão otimizada
+                window.print();
+                toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
               } catch (erro) {
                 console.error('Erro ao gerar Word:', erro);
                 toast.error('Erro ao gerar documento Word');

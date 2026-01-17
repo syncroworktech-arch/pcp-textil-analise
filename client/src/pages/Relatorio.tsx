@@ -325,8 +325,8 @@ export default function Relatorio() {
       
       const doc = await gerarWordRelatorio(ordensFormatadas, tearsSelecionados.map(String));
       const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
-      await abrirWordAutomaticamente(doc, nomeArquivo);
-      toast.success('Relatório Diário aberto no Word');
+      window.print();
+      toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
     } catch (error) {
       console.error('Erro ao gerar Word:', error);
       toast.error('Erro ao gerar relatório');
@@ -425,8 +425,8 @@ export default function Relatorio() {
                         console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
                       }
                       
-                      await abrirWordAutomaticamente(doc, nomeArquivo);
-                      toast.success('Documento Word gerado com sucesso!');
+                      window.print();
+                      toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
                     } catch (erro) {
                       console.error('Erro ao gerar Word:', erro);
                       toast.error('Erro ao gerar documento Word');

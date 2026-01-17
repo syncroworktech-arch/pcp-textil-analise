@@ -533,8 +533,8 @@ export default function Prioridades() {
                     console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
                   }
                   
-                  await abrirWordAutomaticamente(doc, nomeArquivo);
-                  toast.success('Planilha de Prioridades aberta no Word');
+                  window.print();
+                  toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
                 } catch (erro) {
                   console.error('Erro ao gerar Word:', erro);
                   toast.error('Erro ao gerar documento Word');
