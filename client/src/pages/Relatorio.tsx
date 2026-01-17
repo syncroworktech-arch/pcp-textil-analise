@@ -530,7 +530,7 @@ export default function Relatorio() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pb-3">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto relatorio-print-container">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-primary text-primary-foreground">

@@ -318,6 +318,57 @@
     border-top: 4px solid #dc2626 !important;
   }
   
+  /* Relatório Diário - mesmo estilo da Planilha de Montagens */
+  .relatorio-print-container {
+    width: 100%;
+    overflow: visible !important;
+  }
+  
+  .relatorio-print-container table {
+    width: 100%;
+    font-size: 9px !important;
+    border-collapse: collapse;
+  }
+  
+  .relatorio-print-container th,
+  .relatorio-print-container td {
+    padding: 3px 4px !important;
+    border: 1px solid #000 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  /* Evitar quebra de linha entre páginas */
+  .relatorio-print-container tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  
+  .relatorio-print-container thead {
+    display: table-header-group !important;
+  }
+  
+  .relatorio-print-container tbody {
+    display: table-row-group !important;
+  }
+  
+  .relatorio-print-container th {
+    background-color: #000 !important;
+    color: #fff !important;
+    font-weight: bold;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  /* Ocultar coluna ARRASTE e AÇÕES na impressão do Relatório */
+  .relatorio-print-container th:first-child,
+  .relatorio-print-container td:first-child,
+  .relatorio-print-container th:last-child,
+  .relatorio-print-container td:last-child {
+    display: none !important;
+  }
+  
   /* Manter cores dos cards de prioridade na impressão - cores vibrantes */
   .prioridade-card-urgente {
     background: linear-gradient(to right, #dc2626, #ef4444) !important;

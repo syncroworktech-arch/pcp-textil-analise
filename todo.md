@@ -450,3 +450,9 @@
 ## Evitar Quebra Vertical na Impressão
 - [x] Adicionar page-break-inside: avoid para linhas da tabela
 - [x] Testar impressão com múltiplas linhas para garantir que não quebra no meio
+
+
+## Melhorar Impressão do Relatório Diário
+- [x] Aplicar mesmo estilo de impressão da Planilha de Montagens
+- [x] Fonte 9px, bordas pretas, texto mais forte e visível
+- [x] Testar impressão do Relatório Diário
