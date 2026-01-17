@@ -247,13 +247,13 @@
   
   .montagens-print-container table {
     width: 100%;
-    font-size: 7px !important;
+    font-size: 9px !important;
     border-collapse: collapse;
   }
   
   .montagens-print-container th,
   .montagens-print-container td {
-    padding: 2px 3px !important;
+    padding: 3px 4px !important;
     border: 1px solid #000 !important;
     white-space: nowrap;
     overflow: hidden;
@@ -266,6 +266,12 @@
     font-weight: bold;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+  
+  /* Ocultar coluna AÇÕES na impressão */
+  .montagens-print-container th:last-child,
+  .montagens-print-container td:last-child {
+    display: none !important;
   }
   
   /* Cabeçalho de impressão */

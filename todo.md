@@ -433,3 +433,10 @@
 - [x] Otimizar tamanhos de fonte e espaçamento para impressão
 - [x] Adicionar cabeçalho com título e data na impressão
 - [x] Testar impressão em diferentes navegadores
+
+
+## Ajustes Finais de Impressão - Planilha de Montagens
+- [x] Ocultar coluna AÇÕES na impressão
+- [x] Aumentar tamanho de fonte de 7px para 9px
+- [x] Ajustar padding e espaçamento para melhor legibilidade
+- [x] Testar impressão com 12 colunas (sem AÇÕES)
