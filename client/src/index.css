@@ -329,6 +329,7 @@
     font-size: 10px !important;
     border-collapse: collapse;
     table-layout: fixed;
+    font-family: 'Courier New', Courier, monospace !important;
   }
   
   .relatorio-print-container th,

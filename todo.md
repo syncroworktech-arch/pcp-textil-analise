@@ -463,3 +463,8 @@
 - [x] Aumentar altura das linhas (mais espaço vertical)
 - [x] Deixar todo o texto em negrito
 - [x] Testar visibilidade para pessoas que usam óculos
+
+
+## Aplicar Mesma Fonte no Relatório Diário
+- [x] Adicionar font-family monospace ao Relatório Diário (impressão)
+- [x] Testar consistência visual com Planilha de Montagens
