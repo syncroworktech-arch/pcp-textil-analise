@@ -456,3 +456,10 @@
 - [x] Aplicar mesmo estilo de impressão da Planilha de Montagens
 - [x] Fonte 9px, bordas pretas, texto mais forte e visível
 - [x] Testar impressão do Relatório Diário
+
+
+## Otimizar Visibilidade do Relatório Diário para Impressão
+- [x] Encurtar largura das colunas (colunas mais estreitas)
+- [x] Aumentar altura das linhas (mais espaço vertical)
+- [x] Deixar todo o texto em negrito
+- [x] Testar visibilidade para pessoas que usam óculos

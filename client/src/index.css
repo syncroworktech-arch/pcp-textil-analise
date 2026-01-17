@@ -326,17 +326,20 @@
   
   .relatorio-print-container table {
     width: 100%;
-    font-size: 9px !important;
+    font-size: 10px !important;
     border-collapse: collapse;
+    table-layout: fixed;
   }
   
   .relatorio-print-container th,
   .relatorio-print-container td {
-    padding: 3px 4px !important;
+    padding: 6px 3px !important;
     border: 1px solid #000 !important;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-weight: bold !important;
+    max-width: 80px;
   }
   
   /* Evitar quebra de linha entre páginas */
