@@ -618,3 +618,8 @@
 - [x] Mostrar informações da máquina (TEAR X - Y ORDEM(NS)) na impressão
 - [x] Verificar se coluna ANOTAÇÕES existe (NÃO EXISTE no schema atual)
 - [x] Aplicar mesmas correções em Montagens e Prioridades
+
+
+## Correção - Ocultar STATUS na Impressão
+- [x] Ocultar coluna STATUS no cabeçalho da tabela do Relatório Diário
+- [x] Ocultar células STATUS nas linhas da tabela do Relatório Diário

@@ -488,7 +488,7 @@ export default function Relatorio() {
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTRADA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">STATUS</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">STATUS</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">AÇÕES</th>
                     </tr>
                   </thead>
@@ -528,7 +528,7 @@ export default function Relatorio() {
                           {renderCelula(ordem, 'dataEntrada', ordem.dataEntrada, isPrimeira)}
                           {renderCelula(ordem, 'dataSaida', ordem.dataSaida, isPrimeira)}
                           {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}
-                          {renderCelula(ordem, 'status', ordem.status, isPrimeira)}
+                          <td className="print:hidden">{renderCelula(ordem, 'status', ordem.status, isPrimeira)}</td>
                           <td className="border-2 border-border p-1 text-center flex gap-1 justify-center">
                             <Button
                               size="sm"
