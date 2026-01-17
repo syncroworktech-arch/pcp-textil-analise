@@ -468,3 +468,9 @@
 ## Aplicar Mesma Fonte no Relatório Diário
 - [x] Adicionar font-family monospace ao Relatório Diário (impressão)
 - [x] Testar consistência visual com Planilha de Montagens
+
+
+## Corrigir Erro ao Salvar Edições no Relatório Diário (Concluído)
+- [x] Investigar erro ao editar campos como OP
+- [x] Corrigir bug de salvamento
+- [x] Testar edição de todos os campos

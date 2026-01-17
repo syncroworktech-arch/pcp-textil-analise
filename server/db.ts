@@ -130,7 +130,16 @@ export async function criarOrdem(data: InsertOrdemProducao) {
 export async function atualizarOrdem(id: number, data: Partial<InsertOrdemProducao>) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return await db.update(ordensProducao).set(data).where(eq(ordensProducao.id, id));
+  
+  // Remover o id do objeto de dados se existir
+  const { id: _, ...updateData } = data as any;
+  
+  // Se não há dados para atualizar, apenas retornar sucesso
+  if (Object.keys(updateData).length === 0) {
+    return { success: true };
+  }
+  
+  return await db.update(ordensProducao).set(updateData).where(eq(ordensProducao.id, id));
 }
 
 export async function removerOrdem(id: number) {
