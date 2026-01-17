@@ -512,3 +512,13 @@
 - [x] Criar schema de banco de dados para histórico de planilhas
 - [x] Criar procedimentos tRPC para salvar e listar planilhas
 - [x] Testar geração e download de Word em todas as planilhas
+
+
+## Melhorias em Geração de Word (Em Progresso)
+- [ ] Atualizar wordGenerator.ts para usar Arial Black em todas as fontes
+- [ ] Implementar abertura automática de Word ao gerar planilha
+- [ ] Implementar salvamento automático de planilhas no banco de dados
+- [ ] Criar aba "Planilhas em Word" em Configurações
+- [ ] Mostrar histórico de planilhas com data/hora
+- [ ] Adicionar botão para baixar cada planilha do histórico
+- [ ] Testar fluxo completo de geração, salvamento e download

@@ -41,6 +41,8 @@ interface PrioridadeData {
   status: string;
 }
 
+
+
 const createBorder = () => ({
   top: { style: BorderStyle.SINGLE, size: 1, color: '000000' },
   bottom: { style: BorderStyle.SINGLE, size: 1, color: '000000' },
@@ -48,9 +50,37 @@ const createBorder = () => ({
   right: { style: BorderStyle.SINGLE, size: 1, color: '000000' },
 });
 
+const DEFAULT_FONT = 'Arial Black';
+
+// Função para abrir Word automaticamente
+const abrirWordAutomaticamente = async (doc: any, nomeArquivo: string) => {
+  try {
+    const blob = await Packer.toBlob(doc);
+    const url = URL.createObjectURL(blob);
+    
+    // Criar link temporário e simular clique para download
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = nomeArquivo;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Tentar abrir no Word (funciona em Windows com Word instalado)
+    setTimeout(() => {
+      window.open(url, '_blank');
+    }, 500);
+    
+    return blob;
+  } catch (error) {
+    console.error('Erro ao abrir Word:', error);
+    throw error;
+  }
+};
+
 const createHeaderCell = (text: string) => new TableCell({
   children: [new Paragraph({
-    children: [new TextRun({ text, bold: true, size: 18, font: 'Courier New' })],
+    children: [new TextRun({ text, bold: true, size: 18, font: DEFAULT_FONT, color: 'FFFFFF' })],
     alignment: AlignmentType.CENTER,
   })],
   shading: { fill: '000000' },
@@ -64,7 +94,7 @@ const createDataCell = (text: string, isBlue: boolean = false) => new TableCell(
     children: [new TextRun({ 
       text, 
       size: 18, 
-      font: 'Courier New',
+      font: DEFAULT_FONT,
       color: isBlue ? '0066FF' : '000000',
     })],
     alignment: AlignmentType.CENTER,
@@ -96,7 +126,7 @@ export async function gerarWordMontagens(montagens: MontagemData[], tearFiltro?:
         text: `${tear} - ${montagensDoTear.length} MONTAGEM(NS)`,
         bold: true,
         size: 28,
-        font: 'Courier New',
+        font: DEFAULT_FONT,
       })],
       alignment: AlignmentType.CENTER,
       spacing: { before: 200, after: 200 },
@@ -176,7 +206,7 @@ export async function gerarWordRelatorio(ordens: RelatorioData[], tearsSeleciona
         text: `${tear} - ${ordensDoTear.length} ORDEM(NS)`,
         bold: true,
         size: 28,
-        font: 'Courier New',
+        font: DEFAULT_FONT,
       })],
       alignment: AlignmentType.CENTER,
       spacing: { before: 200, after: 200 },
@@ -249,7 +279,7 @@ export async function gerarWordPrioridades(prioridades: PrioridadeData[]): Promi
       text: `PRIORIDADES - ${prioridadesOrdenadas.length} ITEM(NS)`,
       bold: true,
       size: 28,
-      font: 'Courier New',
+      font: DEFAULT_FONT,
     })],
     alignment: AlignmentType.CENTER,
     spacing: { before: 200, after: 200 },
@@ -295,3 +325,5 @@ export async function gerarWordPrioridades(prioridades: PrioridadeData[]): Promi
 export function baixarWord(blob: Blob, nomeArquivo: string) {
   saveAs(blob, nomeArquivo);
 }
+
+export { abrirWordAutomaticamente, DEFAULT_FONT };

@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
-import { gerarWordMontagens, baixarWord } from "@/lib/wordGenerator";
+import { gerarWordMontagens, baixarWord, abrirWordAutomaticamente } from "@/lib/wordGenerator";
 
 interface Montagem {
   id: number;
@@ -422,89 +422,31 @@ export default function Montagens() {
   };
 
   // Download Word
-  const downloadWord = () => {
-    // Ordenar por maquinaId para agrupar teares
-    const montagensOrdenadas = [...montagens].sort((a, b) => a.maquinaId - b.maquinaId);
-    
-    const html = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="UTF-8">
-        <title>Montagens</title>
-        <style>
-          body { font-family: Courier New, monospace; margin: 10px; }
-          h1 { text-align: center; font-size: 16px; margin-bottom: 10px; }
-          table { width: 100%; border-collapse: collapse; }
-          th { background-color: #000; color: #fff; padding: 4px 3px; text-align: left; font-size: 9px; border: 2px solid #000; white-space: nowrap; }
-          td { border: 2px solid #000; padding: 4px 3px; font-size: 9px; }
-          tr:nth-child(even) { background-color: #f5f5f5; }
-          .tear-separator td { border-top: 4px solid #dc2626 !important; }
-        </style>
-      </head>
-      <body>
-        <h1>PLANILHA DE MONTAGENS</h1>
-        <p style="text-align: center; font-size: 12px; color: #d97706; font-weight: bold; margin-bottom: 10px;">
-          Última alteração: ${new Date().toLocaleString('pt-BR')}
-        </p>
-        <table>
-          <thead>
-            <tr>
-              <th>TEAR</th>
-              <th>PRIORIDADE</th>
-              <th>BOCA</th>
-              <th>CLIENTE</th>
-              <th>OP</th>
-              <th>REFERÊNCIA</th>
-              <th>LARGURA</th>
-              <th>COR</th>
-              <th>METROS</th>
-              <th>ENTRADA</th>
-              <th>SAÍDA</th>
-              <th>ENTREGA</th>
-              <th>ANOTAÇÕES</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${montagensOrdenadas
-              .map(
-                (m, idx) => {
-                  const tearAnterior = idx > 0 ? montagensOrdenadas[idx - 1].maquinaId : null;
-                  const isTearDiferente = tearAnterior !== null && tearAnterior !== m.maquinaId;
-                  return `
-              <tr class="${isTearDiferente ? 'tear-separator' : ''}">
-                <td>${m.maquinaId}</td>
-                <td>${m.prioridade}</td>
-                <td>${m.boca || ""}</td>
-                <td>${m.cliente}</td>
-                <td>${(() => { const match = String(m.op).match(/^(\d+)/); return match ? match[1] : m.op; })()}</td>
-                <td>${m.referencia}</td>
-                <td>${m.largura}</td>
-                <td>${m.cor}</td>
-                <td>${m.metros}</td>
-                <td>${formatarData(m.entrada)}</td>
-                <td>${formatarData(m.saida)}</td>
-                <td>${formatarData(m.entrega)}</td>
-                <td>${m.anotacoes || ""}</td>
-              </tr>
-            `;
-                }
-              )
-              .join("")}
-          </tbody>
-        </table>
-      </body>
-      </html>
-    `;
-
-    const blob = new Blob([html], { type: "application/msword" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `montagens-${new Date().toISOString().split("T")[0]}.doc`;
-    link.click();
-    URL.revokeObjectURL(url);
-    toast.success("Download iniciado");
+  const downloadWord = async () => {
+    try {
+      const montagensFormatadas = montagens.map(m => ({
+        id: m.id,
+        tear: String(m.maquinaId),
+        prioridade: m.prioridade,
+        cliente: m.cliente || '',
+        op: String(m.op),
+        referencia: m.referencia || '',
+        largura: m.largura || '',
+        cor: m.cor || '',
+        metros: m.metros || '',
+        entrada: formatarData(m.entrada),
+        saida: formatarData(m.saida),
+        entrega: formatarData(m.entrega),
+      }));
+      
+      const doc = await gerarWordMontagens(montagensFormatadas);
+      const nomeArquivo = `Montagens-${new Date().toISOString().split('T')[0]}.docx`;
+      await abrirWordAutomaticamente(doc, nomeArquivo);
+      toast.success('Planilha de Montagens aberta no Word');
+    } catch (error) {
+      console.error('Erro ao gerar Word:', error);
+      toast.error('Erro ao gerar planilha');
+    }
   };
 
   // Download Excel

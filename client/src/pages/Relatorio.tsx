@@ -6,12 +6,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useOrdens, OrdemProducao } from "@/contexts/OrdensContext";
-import { getTodosTeares } from "@/data/teares";
+
 import { Download, GripVertical, Printer, Save, Trash2, X, Plus, Copy } from "lucide-react";
 import { useState, useCallback } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { gerarWordRelatorio, baixarWord } from "@/lib/wordGenerator";
+import { gerarWordRelatorio, baixarWord, abrirWordAutomaticamente } from "@/lib/wordGenerator";
 import { toast } from "sonner";
+
+const formatarData = (data: string | Date | null | undefined): string => {
+  if (!data) return '';
+  try {
+    const d = typeof data === 'string' ? new Date(data) : data;
+    return d.toLocaleDateString('pt-BR');
+  } catch {
+    return '';
+  }
+};
+
+const getTodosTeares = (): any[] => [];
 
 export default function Relatorio() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
@@ -292,153 +304,37 @@ export default function Relatorio() {
     removerOrdem(ordemId);
   };
 
-  const imprimirRelatorio = () => {
-    const ordensAgrupadas = tearsSelecionados.reduce((acc, tearId) => {
-      const ordensDoTear = ordens
-        .filter(o => o.tearAtribuido === tearId)
-        .sort((a, b) => {
-          if (a.numeroBoca !== b.numeroBoca) {
-            return a.numeroBoca - b.numeroBoca;
-          }
-          return a.sequencia - b.sequencia;
-        });
+  const imprimirRelatorio = async () => {
+    try {
+      const ordensFormatadas = ordens.map(o => ({
+        id: o.id as number,
+        tear: String(o.maquinaId),
+        boca: o.numeroBoca || 0,
+        cliente: o.cliente || '',
+        op: String(o.op),
+        referencia: o.referencia || '',
+        largura: String(o.largura || ''),
+        cor: o.cor || '',
+        metros: String(o.metros || ''),
+        entrada: formatarData(o.dataEntrada),
+        saida: formatarData(o.dataSaida),
+        entrega: formatarData(o.dataEntrega),
+        status: o.status || 'EM PRODUÇÃO',
+      }));
       
-      if (ordensDoTear.length > 0) {
-        acc[tearId] = ordensDoTear;
-      }
-      return acc;
-    }, {} as Record<string, OrdemProducao[]>);
-    
-    const formatarData = (data: any): string => {
-      if (!data || typeof data !== 'string') return '';
-      try {
-        const dataObj = new Date(data);
-        if (isNaN(dataObj.getTime())) return '';
-        const dia = String(dataObj.getDate()).padStart(2, '0');
-        const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
-        const ano = dataObj.getFullYear();
-        return `${dia}/${mes}/${ano}`;
-      } catch (error) {
-        return '';
-      }
-    };
-    
-    let html = `
-      <html>
-        <head>
-          <title>Relatório Diário de Produção</title>
-          <meta charset="UTF-8">
-          <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: 'Courier New', monospace; margin: 5px; background-color: #ffffff; }
-            h2 { text-align: center; margin: 15px 0 10px 0; font-size: 14px; font-weight: bold; }
-            table { width: 100%; border-collapse: collapse; border: 1px solid #000; margin-bottom: 20px; }
-            thead tr { background-color: #000; color: #fff; }
-            th { 
-              border: 1px solid #000; 
-              padding: 4px 3px; 
-              text-align: center; 
-              font-weight: bold; 
-              font-family: 'Courier New', monospace;
-              font-size: 9px;
-              white-space: nowrap;
-            }
-            td { 
-              border: 1px solid #000; 
-              padding: 4px 3px; 
-              text-align: center; 
-              font-size: 9px;
-              font-family: 'Courier New', monospace;
-              color: #000;
-            }
-            td:nth-child(2), td:nth-child(3) { text-align: left; }
-            tbody tr:nth-child(even) { background-color: #f9f9f9; }
-            tr.status-producao td { color: #000; }
-            tr.status-aguardando td { color: #0066ff; }
-            @media print {
-              body { margin: 0; padding: 0; }
-              table { page-break-inside: avoid; }
-              @page { margin: 5mm; }
-            }
-          </style>
-        </head>
-        <body>
-    `;
-    
-    Object.entries(ordensAgrupadas).forEach(([tearId, ordensDoTear]) => {
-      const tear = getTodosTeares().find(t => t.id === tearId);
-      const ultimaAlteracao = ordensDoTear.reduce((max, o) => {
-        if (!max) return o.dataUltimaAlteracao || '';
-        if (!o.dataUltimaAlteracao) return max;
-        return new Date(o.dataUltimaAlteracao) > new Date(max) ? o.dataUltimaAlteracao : max;
-      }, '');
-      
-      const infoMaquina = tear ? `Bocas: ${tear.bocas} | Largura Max: ${tear.larguraMaxima}mm | Alimentador: ${tear.alimentador === 'COM' ? 'SIM' : 'NAO'}` : '';
-      
-      html += `
-        <h2>${tearId} - ${ordensDoTear.length} ORDEM(NS)</h2>
-        <p style="text-align: center; font-size: 8px; margin: 5px 0; font-family: Courier New, monospace;">Ultima alteracao: ${ultimaAlteracao}</p>
-        <p style="text-align: center; font-size: 8px; margin: 5px 0; font-family: Courier New, monospace;">${infoMaquina}</p>
-        <table>
-          <thead>
-            <tr>
-              <th>BOCA</th>
-              <th>CLIENTE</th>
-              <th>OP</th>
-              <th>REFERÊNCIA</th>
-              <th>LARGURA</th>
-              <th>COR</th>
-              <th>METROS</th>
-              <th>ENTRADA</th>
-              <th>SAÍDA</th>
-              <th>ENTREGA</th>
-              <th>ANOTAÇÕES</th>
-            </tr>
-          </thead>
-          <tbody>
-      `;
-      
-      ordensDoTear.forEach(o => {
-        const statusClass = o.status === 'EM PRODUÇÃO' ? 'status-producao' : o.status === 'AGUARDANDO' ? 'status-aguardando' : '';
-        html += `
-          <tr class="${statusClass}">
-            <td>${o.numeroBoca}</td>
-            <td>${o.cliente}</td>
-            <td>${o.op}</td>
-            <td>${o.referencia}</td>
-            <td>${o.largura}</td>
-            <td>${o.cor}</td>
-            <td>${o.metros}</td>
-            <td>${formatarData(o.dataEntrada)}</td>
-            <td>${formatarData(o.dataSaida)}</td>
-            <td>${formatarData(o.dataEntrega)}</td>
-            <td></td>
-          </tr>
-        `;
-      });
-      
-      html += `
-          </tbody>
-        </table>
-      `;
-    });
-    
-    html += `
-        </body>
-      </html>
-    `;
-    
-    const printWindow = window.open('', '', 'width=900,height=600');
-    if (printWindow) {
-      printWindow.document.write(html);
-      printWindow.document.close();
-      setTimeout(() => printWindow.print(), 250);
+      const doc = await gerarWordRelatorio(ordensFormatadas, tearsSelecionados);
+      const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
+      await abrirWordAutomaticamente(doc, nomeArquivo);
+      toast.success('Relatório Diário aberto no Word');
+    } catch (error) {
+      console.error('Erro ao gerar Word:', error);
+      toast.error('Erro ao gerar relatório');
     }
   };
 
   const ordensAgrupadas = tearsSelecionados.reduce((acc, tearId) => {
     const ordensDoTear = ordens
-      .filter(o => o.tearAtribuido === tearId)
+      .filter(o => String(o.maquinaId) === String(tearId))
       .sort((a, b) => {
         if (a.numeroBoca !== b.numeroBoca) {
           return a.numeroBoca - b.numeroBoca;
@@ -450,7 +346,7 @@ export default function Relatorio() {
       acc[tearId] = ordensDoTear;
     }
     return acc;
-  }, {} as Record<string, OrdemProducao[]>);
+  }, {} as Record<string, any[]>);
 
   return (
     <DashboardLayout>
@@ -494,22 +390,23 @@ export default function Relatorio() {
                   onClick={async () => {
                     try {
                       const ordensParaWord = ordens.map(o => ({
-                        id: o.id as number,
-                        tear: o.tearAtribuido || '',
-                        boca: o.numeroBoca,
+                        id: typeof o.id === 'number' ? o.id : parseInt(String(o.id), 10),
+                        tear: String(o.maquinaId || ''),
+                        boca: o.numeroBoca || 0,
                         cliente: o.cliente,
                         op: o.op,
                         referencia: o.referencia,
-                        largura: `${o.largura}mm`,
+                        largura: `${String(o.largura)}mm`,
                         cor: o.cor,
-                        metros: `${o.metros}m`,
+                        metros: `${String(o.metros)}m`,
                         entrada: o.dataEntrada ? new Date(o.dataEntrada).toLocaleDateString('pt-BR') : '',
                         saida: o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : '',
                         entrega: o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : '',
                         status: o.status,
                       }));
                       const blob = await gerarWordRelatorio(ordensParaWord, tearsSelecionados);
-                      baixarWord(blob, `relatorio-diario-${new Date().toISOString().split('T')[0]}.docx`);
+                      const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
+                      await abrirWordAutomaticamente(blob, nomeArquivo);
                       toast.success('Documento Word gerado com sucesso!');
                     } catch (erro) {
                       console.error('Erro ao gerar Word:', erro);
