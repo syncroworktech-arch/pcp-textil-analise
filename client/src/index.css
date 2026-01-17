@@ -260,6 +260,20 @@
     text-overflow: ellipsis;
   }
   
+  /* Evitar quebra de linha entre páginas */
+  .montagens-print-container tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  
+  .montagens-print-container thead {
+    display: table-header-group !important;
+  }
+  
+  .montagens-print-container tbody {
+    display: table-row-group !important;
+  }
+  
   .montagens-print-container th {
     background-color: #000 !important;
     color: #fff !important;

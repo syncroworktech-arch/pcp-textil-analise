@@ -445,3 +445,8 @@
 ## Ocultar Coluna SAÍDA na Impressão
 - [x] Ocultar coluna SAÍDA na impressão da Planilha de Montagens
 - [x] Testar impressão com 11 colunas (sem AÇÕES e SAÍDA)
+
+
+## Evitar Quebra Vertical na Impressão
+- [x] Adicionar page-break-inside: avoid para linhas da tabela
+- [x] Testar impressão com múltiplas linhas para garantir que não quebra no meio
