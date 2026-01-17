@@ -368,7 +368,7 @@ export default function Relatorio() {
         </div>
 
         {/* Seletor de Teares */}
-        <Card className="brutalist-card">
+        <Card className="brutalist-card print:hidden">
           <CardHeader className="pb-3">
             <CardTitle className="font-mono text-sm">SELECIONAR TEARES</CardTitle>
           </CardHeader>
@@ -477,7 +477,7 @@ export default function Relatorio() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-primary text-primary-foreground">
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">ARRASTE</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">BOCA</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">OP</th>
@@ -488,8 +488,8 @@ export default function Relatorio() {
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTRADA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">STATUS</th>
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">AÇÕES</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">STATUS</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">AÇÕES</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -515,7 +515,7 @@ export default function Relatorio() {
                             isAzul ? 'bg-blue-50 dark:bg-blue-950/10' : 'bg-white dark:bg-background'
                           }`}
                         >
-                          <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700">
+                          <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700 print:hidden">
                             <GripVertical className="h-3 w-3 mx-auto" />
                           </td>
                           {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
@@ -528,8 +528,8 @@ export default function Relatorio() {
                           {renderCelula(ordem, 'dataEntrada', ordem.dataEntrada, isPrimeira)}
                           {renderCelula(ordem, 'dataSaida', ordem.dataSaida, isPrimeira)}
                           {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}
-                          {renderCelula(ordem, 'status', ordem.status, isPrimeira)}
-                          <td className="border-2 border-border p-1 text-center flex gap-1 justify-center">
+                          <td className="print:hidden">{renderCelula(ordem, 'status', ordem.status, isPrimeira)}</td>
+                          <td className="border-2 border-border p-1 text-center flex gap-1 justify-center print:hidden">
                             <Button
                               size="sm"
                               variant="ghost"

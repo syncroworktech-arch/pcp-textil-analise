@@ -592,3 +592,9 @@
 - [x] Mostrar apenas conteúdo importante (tabelas com dados das planilhas)
 - [x] Ajustar tamanho de fonte para caber em retrato (7px)
 - [x] Testar impressão em todas as 3 planilhas
+
+
+## Correção - Relatório Diário Impressão
+- [x] Ocultar aba "Selecionar Teares" na impressão
+- [x] Mostrar apenas colunas de BOCA até ENTREGA na impressão (formato retrato)
+- [x] Ocultar colunas desnecessárias (ARRASTE, STATUS, AÇÕES) na impressão
