@@ -556,3 +556,22 @@
 - [x] Testar salvamento de planilhas no banco de dados
 - [x] Verificar que planilhas aparecem em Configurações > Planilhas em Word
 - [x] Todos os 125 testes passando
+
+
+## BUG - Erros ao Imprimir e Salvar Alterações (Em Progresso)
+- [ ] Diagnosticar erro ao clicar em "Imprimir" nas planilhas
+- [ ] Diagnosticar erro ao clicar em "Salvar Alterações" nas planilhas
+- [ ] Corrigir função de impressão para abrir Word automaticamente
+- [ ] Corrigir função de salvamento para salvar em "Planilhas em Word"
+- [ ] Testar em Montagens
+- [ ] Testar em Relatório Diário
+- [ ] Testar em Prioridades
+
+
+## Nova Implementação - Salvamento Automático
+- [x] Remover botões "Salvar Alterações" de Montagens, Relatório e Prioridades
+- [x] Implementar salvamento automático em Montagens quando houver alteração
+- [x] Implementar salvamento automático em Relatório Diário quando houver alteração
+- [x] Implementar salvamento automático em Prioridades quando houver alteração
+- [x] Testar botão Imprimir em todas as 3 planilhas
+- [x] Verificar se planilhas salvas aparecem em Configurações > Planilhas em Word

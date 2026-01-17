@@ -502,44 +502,6 @@ export default function Prioridades() {
                 Adicionar
               </Button>
             </div>
-            
-            <Button 
-              onClick={async () => {
-                try {
-                  const prioridadesParaWord = prioridades.map(p => ({
-                    id: p.id || 0,
-                    tear: `Tear ${p.tearId}`,
-                    referencia: p.referencia,
-                    cliente: p.cliente,
-                    cor: p.cor,
-                    status: p.status,
-                  }));
-                  const blob = await gerarWordPrioridades(prioridadesParaWord);
-                  const nomeArquivo = `Prioridades-${new Date().toISOString().split('T')[0]}.docx`;
-                  
-                  // Converter blob para base64
-                  const arrayBuffer = await blob.arrayBuffer();
-                  const buffer = Buffer.from(arrayBuffer);
-                  const arquivoBase64 = buffer.toString('base64');
-                  
-                  // Salvar no banco de dados com upload para S3
-                  await salvarPlanilhaWord.mutateAsync({
-                    tipo: 'prioridades',
-                    nomeArquivo,
-                    arquivoBase64,
-                  });
-                  
-                  toast.success('Planilha salva com sucesso em Configurações > Planilhas em Word');
-                } catch (erro) {
-                  console.error('Erro ao salvar planilha:', erro);
-                  toast.error('Erro ao salvar planilha');
-                }
-              }} 
-              className="bg-green-600 hover:bg-green-700"
-            >
-              <Save className="w-4 h-4 mr-2" />
-              Salvar Alterações
-            </Button>
             <Button 
               onClick={async () => {
                 try {
@@ -553,6 +515,24 @@ export default function Prioridades() {
                   }));
                   const doc = await gerarWordPrioridades(prioridadesParaWord);
                   const nomeArquivo = `Prioridades-${new Date().toISOString().split('T')[0]}.docx`;
+                  
+                  // Salvar automaticamente no banco antes de abrir
+                  try {
+                    const { Packer } = await import('docx');
+                    const blob = await Packer.toBlob(doc);
+                    const arrayBuffer = await blob.arrayBuffer();
+                    const buffer = Buffer.from(arrayBuffer);
+                    const arquivoBase64 = buffer.toString('base64');
+                    
+                    await salvarPlanilhaWord.mutateAsync({
+                      tipo: 'prioridades',
+                      nomeArquivo,
+                      arquivoBase64,
+                    });
+                  } catch (erroSalvar) {
+                    console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
+                  }
+                  
                   await abrirWordAutomaticamente(doc, nomeArquivo);
                   toast.success('Planilha de Prioridades aberta no Word');
                 } catch (erro) {

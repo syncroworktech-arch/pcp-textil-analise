@@ -106,7 +106,7 @@ const createDataCell = (text: string, isBlue: boolean = false) => new TableCell(
   width: { size: 100 / 11, type: WidthType.PERCENTAGE },
 });
 
-export async function gerarWordMontagens(montagens: MontagemData[], tearFiltro?: string): Promise<Blob> {
+export async function gerarWordMontagens(montagens: MontagemData[], tearFiltro?: string): Promise<Document> {
   const montagensFiltradas = tearFiltro 
     ? montagens.filter(m => m.tear === tearFiltro)
     : montagens;
@@ -185,10 +185,10 @@ export async function gerarWordMontagens(montagens: MontagemData[], tearFiltro?:
     }],
   });
   
-  return await Packer.toBlob(doc);
+  return doc;
 }
 
-export async function gerarWordRelatorio(ordens: RelatorioData[], tearsSelecionados: string[]): Promise<Blob> {
+export async function gerarWordRelatorio(ordens: RelatorioData[], tearsSelecionados: string[]): Promise<Document> {
   const ordensFiltradas = ordens.filter(o => tearsSelecionados.includes(o.tear));
   
   const ordensOrdenadas = [...ordensFiltradas].sort((a, b) => {
@@ -267,10 +267,10 @@ export async function gerarWordRelatorio(ordens: RelatorioData[], tearsSeleciona
     }],
   });
   
-  return await Packer.toBlob(doc);
+  return doc;
 }
 
-export async function gerarWordPrioridades(prioridades: PrioridadeData[]): Promise<Blob> {
+export async function gerarWordPrioridades(prioridades: PrioridadeData[]): Promise<Document> {
   const prioridadesOrdenadas = [...prioridades].sort((a, b) => {
     const statusOrder = { 'urgente': 0, 'alta': 1, 'media': 2, 'normal': 3 };
     return statusOrder[a.status as keyof typeof statusOrder] - statusOrder[b.status as keyof typeof statusOrder];
@@ -321,7 +321,7 @@ export async function gerarWordPrioridades(prioridades: PrioridadeData[]): Promi
     }],
   });
   
-  return await Packer.toBlob(doc);
+  return doc;
 }
 
 export function baixarWord(blob: Blob, nomeArquivo: string) {

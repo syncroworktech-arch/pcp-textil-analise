@@ -405,53 +405,27 @@ export default function Relatorio() {
                         entrega: o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : '',
                         status: o.status,
                       }));
-                      const blob = await gerarWordRelatorio(ordensParaWord, tearsSelecionados.map(String));
+                      const doc = await gerarWordRelatorio(ordensParaWord, tearsSelecionados.map(String));
                       const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
                       
-                      // Converter blob para base64
-                      const arrayBuffer = await blob.arrayBuffer();
-                      const buffer = Buffer.from(arrayBuffer);
-                      const arquivoBase64 = buffer.toString('base64');
+                      // Salvar automaticamente no banco antes de abrir
+                      try {
+                        const { Packer } = await import('docx');
+                        const blob = await Packer.toBlob(doc);
+                        const arrayBuffer = await blob.arrayBuffer();
+                        const buffer = Buffer.from(arrayBuffer);
+                        const arquivoBase64 = buffer.toString('base64');
+                        
+                        await salvarPlanilhaWord.mutateAsync({
+                          tipo: 'relatorio',
+                          nomeArquivo,
+                          arquivoBase64,
+                        });
+                      } catch (erroSalvar) {
+                        console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
+                      }
                       
-                      // Salvar no banco de dados com upload para S3
-                      await salvarPlanilhaWord.mutateAsync({
-                        tipo: 'relatorio',
-                        nomeArquivo,
-                        arquivoBase64,
-                      });
-                      
-                      toast.success('Relatório salvo com sucesso em Configurações > Planilhas em Word');
-                    } catch (erro) {
-                      console.error('Erro ao salvar relatório:', erro);
-                      toast.error('Erro ao salvar relatório');
-                    }
-                  }}
-                  className="h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold bg-green-600 hover:bg-green-700"
-                >
-                  <Save className="h-4 w-4 md:h-5 md:w-5 mr-1" />
-                  Salvar Alterações
-                </Button>
-                <Button
-                  onClick={async () => {
-                    try {
-                      const ordensParaWord = ordens.map(o => ({
-                        id: typeof o.id === 'number' ? o.id : parseInt(String(o.id), 10),
-                        tear: String(o.maquinaId || ''),
-                        boca: o.numeroBoca || 0,
-                        cliente: o.cliente,
-                        op: o.op,
-                        referencia: o.referencia,
-                        largura: `${String(o.largura)}mm`,
-                        cor: o.cor,
-                        metros: `${String(o.metros)}m`,
-                        entrada: o.dataEntrada ? new Date(o.dataEntrada).toLocaleDateString('pt-BR') : '',
-                        saida: o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : '',
-                        entrega: o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : '',
-                        status: o.status,
-                      }));
-                      const blob = await gerarWordRelatorio(ordensParaWord, tearsSelecionados.map(String));
-                      const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
-                      await abrirWordAutomaticamente(blob, nomeArquivo);
+                      await abrirWordAutomaticamente(doc, nomeArquivo);
                       toast.success('Documento Word gerado com sucesso!');
                     } catch (erro) {
                       console.error('Erro ao gerar Word:', erro);

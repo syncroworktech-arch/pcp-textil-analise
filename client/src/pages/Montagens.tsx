@@ -585,53 +585,25 @@ export default function Montagens() {
                   entrega: formatarData(m.entrega),
                 }));
                 const doc = await gerarWordMontagens(montagensParaWord, filtroTear === 'todos' ? undefined : filtroTear);
-                const blob = await doc.generate({ type: 'blob' });
                 const nomeArquivo = `Montagens-${new Date().toISOString().split('T')[0]}.docx`;
                 
-                // Converter blob para base64
-                const arrayBuffer = await blob.arrayBuffer();
-                const buffer = Buffer.from(arrayBuffer);
-                const arquivoBase64 = buffer.toString('base64');
+                // Salvar automaticamente no banco antes de abrir
+                try {
+                  const { Packer } = await import('docx');
+                  const blob = await Packer.toBlob(doc);
+                  const arrayBuffer = await blob.arrayBuffer();
+                  const buffer = Buffer.from(arrayBuffer);
+                  const arquivoBase64 = buffer.toString('base64');
+                  
+                  await salvarPlanilhaWord.mutateAsync({
+                    tipo: 'montagens',
+                    nomeArquivo,
+                    arquivoBase64,
+                  });
+                } catch (erroSalvar) {
+                  console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
+                }
                 
-                // Salvar no banco de dados com upload para S3
-                await salvarPlanilhaWord.mutateAsync({
-                  tipo: 'montagens',
-                  nomeArquivo,
-                  arquivoBase64,
-                });
-                
-                toast.success('Planilha salva com sucesso em Configurações > Planilhas em Word');
-              } catch (erro) {
-                console.error('Erro ao salvar planilha:', erro);
-                toast.error('Erro ao salvar planilha');
-              }
-            }}
-            variant="default"
-            size="sm"
-            className="text-xs bg-green-600 hover:bg-green-700"
-          >
-            <Save className="w-4 h-4 mr-1" />
-            Salvar Alterações
-          </Button>
-          <Button
-            onClick={async () => {
-              try {
-                const montagensParaWord = montagens.map(m => ({
-                  id: m.id,
-                  tear: `TEAR-${String(m.maquinaId).padStart(2, '0')}`,
-                  prioridade: m.prioridade,
-                  cliente: m.cliente || '',
-                  op: (() => { const match = String(m.op).match(/^(\d+)/); return match ? match[1] : m.op; })(),
-                  referencia: m.referencia || '',
-                  largura: m.largura || '',
-                  cor: m.cor || '',
-                  metros: m.metros || '',
-                  entrada: formatarData(m.entrada),
-                  saida: formatarData(m.saida),
-                  entrega: formatarData(m.entrega),
-                }));
-                const doc = await gerarWordMontagens(montagensParaWord, filtroTear === 'todos' ? undefined : filtroTear);
-                const nomeArquivo = `Montagens-${new Date().toISOString().split('T')[0]}.docx`;
                 await abrirWordAutomaticamente(doc, nomeArquivo);
                 toast.success('Planilha de Montagens aberta no Word');
               } catch (erro) {
