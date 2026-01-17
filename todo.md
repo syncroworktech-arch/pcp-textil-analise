@@ -611,3 +611,10 @@
 - [x] Remover TODAS as molduras/bordas da tabela na impressão
 - [x] Mostrar TODOS os campos da tabela (não ocultar nenhuma coluna)
 - [x] Deixar apenas tabela limpa com dados, sem elementos visuais
+
+
+## Correção - Mostrar Data e Informações da Máquina
+- [x] Mostrar "Última alteração" na impressão do Relatório Diário
+- [x] Mostrar informações da máquina (TEAR X - Y ORDEM(NS)) na impressão
+- [x] Verificar se coluna ANOTAÇÕES existe (NÃO EXISTE no schema atual)
+- [x] Aplicar mesmas correções em Montagens e Prioridades

@@ -358,7 +358,7 @@ export default function Relatorio() {
           <p className="text-muted-foreground font-mono text-xs mt-1 print:hidden">
             CLIQUE EM QUALQUER CÉLULA PARA EDITAR | SELECIONE TEARES PARA VISUALIZAR
           </p>
-          <p className="text-yellow-500 font-mono text-sm mt-2 print:hidden font-bold">
+          <p className="text-yellow-500 font-mono text-sm mt-2 print:block font-bold">
             Última alteração: {ordens.length > 0 ? ordens.reduce((max, o) => {
               if (!max) return o.dataUltimaAlteracao || new Date().toLocaleString('pt-BR');
               if (!o.dataUltimaAlteracao) return max;
@@ -467,7 +467,7 @@ export default function Relatorio() {
         {/* Tabelas de Ordens por Tear */}
         {Object.entries(ordensAgrupadas).map(([tearId, ordensDoTear]) => (
           <Card key={tearId} className="brutalist-card">
-            <CardHeader className="pb-3 print:hidden">
+            <CardHeader className="pb-3">
               <CardTitle className="font-mono text-sm">
                 {tearId} - {ordensDoTear.length} ORDEM(NS)
               </CardTitle>

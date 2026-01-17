@@ -523,7 +523,7 @@ export default function Montagens() {
         <p className="text-sm text-gray-500 mb-2 print:hidden">
           Clique em qualquer célula para editar • Total: {filtroTear === "todos" ? montagens.length : montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens {filtroTear !== "todos" && `(Tear ${filtroTear})`}
         </p>
-        <p className="text-yellow-500 font-mono text-sm mb-4 font-bold print:hidden">
+        <p className="text-yellow-500 font-mono text-sm mb-4 font-bold print:block">
           Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt) 
             ? montagens.reduce((max, m) => {
                 if (!max) return m.updatedAt ? new Date(m.updatedAt).toLocaleString('pt-BR') : '';
