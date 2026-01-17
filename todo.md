@@ -474,3 +474,18 @@
 - [x] Investigar erro ao editar campos como OP
 - [x] Corrigir bug de salvamento
 - [x] Testar edição de todos os campos
+
+
+## BUG - Erro Persistente ao Editar Campo OP no Relatório Diário
+- [ ] Investigar erro específico ao editar campo OP
+- [ ] Identificar causa raiz do problema (campo no schema, mapeamento, etc)
+- [ ] Implementar correção definitiva
+- [ ] Testar edição de OP e outros campos
+
+
+## BUG - Erro ao Editar Campo OP no Relatório Diário (CORRIGIDO)
+- [x] Investigar erro específico ao editar campo OP
+- [x] Identificar causa raiz (schema Zod faltando campo `op` em routers.ts)
+- [x] Adicionar campo `op: z.string().optional()` ao schema de atualização
+- [x] Testar edição e salvamento no banco de dados
+- [x] Confirmar que valor persiste no banco (OP-FUNCIONA-2026)

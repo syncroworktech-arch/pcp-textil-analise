@@ -197,6 +197,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
     if (dados.tearAtribuido !== undefined) dadosBanco.maquinaId = tearParaMaquinaId(dados.tearAtribuido);
     if (dados.numeroBoca !== undefined) dadosBanco.boca = dados.numeroBoca;
     if (dados.bocasUtilizadas !== undefined) dadosBanco.bocasUtilizadas = dados.bocasUtilizadas;
+    if (dados.op !== undefined) dadosBanco.op = dados.op;
     if (dados.cliente !== undefined) dadosBanco.cliente = dados.cliente;
     if (dados.referencia !== undefined) dadosBanco.referencia = dados.referencia;
     if (dados.largura !== undefined) dadosBanco.largura = String(dados.largura);
