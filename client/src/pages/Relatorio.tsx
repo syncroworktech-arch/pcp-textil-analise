@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useOrdens, OrdemProducao } from "@/contexts/OrdensContext";
+import { trpc } from "@/lib/trpc";
 
 import { Download, GripVertical, Printer, Save, Trash2, X, Plus, Copy } from "lucide-react";
 import { useState, useCallback } from "react";
@@ -23,20 +24,20 @@ const formatarData = (data: string | Date | null | undefined): string => {
   }
 };
 
-const getTodosTeares = (): any[] => [];
-
 export default function Relatorio() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
+  const { data: maquinas } = trpc.maquinas.listar.useQuery();
+  const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
   
-  const teares = getTodosTeares();
-  const [tearsSelecionados, setTearsSelecionados] = useState<string[]>([teares[0]?.id || '']);
+  const teares = maquinas || [];
+  const [tearsSelecionados, setTearsSelecionados] = useState<number[]>([teares[0]?.id || 0]);
   
   // Estado de edição: Map com chave "ordemId-campo"
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
   const [draggedItem, setDraggedItem] = useState<{ id: number | string; tearId: string } | null>(null);
   const [dragOverItem, setDragOverItem] = useState<{ id: number | string; tearId: string } | null>(null);
 
-  const toggleTear = (tearId: string) => {
+  const toggleTear = (tearId: number) => {
     setTearsSelecionados((prev) =>
       prev.includes(tearId)
         ? prev.filter((t) => t !== tearId)
@@ -322,7 +323,7 @@ export default function Relatorio() {
         status: o.status || 'EM PRODUÇÃO',
       }));
       
-      const doc = await gerarWordRelatorio(ordensFormatadas, tearsSelecionados);
+      const doc = await gerarWordRelatorio(ordensFormatadas, tearsSelecionados.map(String));
       const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
       await abrirWordAutomaticamente(doc, nomeArquivo);
       toast.success('Relatório Diário aberto no Word');
@@ -404,7 +405,51 @@ export default function Relatorio() {
                         entrega: o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : '',
                         status: o.status,
                       }));
-                      const blob = await gerarWordRelatorio(ordensParaWord, tearsSelecionados);
+                      const blob = await gerarWordRelatorio(ordensParaWord, tearsSelecionados.map(String));
+                      const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
+                      
+                      // Converter blob para base64
+                      const arrayBuffer = await blob.arrayBuffer();
+                      const buffer = Buffer.from(arrayBuffer);
+                      const arquivoBase64 = buffer.toString('base64');
+                      
+                      // Salvar no banco de dados com upload para S3
+                      await salvarPlanilhaWord.mutateAsync({
+                        tipo: 'relatorio',
+                        nomeArquivo,
+                        arquivoBase64,
+                      });
+                      
+                      toast.success('Relatório salvo com sucesso em Configurações > Planilhas em Word');
+                    } catch (erro) {
+                      console.error('Erro ao salvar relatório:', erro);
+                      toast.error('Erro ao salvar relatório');
+                    }
+                  }}
+                  className="h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold bg-green-600 hover:bg-green-700"
+                >
+                  <Save className="h-4 w-4 md:h-5 md:w-5 mr-1" />
+                  Salvar Alterações
+                </Button>
+                <Button
+                  onClick={async () => {
+                    try {
+                      const ordensParaWord = ordens.map(o => ({
+                        id: typeof o.id === 'number' ? o.id : parseInt(String(o.id), 10),
+                        tear: String(o.maquinaId || ''),
+                        boca: o.numeroBoca || 0,
+                        cliente: o.cliente,
+                        op: o.op,
+                        referencia: o.referencia,
+                        largura: `${String(o.largura)}mm`,
+                        cor: o.cor,
+                        metros: `${String(o.metros)}m`,
+                        entrada: o.dataEntrada ? new Date(o.dataEntrada).toLocaleDateString('pt-BR') : '',
+                        saida: o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : '',
+                        entrega: o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : '',
+                        status: o.status,
+                      }));
+                      const blob = await gerarWordRelatorio(ordensParaWord, tearsSelecionados.map(String));
                       const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
                       await abrirWordAutomaticamente(blob, nomeArquivo);
                       toast.success('Documento Word gerado com sucesso!');
@@ -434,9 +479,9 @@ export default function Relatorio() {
                           : 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200 hover:border-gray-400'
                       }
                     `}
-                    title={tear.id}
+                    title={String(tear.id)}
                   >
-                    {tear.id.replace('TEAR-', '')}
+                    {String(tear.id).replace('TEAR-', '')}
                   </button>
                 ))}
               </div>

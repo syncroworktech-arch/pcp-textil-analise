@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Copy, Trash2, Download, Printer, GripVertical } from "lucide-react";
+import { Copy, Trash2, Download, Printer, GripVertical, Save } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -39,7 +39,7 @@ export default function Montagens() {
   const { data: montagensDb } = trpc.montagens.listar.useQuery();
   const atualizarMontagem = trpc.montagens.atualizar.useMutation();
   const removerMontagem = trpc.montagens.remover.useMutation();
-  const salvarPlanilhaWord = trpc.planilhas.salvar.useMutation();
+  const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
 
   useEffect(() => {
     if (montagensDb) {
@@ -584,9 +584,56 @@ export default function Montagens() {
                   saida: formatarData(m.saida),
                   entrega: formatarData(m.entrega),
                 }));
-                const blob = await gerarWordMontagens(montagensParaWord, filtroTear === 'todos' ? undefined : filtroTear);
-                baixarWord(blob, `montagens-${new Date().toISOString().split('T')[0]}.docx`);
-                toast.success('Documento Word gerado com sucesso!');
+                const doc = await gerarWordMontagens(montagensParaWord, filtroTear === 'todos' ? undefined : filtroTear);
+                const blob = await doc.generate({ type: 'blob' });
+                const nomeArquivo = `Montagens-${new Date().toISOString().split('T')[0]}.docx`;
+                
+                // Converter blob para base64
+                const arrayBuffer = await blob.arrayBuffer();
+                const buffer = Buffer.from(arrayBuffer);
+                const arquivoBase64 = buffer.toString('base64');
+                
+                // Salvar no banco de dados com upload para S3
+                await salvarPlanilhaWord.mutateAsync({
+                  tipo: 'montagens',
+                  nomeArquivo,
+                  arquivoBase64,
+                });
+                
+                toast.success('Planilha salva com sucesso em Configurações > Planilhas em Word');
+              } catch (erro) {
+                console.error('Erro ao salvar planilha:', erro);
+                toast.error('Erro ao salvar planilha');
+              }
+            }}
+            variant="default"
+            size="sm"
+            className="text-xs bg-green-600 hover:bg-green-700"
+          >
+            <Save className="w-4 h-4 mr-1" />
+            Salvar Alterações
+          </Button>
+          <Button
+            onClick={async () => {
+              try {
+                const montagensParaWord = montagens.map(m => ({
+                  id: m.id,
+                  tear: `TEAR-${String(m.maquinaId).padStart(2, '0')}`,
+                  prioridade: m.prioridade,
+                  cliente: m.cliente || '',
+                  op: (() => { const match = String(m.op).match(/^(\d+)/); return match ? match[1] : m.op; })(),
+                  referencia: m.referencia || '',
+                  largura: m.largura || '',
+                  cor: m.cor || '',
+                  metros: m.metros || '',
+                  entrada: formatarData(m.entrada),
+                  saida: formatarData(m.saida),
+                  entrega: formatarData(m.entrega),
+                }));
+                const doc = await gerarWordMontagens(montagensParaWord, filtroTear === 'todos' ? undefined : filtroTear);
+                const nomeArquivo = `Montagens-${new Date().toISOString().split('T')[0]}.docx`;
+                await abrirWordAutomaticamente(doc, nomeArquivo);
+                toast.success('Planilha de Montagens aberta no Word');
               } catch (erro) {
                 console.error('Erro ao gerar Word:', erro);
                 toast.error('Erro ao gerar documento Word');

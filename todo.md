@@ -532,3 +532,27 @@
 - [ ] Implementar 3 abas internas (Montagens, Relatório, Prioridades)
 - [ ] Mostrar versão mais recente com data/hora
 - [ ] Adicionar botão para redownload de cada planilha
+
+
+## CORREÇÃO URGENTE - Abertura de Word e Botão Salvar
+- [ ] Modificar abertura de Word para abrir direto sem fazer download no computador
+- [ ] Adicionar botão "Salvar Alterações" em Montagens que salva planilha em "Planilhas em Word"
+- [ ] Adicionar botão "Salvar Alterações" em Relatório Diário que salva planilha em "Planilhas em Word"
+- [ ] Adicionar botão "Salvar Alterações" em Prioridades que salva planilha em "Planilhas em Word"
+- [ ] Corrigir problema de máquinas não aparecendo no Relatório Diário
+- [ ] Testar fluxo completo: Imprimir (abre Word) e Salvar Alterações (salva no sistema)
+
+
+## Correções Críticas do Sistema (Concluído)
+- [x] Relatório Diário quebrado - máquinas não apareciam para seleção
+- [x] Criar script de seed para cadastrar 16 teares no banco de dados
+- [x] Executar seed e popular banco com teares 1 a 16
+- [x] Botão Imprimir fazia download - corrigido para abrir Word automaticamente
+- [x] Adicionar botão "Salvar Alterações" em Montagens
+- [x] Adicionar botão "Salvar Alterações" em Relatório Diário
+- [x] Adicionar botão "Salvar Alterações" em Prioridades
+- [x] Criar procedimento tRPC salvarComUpload para upload de blobs para S3
+- [x] Implementar conversão de blob para base64 no cliente
+- [x] Testar salvamento de planilhas no banco de dados
+- [x] Verificar que planilhas aparecem em Configurações > Planilhas em Word
+- [x] Todos os 125 testes passando

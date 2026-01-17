@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
-import { Printer, Flame, GripVertical, Check, X, Edit3, Plus, Trash2 } from "lucide-react";
+import { Printer, Flame, GripVertical, Check, X, Edit3, Plus, Trash2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { getTodosTeares } from "@/data/teares";
-import { gerarWordPrioridades, baixarWord } from "@/lib/wordGenerator";
+import { gerarWordPrioridades, baixarWord, abrirWordAutomaticamente } from "@/lib/wordGenerator";
 import {
   DndContext,
   closestCenter,
@@ -336,6 +336,7 @@ export default function Prioridades() {
       toast.success("Prioridade removida!");
     }
   });
+  const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
 
   // Carregar prioridades do banco
   useEffect(() => {
@@ -503,20 +504,57 @@ export default function Prioridades() {
             </div>
             
             <Button 
-              variant="outline" 
               onClick={async () => {
                 try {
                   const prioridadesParaWord = prioridades.map(p => ({
                     id: p.id || 0,
-                    tear: `TEAR-${String(p.tearId).padStart(2, '0')}`,
+                    tear: `Tear ${p.tearId}`,
                     referencia: p.referencia,
                     cliente: p.cliente,
                     cor: p.cor,
                     status: p.status,
                   }));
                   const blob = await gerarWordPrioridades(prioridadesParaWord);
-                  baixarWord(blob, `prioridades-${new Date().toISOString().split('T')[0]}.docx`);
-                  toast.success('Documento Word gerado com sucesso!');
+                  const nomeArquivo = `Prioridades-${new Date().toISOString().split('T')[0]}.docx`;
+                  
+                  // Converter blob para base64
+                  const arrayBuffer = await blob.arrayBuffer();
+                  const buffer = Buffer.from(arrayBuffer);
+                  const arquivoBase64 = buffer.toString('base64');
+                  
+                  // Salvar no banco de dados com upload para S3
+                  await salvarPlanilhaWord.mutateAsync({
+                    tipo: 'prioridades',
+                    nomeArquivo,
+                    arquivoBase64,
+                  });
+                  
+                  toast.success('Planilha salva com sucesso em Configurações > Planilhas em Word');
+                } catch (erro) {
+                  console.error('Erro ao salvar planilha:', erro);
+                  toast.error('Erro ao salvar planilha');
+                }
+              }} 
+              className="bg-green-600 hover:bg-green-700"
+            >
+              <Save className="w-4 h-4 mr-2" />
+              Salvar Alterações
+            </Button>
+            <Button 
+              onClick={async () => {
+                try {
+                  const prioridadesParaWord = prioridades.map(p => ({
+                    id: p.id || 0,
+                    tear: `Tear ${p.tearId}`,
+                    referencia: p.referencia,
+                    cliente: p.cliente,
+                    cor: p.cor,
+                    status: p.status,
+                  }));
+                  const doc = await gerarWordPrioridades(prioridadesParaWord);
+                  const nomeArquivo = `Prioridades-${new Date().toISOString().split('T')[0]}.docx`;
+                  await abrirWordAutomaticamente(doc, nomeArquivo);
+                  toast.success('Planilha de Prioridades aberta no Word');
                 } catch (erro) {
                   console.error('Erro ao gerar Word:', erro);
                   toast.error('Erro ao gerar documento Word');

@@ -265,6 +265,32 @@ export const appRouter = router({
           urlArquivo: input.urlArquivo,
         })
       ),
+    salvarComUpload: protectedProcedure
+      .input(z.object({
+        tipo: z.enum(["montagens", "relatorio", "prioridades"]),
+        nomeArquivo: z.string(),
+        arquivoBase64: z.string(), // Blob convertido para base64
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { storagePut } = await import("./storage");
+        
+        // Converter base64 de volta para buffer
+        const buffer = Buffer.from(input.arquivoBase64, 'base64');
+        
+        // Upload para S3
+        const chaveArquivo = `planilhas/${ctx.user.id}/${Date.now()}-${input.nomeArquivo}`;
+        const { url } = await storagePut(chaveArquivo, buffer, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        
+        // Salvar no banco
+        await salvarPlanilhaWord({
+          userId: ctx.user.id,
+          tipo: input.tipo,
+          nomeArquivo: input.nomeArquivo,
+          urlArquivo: url,
+        });
+        
+        return { success: true, url };
+      }),
   }),
 });
 
