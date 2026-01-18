@@ -629,3 +629,21 @@
 - [x] Campo `observacoes` já existe no schema (usar como ANOTAÇÕES)
 - [x] Adicionar coluna ANOTAÇÕES (observacoes) na tabela do Relatório Diário
 - [x] Formatar datas para mostrar apenas dia/mês (DD/MM) na impressão
+
+
+## Informações Completas da Máquina na Impressão
+- [x] Adicionar cabeçalho com informações do tear na impressão do Relatório Diário
+- [x] Mostrar número do tear (ex: "TEAR 2")
+- [x] Mostrar quantidade de ordens (ex: "14 ORDEM(NS)")
+- [x] Calcular e mostrar total de metros do tear
+- [x] Adicionar data/hora da impressão
+- [ ] Aplicar mesmo formato em Montagens e Prioridades
+
+
+## Informações Completas da Máquina na Impressão
+- [x] Adicionar cabeçalho com informações do tear na impressão do Relatório Diário
+- [x] Mostrar número do tear (ex: "TEAR 2")
+- [x] Mostrar quantidade de ordens (ex: "14 ORDEM(NS)")
+- [x] Calcular e mostrar total de metros do tear
+- [x] Adicionar data/hora da impressão
+- [ ] Aplicar mesmo formato em Montagens e Prioridades

@@ -478,11 +478,20 @@ export default function Relatorio() {
         </Card>
 
         {/* Tabelas de Ordens por Tear */}
-        {Object.entries(ordensAgrupadas).map(([tearId, ordensDoTear]) => (
+        {Object.entries(ordensAgrupadas).map(([tearId, ordensDoTear]) => {
+          // Calcular total de metros do tear
+          const totalMetros = ordensDoTear.reduce((sum, ordem) => sum + (ordem.metros || 0), 0);
+          
+          return (
           <Card key={tearId} className="brutalist-card">
             <CardHeader className="pb-3">
               <CardTitle className="font-mono text-sm">
-                {tearId} - {ordensDoTear.length} ORDEM(NS)
+                <div className="flex flex-col gap-1">
+                  <div className="text-lg font-bold">{tearId}</div>
+                  <div className="text-xs text-muted-foreground font-normal">
+                    {ordensDoTear.length} ORDEM(NS) | {totalMetros}m TOTAL | Impresso em: {new Date().toLocaleString('pt-BR')}
+                  </div>
+                </div>
               </CardTitle>
             </CardHeader>
             <CardContent className="pb-3">
@@ -572,7 +581,8 @@ export default function Relatorio() {
               </div>
             </CardContent>
           </Card>
-        ))}
+        );
+        })}
       </div>
     </DashboardLayout>
   );
