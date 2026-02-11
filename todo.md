@@ -760,3 +760,11 @@
 - [x] Documentar que campo cinza e URL são do navegador (não do site)
 - [x] Instruções para desmarcar "Cabeçalhos e rodapés" no Chrome/Firefox
 - [x] Testar impressão - confirmar que não há elementos extras do site
+
+
+## Aumentar Tamanho da Impressão - Montagens (Concluído)
+- [x] Aumentar fonte de 8px para 11px na impressão
+- [x] Aumentar padding dos campos de 2px 1px para 4px 3px
+- [x] Remover fundo cinza da planilha impressa (background: white)
+- [x] Aplicar negrito em todas as células para melhor legibilidade
+- [x] Testar impressão com tamanhos maiores

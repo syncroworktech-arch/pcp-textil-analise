@@ -271,30 +271,34 @@
   .montagens-print-container {
     width: 100%;
     overflow: visible !important;
+    background: white !important; /* Remover fundo cinza */
   }
 
   .montagens-print-container table {
     width: 100%;
-    font-size: 8px !important;
+    font-size: 11px !important; /* Aumentado de 8px para 11px */
     border-collapse: collapse;
     table-layout: fixed;
     font-family: 'Courier New', Courier, monospace !important;
+    background: white !important; /* Remover fundo cinza */
   }
 
   .montagens-print-container th,
   .montagens-print-container td {
-    padding: 2px 1px !important;
+    padding: 4px 3px !important; /* Aumentado de 2px 1px para 4px 3px */
     border: 1px solid #000 !important;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-weight: normal !important;
+    font-weight: bold !important; /* Negrito para melhor legibilidade */
+    background: white !important; /* Remover fundo cinza */
   }
 
   .montagens-print-container th {
     font-weight: bold !important;
-    font-size: 8px !important;
-    padding: 3px 1px !important;
+    font-size: 11px !important; /* Aumentado de 8px para 11px */
+    padding: 5px 3px !important; /* Aumentado de 3px 1px para 5px 3px */
+    background: white !important; /* Remover fundo cinza */
   }
 
   /* Ocultar coluna AÇÕES na impressão */
