@@ -768,3 +768,11 @@
 - [x] Remover fundo cinza da planilha impressa (background: white)
 - [x] Aplicar negrito em todas as células para melhor legibilidade
 - [x] Testar impressão com tamanhos maiores
+
+
+## Configurações da Máquina no Relatório Diário (Concluído)
+- [x] Adicionar configurações da máquina no topo de cada planilha (tipo, bocas, largura máx, alimentador, velocidade)
+- [x] Remover min-h-screen para evitar folhas vazias quando conteúdo é pequeno
+- [x] Ajustar page-break-after para auto (não forçar folha extra)
+- [x] CSS: brutalist-card com min-height: auto e height: auto na impressão
+- [x] Testar impressão com conteúdo pequeno e grande
