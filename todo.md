@@ -727,3 +727,11 @@
 - [x] Conteúdo dos teares deve começar no topo da primeira folha
 - [x] DashboardLayout: sidebar, header, grid ocultos na impressão
 - [x] Testar impressão sem página em branco
+
+
+## Melhorias de Legibilidade - Relatório Diário Impresso (Concluído)
+- [x] Aumentar tamanho da fonte de 8px para 10px (tabela e cabeçalhos)
+- [x] Aumentar padding de 2px para 3-4px para melhor espaçamento
+- [x] Adicionar separador visual entre bocas (border-top 3px + padding-top 6px)
+- [x] Classe boca-separator aplicada automaticamente na primeira linha de cada boca
+- [x] Testar legibilidade na impressão

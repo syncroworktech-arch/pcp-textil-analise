@@ -336,7 +336,7 @@
   
   .relatorio-print-container table {
     width: 100%;
-    font-size: 8px !important;
+    font-size: 10px !important;
     border-collapse: collapse;
     table-layout: auto;
     font-family: 'Courier New', Courier, monospace !important;
@@ -344,7 +344,7 @@
   
   .relatorio-print-container th,
   .relatorio-print-container td {
-    padding: 2px 3px !important;
+    padding: 3px 4px !important;
     border: 1px solid #000 !important;
     white-space: nowrap;
     overflow: hidden;
@@ -354,7 +354,7 @@
   
   .relatorio-print-container th {
     font-weight: bold !important;
-    font-size: 8px !important;
+    font-size: 10px !important;
   }
   
   /* Evitar quebra de linha entre páginas */
@@ -377,6 +377,15 @@
     font-weight: bold;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+  
+  /* Separador visual entre bocas diferentes */
+  .relatorio-print-container tr.boca-separator {
+    border-top: 3px solid #000 !important;
+  }
+  
+  .relatorio-print-container tr.boca-separator td {
+    padding-top: 6px !important;
   }
   
   /* Colunas ARRASTE, STATUS e AÇÕES já ocultadas via print:hidden no HTML */

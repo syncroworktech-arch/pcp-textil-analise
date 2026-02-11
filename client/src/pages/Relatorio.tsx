@@ -517,6 +517,8 @@ export default function Relatorio() {
                             isDragOver ? 'bg-green-100 dark:bg-green-900/20 border-b-4 border-green-500' : ''
                           } ${
                             isAzul ? 'bg-blue-50 dark:bg-blue-950/10' : 'bg-white dark:bg-background'
+                          } ${
+                            isPrimeira && idx > 0 ? 'boca-separator' : ''
                           }`}
                         >
                           <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700 print:hidden">
