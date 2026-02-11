@@ -647,3 +647,22 @@
 - [x] Calcular e mostrar total de metros do tear
 - [x] Adicionar data/hora da impressão
 - [ ] Aplicar mesmo formato em Montagens e Prioridades
+
+
+## AUDITORIA COMPLETA - Correção de Bugs Mobile e Desktop
+- [x] Executar todos os testes automatizados (pnpm test) - ✅ 125/125 PASSANDO
+- [ ] Testar Montagens no desktop (criar, editar, deletar, filtrar, imprimir)
+- [ ] Testar Relatório Diário no desktop (selecionar teares, arrastar ordens, editar, imprimir)
+- [ ] Testar Prioridades no desktop (reordenar, editar, imprimir)
+- [ ] Testar Dashboard PCP no desktop
+- [ ] Testar Configurações (máquinas, planilhas em Word)
+- [ ] Testar responsividade mobile em todas as páginas
+- [ ] Testar funcionalidades mobile (touch, scroll, edição)
+- [ ] Verificar erros no console do navegador
+- [ ] Corrigir todos os bugs identificados
+- [ ] Validar correções em mobile e desktop
+
+
+## 🚨 BUGS CRÍTICOS ENCONTRADOS
+- [x] **CRÍTICO**: Botão "Imprimir" em Montagens trava navegador (timeout 197s) - CORRIGIDO (simplificado para window.print() direto)
+- [x] Aplicada mesma correção em Relatório Diário e Prioridades

@@ -403,48 +403,9 @@ export default function Relatorio() {
                 </Button>
                 <Button
                   onClick={async () => {
-                    try {
-                      const ordensParaWord = ordens.map(o => ({
-                        id: typeof o.id === 'number' ? o.id : parseInt(String(o.id), 10),
-                        tear: String(o.maquinaId || ''),
-                        boca: o.numeroBoca || 0,
-                        cliente: o.cliente,
-                        op: o.op,
-                        referencia: o.referencia,
-                        largura: `${String(o.largura)}mm`,
-                        cor: o.cor,
-                        metros: `${String(o.metros)}m`,
-                        entrada: o.dataEntrada ? new Date(o.dataEntrada).toLocaleDateString('pt-BR') : '',
-                        saida: o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : '',
-                        entrega: o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : '',
-                        status: o.status,
-                      }));
-                      const doc = await gerarWordRelatorio(ordensParaWord, tearsSelecionados.map(String));
-                      const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
-                      
-                      // Salvar automaticamente no banco antes de abrir
-                      try {
-                        const { Packer } = await import('docx');
-                        const blob = await Packer.toBlob(doc);
-                        const arrayBuffer = await blob.arrayBuffer();
-                        const buffer = Buffer.from(arrayBuffer);
-                        const arquivoBase64 = buffer.toString('base64');
-                        
-                        await salvarPlanilhaWord.mutateAsync({
-                          tipo: 'relatorio',
-                          nomeArquivo,
-                          arquivoBase64,
-                        });
-                      } catch (erroSalvar) {
-                        console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
-                      }
-                      
-                      window.print();
-                      toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
-                    } catch (erro) {
-                      console.error('Erro ao gerar Word:', erro);
-                      toast.error('Erro ao gerar documento Word');
-                    }
+                    // Abrir visualização de impressão diretamente
+                    window.print();
+                    toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
                   }}
                   className="brutalist-btn h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold ml-auto"
                 >

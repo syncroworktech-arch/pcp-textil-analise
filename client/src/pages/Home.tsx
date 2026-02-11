@@ -17,7 +17,7 @@ export default function Home() {
         <section className="relative overflow-hidden border-2 border-border bg-card shadow-[8px_8px_0px_0px_var(--color-border)]">
           <div className="absolute inset-0 z-0">
             <img 
-              src="/images/hero-factory.jpg" 
+              src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663281706194/jstYoAjcSHuAgpvi.jpg" 
               alt="Fábrica Têxtil" 
               className="w-full h-full object-cover opacity-20 grayscale mix-blend-multiply"
             />

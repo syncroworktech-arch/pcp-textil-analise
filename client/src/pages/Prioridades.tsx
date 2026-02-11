@@ -504,42 +504,10 @@ export default function Prioridades() {
               </Button>
             </div>
             <Button 
-              onClick={async () => {
-                try {
-                  const prioridadesParaWord = prioridades.map(p => ({
-                    id: p.id || 0,
-                    tear: `Tear ${p.tearId}`,
-                    referencia: p.referencia,
-                    cliente: p.cliente,
-                    cor: p.cor,
-                    status: p.status,
-                  }));
-                  const doc = await gerarWordPrioridades(prioridadesParaWord);
-                  const nomeArquivo = `Prioridades-${new Date().toISOString().split('T')[0]}.docx`;
-                  
-                  // Salvar automaticamente no banco antes de abrir
-                  try {
-                    const { Packer } = await import('docx');
-                    const blob = await Packer.toBlob(doc);
-                    const arrayBuffer = await blob.arrayBuffer();
-                    const buffer = Buffer.from(arrayBuffer);
-                    const arquivoBase64 = buffer.toString('base64');
-                    
-                    await salvarPlanilhaWord.mutateAsync({
-                      tipo: 'prioridades',
-                      nomeArquivo,
-                      arquivoBase64,
-                    });
-                  } catch (erroSalvar) {
-                    console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
-                  }
-                  
-                  window.print();
-                  toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
-                } catch (erro) {
-                  console.error('Erro ao gerar Word:', erro);
-                  toast.error('Erro ao gerar documento Word');
-                }
+              onClick={() => {
+                // Abrir visualização de impressão diretamente
+                window.print();
+                toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
               }} 
               className="border-gray-600"
             >

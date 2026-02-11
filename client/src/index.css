@@ -206,105 +206,26 @@
 }
 
 
-/* Estilos de impressão */
+/* Estilos de impressão - SIMPLIFICADO */
 @media print {
-  /* Ocultar elementos do site na impressão */
+  /* Ocultar elementos do site */
   .sidebar,
   nav,
-  header,
-  footer,
   button,
   .no-print,
-  [role="combobox"],
-  select,
-  input[type="text"],
-  input[type="date"],
   .print\:hidden {
     display: none !important;
   }
   
-  /* Layout otimizado para impressão */
+  /* Layout básico */
   body {
-    margin: 0;
-    padding: 10mm;
     background: white !important;
   }
   
-  /* Remover bordas de Card na impressão */
-  .brutalist-card {
-    border: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-  }
-  
-  /* Remover TODAS as bordas da tabela na impressão */
-  table,
-  th,
-  td {
-    border: none !important;
-  }
-  
-  /* Orientação retrato (vertical) para todas as planilhas */
+  /* Página A4 retrato */
   @page {
     size: A4 portrait;
     margin: 15mm;
-  }
-  
-  /* Ajustar container para impressão */
-  .container,
-  main {
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  
-  /* Tabela de Montagens - ajustar para caber em A4 */
-  .montagens-print-container {
-    width: 100%;
-    overflow: visible !important;
-  }
-  
-  .montagens-print-container table {
-    width: 100%;
-    font-size: 7px !important;
-    border-collapse: collapse;
-  }
-  
-  .montagens-print-container th,
-  .montagens-print-container td {
-    padding: 3px 4px !important;
-    border: 1px solid #000 !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  
-  /* Evitar quebra de linha entre páginas */
-  .montagens-print-container tr {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
-  
-  .montagens-print-container thead {
-    display: table-header-group !important;
-  }
-  
-  .montagens-print-container tbody {
-    display: table-row-group !important;
-  }
-  
-  .montagens-print-container th {
-    background-color: #000 !important;
-    color: #fff !important;
-    font-weight: bold;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-  
-  /* Ocultar colunas AÇÕES e SAÍDA na impressão */
-  .montagens-print-container th:last-child,
-  .montagens-print-container td:last-child {
-    display: none !important;
   }
   
   .hide-on-print {

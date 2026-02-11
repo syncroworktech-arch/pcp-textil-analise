@@ -571,49 +571,10 @@ export default function Montagens() {
             Download Excel
           </Button>
           <Button
-            onClick={async () => {
-              try {
-                const montagensParaWord = montagens.map(m => ({
-                  id: m.id,
-                  tear: `TEAR-${String(m.maquinaId).padStart(2, '0')}`,
-                  prioridade: m.prioridade,
-                  cliente: m.cliente || '',
-                  op: (() => { const match = String(m.op).match(/^(\d+)/); return match ? match[1] : m.op; })(),
-                  referencia: m.referencia || '',
-                  largura: m.largura || '',
-                  cor: m.cor || '',
-                  metros: m.metros || '',
-                  entrada: formatarData(m.entrada),
-                  saida: formatarData(m.saida),
-                  entrega: formatarData(m.entrega),
-                }));
-                const doc = await gerarWordMontagens(montagensParaWord, filtroTear === 'todos' ? undefined : filtroTear);
-                const nomeArquivo = `Montagens-${new Date().toISOString().split('T')[0]}.docx`;
-                
-                // Salvar automaticamente no banco antes de abrir
-                try {
-                  const { Packer } = await import('docx');
-                  const blob = await Packer.toBlob(doc);
-                  const arrayBuffer = await blob.arrayBuffer();
-                  const buffer = Buffer.from(arrayBuffer);
-                  const arquivoBase64 = buffer.toString('base64');
-                  
-                  await salvarPlanilhaWord.mutateAsync({
-                    tipo: 'montagens',
-                    nomeArquivo,
-                    arquivoBase64,
-                  });
-                } catch (erroSalvar) {
-                  console.warn('Erro ao salvar histórico (não crítico):', erroSalvar);
-                }
-                
-                // Abrir visualização de impressão otimizada
-                window.print();
-                toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
-              } catch (erro) {
-                console.error('Erro ao gerar Word:', erro);
-                toast.error('Erro ao gerar documento Word');
-              }
+            onClick={() => {
+              // Abrir visualização de impressão diretamente
+              window.print();
+              toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
             }}
             variant="outline"
             size="sm"
