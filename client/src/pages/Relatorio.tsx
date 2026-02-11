@@ -488,8 +488,18 @@ export default function Relatorio() {
           // Calcular total de metros do tear
           const totalMetros = ordensDoTear.reduce((sum, ordem) => sum + (ordem.metros || 0), 0);
           
-          // Buscar dados da máquina
-          const maquina = teares.find(t => t.nome === tearId);
+          // Buscar dados da máquina - tentar por nome exato ou por ID
+          let maquina = teares.find(t => t.nome === tearId);
+          
+          // Se não encontrou por nome, tentar buscar pelo ID extraído do tearId
+          if (!maquina) {
+            // Extrair número do tearId (ex: "TEAR 01" -> 1, "Tear 5" -> 5)
+            const tearNumMatch = tearId.match(/(\d+)/);
+            if (tearNumMatch) {
+              const tearNum = parseInt(tearNumMatch[1]);
+              maquina = teares.find(t => t.id === tearNum);
+            }
+          }
           
           return (
           <Card key={tearId} className="brutalist-card print:shadow-none print:border-0 print:break-after-page">
@@ -498,17 +508,20 @@ export default function Relatorio() {
               <h1 className="text-base font-bold font-mono mb-1">RELATÓRIO DIÁRIO - {tearId}</h1>
               
               {/* Configurações da Máquina */}
-              {maquina && (
-                <div className="text-[9px] mb-2 border-2 border-black p-2 bg-gray-50">
-                  <div className="grid grid-cols-5 gap-2 font-mono">
-                    <div><strong>TIPO:</strong> {maquina.tipo || 'N/A'}</div>
-                    <div><strong>BOCAS:</strong> {maquina.bocas || 'N/A'}</div>
-                    <div><strong>LARGURA MÁX:</strong> {maquina.larguraMaxima ? `${maquina.larguraMaxima}mm` : 'N/A'}</div>
-                    <div><strong>ALIMENTADOR:</strong> {maquina.alimentador || 'N/A'}</div>
-                    <div><strong>VELOCIDADE:</strong> {maquina.velocidadeMedia ? `${maquina.velocidadeMedia}m/h` : 'N/A'}</div>
-                  </div>
+              <div className="text-[9px] mb-2 border-2 border-black p-2 bg-gray-50">
+                <div className="grid grid-cols-5 gap-2 font-mono">
+                  <div><strong>TIPO:</strong> {maquina?.tipo || 'N/A'}</div>
+                  <div><strong>BOCAS:</strong> {maquina?.bocas || 'N/A'}</div>
+                  <div><strong>LARGURA MÁX:</strong> {maquina?.larguraMaxima ? `${maquina.larguraMaxima}mm` : 'N/A'}</div>
+                  <div><strong>ALIMENTADOR:</strong> {maquina?.alimentador || 'N/A'}</div>
+                  <div><strong>VELOCIDADE:</strong> {maquina?.velocidadeMedia ? `${maquina.velocidadeMedia}m/h` : 'N/A'}</div>
                 </div>
-              )}
+                {!maquina && (
+                  <div className="text-[8px] text-red-600 mt-1">
+                    (Cadastre esta máquina em Configurações &gt; Máquinas para exibir informações completas)
+                  </div>
+                )}
+              </div>
               
               <p className="text-[10px]">
                 Última alteração: {ordens.length > 0 ? (() => {

@@ -776,3 +776,12 @@
 - [x] Ajustar page-break-after para auto (não forçar folha extra)
 - [x] CSS: brutalist-card com min-height: auto e height: auto na impressão
 - [x] Testar impressão com conteúdo pequeno e grande
+
+
+## Corrigir Exibição de Informações da Máquina - Relatório Diário (Concluído)
+- [x] Investigar por que informações da máquina não aparecem na impressão
+- [x] Verificar se dados das máquinas estão no banco
+- [x] Corrigir busca de dados: tentar por nome exato ou extrair ID do tearId
+- [x] Adicionar fallback: sempre mostrar bloco de configurações (N/A se não encontrar)
+- [x] Adicionar mensagem de aviso se máquina não estiver cadastrada
+- [x] Testar impressão com informações da máquina visíveis
