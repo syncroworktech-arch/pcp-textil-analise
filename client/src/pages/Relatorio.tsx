@@ -364,7 +364,7 @@ export default function Relatorio() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 animate-in fade-in duration-500 p-4">
+      <div className="space-y-4 animate-in fade-in duration-500 p-4 print:space-y-0 print:p-0">
         {/* Cabeçalho para tela */}
         <div className="border-b-2 border-border pb-3 print:hidden">
           <h1 className="text-2xl font-mono font-bold tracking-tight">RELATÓRIO DIÁRIO</h1>
@@ -441,12 +441,12 @@ export default function Relatorio() {
         </Card>
 
         {/* Tabelas de Ordens por Tear */}
-        {Object.entries(ordensAgrupadas).map(([tearId, ordensDoTear]) => {
+        {Object.entries(ordensAgrupadas).map(([tearId, ordensDoTear], tearIndex) => {
           // Calcular total de metros do tear
           const totalMetros = ordensDoTear.reduce((sum, ordem) => sum + (ordem.metros || 0), 0);
           
           return (
-          <Card key={tearId} className="brutalist-card print:shadow-none print:border-0 print:break-before-page print:break-after-page print:min-h-screen">
+          <Card key={tearId} className={`brutalist-card print:shadow-none print:border-0 print:break-after-page ${tearIndex > 0 ? 'print:break-before-page' : ''}`}>
             {/* Cabeçalho individual para cada tear - só na impressão */}
             <div className="hidden print:block text-center mb-3">
               <h1 className="text-base font-bold font-mono mb-1">RELATÓRIO DIÁRIO - {tearId}</h1>

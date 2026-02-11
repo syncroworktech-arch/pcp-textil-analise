@@ -720,3 +720,10 @@
 - [x] Garantir que cada tear inicie em nova página (page-break-before)
 - [x] Garantir que cada tear ocupe folha completa (page-break-after + min-h-screen)
 - [x] Testar impressão com múltiplos teares
+
+## Correção Página em Branco na Impressão - Relatório Diário (Concluído)
+- [x] Ocultar completamente cabeçalho da página na impressão (título, seletor de teares)
+- [x] Remover break-before-page do primeiro tear para evitar página vazia
+- [x] Conteúdo dos teares deve começar no topo da primeira folha
+- [x] DashboardLayout: sidebar, header, grid ocultos na impressão
+- [x] Testar impressão sem página em branco

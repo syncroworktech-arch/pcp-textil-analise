@@ -28,9 +28,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col md:flex-row overflow-hidden font-sans">
+    <div className="min-h-screen bg-background flex flex-col md:flex-row overflow-hidden font-sans print:block print:overflow-visible">
       {/* Mobile Header */}
-      <header className="md:hidden flex items-center justify-between p-4 border-b-2 border-border bg-card z-20">
+      <header className="md:hidden flex items-center justify-between p-4 border-b-2 border-border bg-card z-20 print:hidden">
         <div className="flex items-center gap-3">
           <img src="/logo-geracao.png" alt="Geração Têxtil" className="h-10" />
           <span className="font-mono font-bold text-sm">TEXTIL.OS</span>
@@ -43,7 +43,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Sidebar */}
       <aside 
         className={cn(
-          "fixed inset-y-0 left-0 z-10 w-64 bg-sidebar border-r-2 border-border transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0 flex flex-col",
+          "fixed inset-y-0 left-0 z-10 w-64 bg-sidebar border-r-2 border-border transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0 flex flex-col print:hidden",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -93,16 +93,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto bg-background relative">
+      <main className="flex-1 overflow-y-auto bg-background relative print:overflow-visible">
         {/* Grid Background Pattern */}
-        <div className="absolute inset-0 pointer-events-none opacity-[0.03]" 
+        <div className="absolute inset-0 pointer-events-none opacity-[0.03] print:hidden" 
              style={{ 
                backgroundImage: 'linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px)', 
                backgroundSize: '40px 40px' 
              }} 
         />
         
-        <div className="relative z-0 p-4 md:p-8 max-w-7xl mx-auto w-full">
+        <div className="relative z-0 p-4 md:p-8 max-w-7xl mx-auto w-full print:p-0 print:m-0 print:max-w-none">
           {children}
         </div>
       </main>
