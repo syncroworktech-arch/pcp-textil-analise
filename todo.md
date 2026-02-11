@@ -695,3 +695,11 @@
 - [x] Campo de anotações deve aparecer por último
 - [x] Remover coluna de ações da impressão
 - [x] Testar impressão e validar layout
+
+
+## Seleção Múltipla para Exclusão - Planilha de Montagens (Concluído)
+- [x] Adicionar checkbox em cada linha da tabela
+- [x] Adicionar checkbox "Selecionar todas" no cabeçalho
+- [x] Botão "Excluir selecionadas" que aparece quando há linhas marcadas
+- [x] Confirmação antes de excluir múltiplas linhas
+- [x] Testar seleção e exclusão em lote

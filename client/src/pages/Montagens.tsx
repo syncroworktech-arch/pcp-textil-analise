@@ -34,6 +34,8 @@ export default function Montagens() {
   const [edicaoMap, setEdicaoMap] = useState<Map<string, string>>(new Map());
   const [montagensAlteradas, setMontagensAlteradas] = useState(false);
   const [filtroTear, setFiltroTear] = useState<string>("todos");
+  const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set());
+  const [selecionarTodas, setSelecionarTodas] = useState(false);
 
   // Carregar montagens do banco
   const { data: montagensDb } = trpc.montagens.listar.useQuery();
@@ -164,6 +166,58 @@ export default function Montagens() {
       setMontagens(novasMontagens);
       setMontagensAlteradas(true);
       toast.success("Montagem removida");
+    }
+  };
+
+  // Toggle seleção de uma linha
+  const toggleSelecao = (id: number) => {
+    setSelecionadas((prev) => {
+      const novas = new Set(prev);
+      if (novas.has(id)) {
+        novas.delete(id);
+      } else {
+        novas.add(id);
+      }
+      return novas;
+    });
+  };
+
+  // Toggle selecionar todas
+  const toggleSelecionarTodas = () => {
+    if (selecionarTodas) {
+      setSelecionadas(new Set());
+      setSelecionarTodas(false);
+    } else {
+      const montagensFiltradas = filtroTear === "todos" 
+        ? montagens 
+        : montagens.filter(m => String(m.maquinaId) === filtroTear);
+      setSelecionadas(new Set(montagensFiltradas.map(m => m.id)));
+      setSelecionarTodas(true);
+    }
+  };
+
+  // Excluir selecionadas
+  const excluirSelecionadas = () => {
+    if (selecionadas.size === 0) {
+      toast.error("Nenhuma montagem selecionada");
+      return;
+    }
+
+    if (confirm(`Tem certeza que deseja excluir ${selecionadas.size} montagem(ns)?`)) {
+      // Excluir cada uma no banco
+      Array.from(selecionadas).forEach(id => {
+        removerMontagem.mutate({ id });
+      });
+
+      // Atualizar estado local
+      const novasMontagens = montagens.filter((m) => !selecionadas.has(m.id));
+      setMontagens(novasMontagens);
+      setMontagensAlteradas(true);
+      toast.success(`${selecionadas.size} montagem(ns) removida(s)`);
+      
+      // Limpar seleção
+      setSelecionadas(new Set());
+      setSelecionarTodas(false);
     }
   };
 
@@ -559,6 +613,18 @@ export default function Montagens() {
           
           <div className="flex-1" />
           
+          {selecionadas.size > 0 && (
+            <Button
+              onClick={excluirSelecionadas}
+              variant="destructive"
+              size="sm"
+              className="text-xs font-bold"
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              Excluir {selecionadas.size} selecionada(s)
+            </Button>
+          )}
+          
           <Button
             onClick={downloadWord}
             variant="outline"
@@ -600,7 +666,16 @@ export default function Montagens() {
           <div className="overflow-x-auto border border-gray-300 montagens-print-container">
             <table className="w-full border-collapse">
               <thead>
-                <tr className="bg-black text-white">
+                <tr>
+                  <th className="border-2 border-black px-2 py-1 sm:py-2 text-center font-mono font-bold text-xs whitespace-nowrap no-print">
+                    <input
+                      type="checkbox"
+                      checked={selecionarTodas}
+                      onChange={toggleSelecionarTodas}
+                      className="w-4 h-4 cursor-pointer"
+                      title="Selecionar todas"
+                    />
+                  </th>
                   <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     TEAR
                   </th>
@@ -670,6 +745,15 @@ export default function Montagens() {
                       dragOverIdx === idx ? "bg-blue-200" : "hover:bg-gray-100"
                     } ${montagem.status === "AGUARDANDO" ? "bg-blue-50" : ""}${isTearDiferente ? " tear-separator" : ""}`}
                   >
+                    <td className="border-2 border-gray-300 px-2 py-1 sm:py-2 text-center no-print">
+                      <input
+                        type="checkbox"
+                        checked={selecionadas.has(montagem.id)}
+                        onChange={() => toggleSelecao(montagem.id)}
+                        className="w-4 h-4 cursor-pointer"
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    </td>
                     <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "maquinaId")}
                     </td>
