@@ -712,3 +712,11 @@
 - [x] Remover colunas desnecessárias (arraste, status, ações) via print:hidden
 - [x] Quebra de página automática entre teares
 - [x] Testar impressão e validar layout
+
+
+## Correção de Layout de Impressão - Relatório Diário (Concluído)
+- [x] Remover janela cinza (cabeçalho global) da primeira página
+- [x] Mover cabeçalho global para dentro de cada card de tear
+- [x] Garantir que cada tear inicie em nova página (page-break-before)
+- [x] Garantir que cada tear ocupe folha completa (page-break-after + min-h-screen)
+- [x] Testar impressão com múltiplos teares

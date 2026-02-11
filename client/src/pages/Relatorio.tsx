@@ -380,23 +380,7 @@ export default function Relatorio() {
           </p>
         </div>
 
-        {/* Cabeçalho para impressão - Única vez */}
-        <div className="hidden print:block text-center mb-4">
-          <h1 className="text-lg font-bold font-mono mb-1">RELATÓRIO DIÁRIO</h1>
-          <p className="text-xs">
-            Última alteração: {ordens.length > 0 ? (() => {
-              const maxDate = ordens.reduce((max, o) => {
-                if (!o.dataUltimaAlteracao) return max;
-                const date = new Date(o.dataUltimaAlteracao);
-                return !max || date > max ? date : max;
-              }, null as Date | null);
-              return maxDate ? `${maxDate.getDate().toString().padStart(2, '0')}/${(maxDate.getMonth() + 1).toString().padStart(2, '0')} ${maxDate.getHours().toString().padStart(2, '0')}:${maxDate.getMinutes().toString().padStart(2, '0')}` : '';
-            })() : ''}
-          </p>
-          <p className="text-xs">
-            Total: {ordens.length} ordens | {tearsSelecionados.length} tear(es) selecionado(s)
-          </p>
-        </div>
+        {/* Cabeçalho global removido - cada tear terá seu próprio cabeçalho */}
 
         {/* Seletor de Teares */}
         <Card className="brutalist-card print:hidden">
@@ -462,12 +446,30 @@ export default function Relatorio() {
           const totalMetros = ordensDoTear.reduce((sum, ordem) => sum + (ordem.metros || 0), 0);
           
           return (
-          <Card key={tearId} className="brutalist-card print:shadow-none print:border-0 print:break-before-page">
-            <CardHeader className="pb-3 print:pb-2">
+          <Card key={tearId} className="brutalist-card print:shadow-none print:border-0 print:break-before-page print:break-after-page print:min-h-screen">
+            {/* Cabeçalho individual para cada tear - só na impressão */}
+            <div className="hidden print:block text-center mb-3">
+              <h1 className="text-base font-bold font-mono mb-1">RELATÓRIO DIÁRIO - {tearId}</h1>
+              <p className="text-[10px]">
+                Última alteração: {ordens.length > 0 ? (() => {
+                  const maxDate = ordens.reduce((max, o) => {
+                    if (!o.dataUltimaAlteracao) return max;
+                    const date = new Date(o.dataUltimaAlteracao);
+                    return !max || date > max ? date : max;
+                  }, null as Date | null);
+                  return maxDate ? `${maxDate.getDate().toString().padStart(2, '0')}/${(maxDate.getMonth() + 1).toString().padStart(2, '0')} ${maxDate.getHours().toString().padStart(2, '0')}:${maxDate.getMinutes().toString().padStart(2, '0')}` : '';
+                })() : ''}
+              </p>
+              <p className="text-[10px]">
+                {ordensDoTear.length} ORDEM(NS) | {totalMetros}m TOTAL | Impresso em: {new Date().toLocaleString('pt-BR')}
+              </p>
+            </div>
+            
+            <CardHeader className="pb-3 print:hidden">
               <CardTitle className="font-mono text-sm">
                 <div className="flex flex-col gap-1">
-                  <div className="text-lg font-bold print:text-base">{tearId}</div>
-                  <div className="text-xs text-muted-foreground font-normal print:text-[10px]">
+                  <div className="text-lg font-bold">{tearId}</div>
+                  <div className="text-xs text-muted-foreground font-normal">
                     {ordensDoTear.length} ORDEM(NS) | {totalMetros}m TOTAL | Impresso em: {new Date().toLocaleString('pt-BR')}
                   </div>
                 </div>
