@@ -365,18 +365,36 @@ export default function Relatorio() {
   return (
     <DashboardLayout>
       <div className="space-y-4 animate-in fade-in duration-500 p-4">
-        <div className="border-b-2 border-border pb-3 print:border-0">
-          <h1 className="text-2xl font-mono font-bold tracking-tight print:hidden">RELATÓRIO DIÁRIO</h1>
-          <h1 className="hidden print:block text-2xl font-bold font-mono mb-4 text-center">RELATÓRIO DIÁRIO</h1>
-          <p className="text-muted-foreground font-mono text-xs mt-1 print:hidden">
+        {/* Cabeçalho para tela */}
+        <div className="border-b-2 border-border pb-3 print:hidden">
+          <h1 className="text-2xl font-mono font-bold tracking-tight">RELATÓRIO DIÁRIO</h1>
+          <p className="text-muted-foreground font-mono text-xs mt-1">
             CLIQUE EM QUALQUER CÉLULA PARA EDITAR | SELECIONE TEARES PARA VISUALIZAR
           </p>
-          <p className="text-yellow-500 font-mono text-sm mt-2 print:block font-bold">
+          <p className="text-yellow-500 font-mono text-sm mt-2 font-bold">
             Última alteração: {ordens.length > 0 ? ordens.reduce((max, o) => {
               if (!max) return o.dataUltimaAlteracao || new Date().toLocaleString('pt-BR');
               if (!o.dataUltimaAlteracao) return max;
               return new Date(o.dataUltimaAlteracao) > new Date(max) ? o.dataUltimaAlteracao : max;
             }, '') || new Date().toLocaleString('pt-BR') : new Date().toLocaleString('pt-BR')}
+          </p>
+        </div>
+
+        {/* Cabeçalho para impressão - Única vez */}
+        <div className="hidden print:block text-center mb-4">
+          <h1 className="text-lg font-bold font-mono mb-1">RELATÓRIO DIÁRIO</h1>
+          <p className="text-xs">
+            Última alteração: {ordens.length > 0 ? (() => {
+              const maxDate = ordens.reduce((max, o) => {
+                if (!o.dataUltimaAlteracao) return max;
+                const date = new Date(o.dataUltimaAlteracao);
+                return !max || date > max ? date : max;
+              }, null as Date | null);
+              return maxDate ? `${maxDate.getDate().toString().padStart(2, '0')}/${(maxDate.getMonth() + 1).toString().padStart(2, '0')} ${maxDate.getHours().toString().padStart(2, '0')}:${maxDate.getMinutes().toString().padStart(2, '0')}` : '';
+            })() : ''}
+          </p>
+          <p className="text-xs">
+            Total: {ordens.length} ordens | {tearsSelecionados.length} tear(es) selecionado(s)
           </p>
         </div>
 
@@ -444,12 +462,12 @@ export default function Relatorio() {
           const totalMetros = ordensDoTear.reduce((sum, ordem) => sum + (ordem.metros || 0), 0);
           
           return (
-          <Card key={tearId} className="brutalist-card">
-            <CardHeader className="pb-3">
+          <Card key={tearId} className="brutalist-card print:shadow-none print:border-0 print:break-before-page">
+            <CardHeader className="pb-3 print:pb-2">
               <CardTitle className="font-mono text-sm">
                 <div className="flex flex-col gap-1">
-                  <div className="text-lg font-bold">{tearId}</div>
-                  <div className="text-xs text-muted-foreground font-normal">
+                  <div className="text-lg font-bold print:text-base">{tearId}</div>
+                  <div className="text-xs text-muted-foreground font-normal print:text-[10px]">
                     {ordensDoTear.length} ORDEM(NS) | {totalMetros}m TOTAL | Impresso em: {new Date().toLocaleString('pt-BR')}
                   </div>
                 </div>
@@ -460,7 +478,7 @@ export default function Relatorio() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-primary text-primary-foreground">
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">ARRASTE</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">ARRASTE</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">BOCA</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">CLIENTE</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">OP</th>
@@ -473,7 +491,7 @@ export default function Relatorio() {
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">STATUS</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">ANOTAÇÕES</th>
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">AÇÕES</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">ÇÕES</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -499,8 +517,8 @@ export default function Relatorio() {
                             isAzul ? 'bg-blue-50 dark:bg-blue-950/10' : 'bg-white dark:bg-background'
                           }`}
                         >
-                          <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700">
-                            <GripVertical className="h-3 w-3 mx-auto print:hidden" />
+                          <td className="border-2 border-border p-1 text-center cursor-move hover:bg-gray-200 dark:hover:bg-gray-700 print:hidden">
+                            <GripVertical className="h-3 w-3 mx-auto" />
                           </td>
                           {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
                           {renderCelula(ordem, 'cliente', ordem.cliente, isPrimeira)}
@@ -514,7 +532,7 @@ export default function Relatorio() {
                           {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}
                           <td className="print:hidden">{renderCelula(ordem, 'status', ordem.status, isPrimeira)}</td>
                           {renderCelula(ordem, 'observacoes', ordem.observacoes, isPrimeira)}
-                          <td className="border-2 border-border p-1 text-center flex gap-1 justify-center">
+                          <td className="border-2 border-border p-1 text-center flex gap-1 justify-center print:hidden">
                             <Button
                               size="sm"
                               variant="ghost"

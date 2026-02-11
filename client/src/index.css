@@ -328,7 +328,7 @@
     print-color-adjust: exact !important;
   }
   
-  /* Relatório Diário - mesmo estilo da Planilha de Montagens */
+  /* Relatório Diário - otimizado para impressão */
   .relatorio-print-container {
     width: 100%;
     overflow: visible !important;
@@ -336,21 +336,25 @@
   
   .relatorio-print-container table {
     width: 100%;
-    font-size: 10px !important;
+    font-size: 8px !important;
     border-collapse: collapse;
-    table-layout: fixed;
+    table-layout: auto;
     font-family: 'Courier New', Courier, monospace !important;
   }
   
   .relatorio-print-container th,
   .relatorio-print-container td {
-    padding: 6px 3px !important;
+    padding: 2px 3px !important;
     border: 1px solid #000 !important;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-weight: normal !important;
+  }
+  
+  .relatorio-print-container th {
     font-weight: bold !important;
-    max-width: 80px;
+    font-size: 8px !important;
   }
   
   /* Evitar quebra de linha entre páginas */
@@ -375,13 +379,7 @@
     print-color-adjust: exact !important;
   }
   
-  /* Ocultar coluna ARRASTE e AÇÕES na impressão do Relatório */
-  .relatorio-print-container th:first-child,
-  .relatorio-print-container td:first-child,
-  .relatorio-print-container th:last-child,
-  .relatorio-print-container td:last-child {
-    display: none !important;
-  }
+  /* Colunas ARRASTE, STATUS e AÇÕES já ocultadas via print:hidden no HTML */
   
   /* Manter cores dos cards de prioridade na impressão - cores vibrantes */
   .prioridade-card-urgente {

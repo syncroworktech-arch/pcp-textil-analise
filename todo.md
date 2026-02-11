@@ -703,3 +703,12 @@
 - [x] Botão "Excluir selecionadas" que aparece quando há linhas marcadas
 - [x] Confirmação antes de excluir múltiplas linhas
 - [x] Testar seleção e exclusão em lote
+
+
+## Otimização de Impressão - Relatório Diário (Concluído)
+- [x] Mostrar "Última alteração" apenas uma vez no topo (formato DD/MM HH:MM)
+- [x] Otimizar e reduzir tamanho dos campos para caber todos na impressão (fonte 8px)
+- [x] Garantir que todos os campos necessários apareçam na impressão
+- [x] Remover colunas desnecessárias (arraste, status, ações) via print:hidden
+- [x] Quebra de página automática entre teares
+- [x] Testar impressão e validar layout
