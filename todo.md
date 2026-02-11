@@ -753,3 +753,10 @@
 - [x] Registrar edições manuais no Relatório Diário para aprendizado da IA
 - [x] Registrar edições manuais na Planilha de Montagens para aprendizado da IA
 - [x] Testes automatizados para novas funcionalidades (180 testes passando)
+
+
+## Remover Rodapé da Impressão - Montagens (Concluído)
+- [x] Adicionar CSS @page para tentar remover cabeçalho/rodapé do navegador
+- [x] Documentar que campo cinza e URL são do navegador (não do site)
+- [x] Instruções para desmarcar "Cabeçalhos e rodapés" no Chrome/Firefox
+- [x] Testar impressão - confirmar que não há elementos extras do site

@@ -226,6 +226,15 @@
   @page {
     size: A4 portrait;
     margin: 15mm;
+    /* Remover cabeçalho e rodapé do navegador (URL, data, etc) */
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  
+  /* Remover campo cinza e URL abaixo da planilha */
+  @page {
+    margin-header: 0;
+    margin-footer: 0;
   }
   
   .hide-on-print {
