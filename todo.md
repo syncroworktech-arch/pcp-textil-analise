@@ -735,3 +735,8 @@
 - [x] Adicionar separador visual entre bocas (border-top 3px + padding-top 6px)
 - [x] Classe boca-separator aplicada automaticamente na primeira linha de cada boca
 - [x] Testar legibilidade na impressão
+
+
+## Negrito na Impressão - Relatório Diário (Concluído)
+- [x] Aplicar font-weight: bold em todas as células da tabela na impressão
+- [x] Testar visibilidade com negrito
