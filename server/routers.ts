@@ -3,7 +3,17 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, buscarOrdensSimilares, getMaquinasPorUsuario, criarMaquina, getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade, limparPrioridadesDoDia, salvarPlanilhaWord, listarPlanilhasWord } from "./db";
+import { 
+  getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, 
+  buscarOrdensSimilares, getMaquinasPorUsuario, criarMaquina, 
+  getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, 
+  getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, 
+  getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade, 
+  limparPrioridadesDoDia, salvarPlanilhaWord, listarPlanilhasWord,
+  registrarDecisao, buscarHistoricoDecisoes, buscarPadroesAlocacao,
+  atualizarPadraoAlocacao, atualizarRegraCompatibilidade, 
+  recalcularScoresAgrupamento, obterEstatisticasIA
+} from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -78,7 +88,6 @@ export const appRouter = router({
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(({ input }) => removerOrdem(input.id)),
-    // Buscar ordens similares para agrupamento inteligente
     buscarSimilares: protectedProcedure
       .input(z.object({
         referencia: z.string(),
@@ -269,19 +278,16 @@ export const appRouter = router({
       .input(z.object({
         tipo: z.enum(["montagens", "relatorio", "prioridades"]),
         nomeArquivo: z.string(),
-        arquivoBase64: z.string(), // Blob convertido para base64
+        arquivoBase64: z.string(),
       }))
       .mutation(async ({ ctx, input }) => {
         const { storagePut } = await import("./storage");
         
-        // Converter base64 de volta para buffer
         const buffer = Buffer.from(input.arquivoBase64, 'base64');
         
-        // Upload para S3
         const chaveArquivo = `planilhas/${ctx.user.id}/${Date.now()}-${input.nomeArquivo}`;
         const { url } = await storagePut(chaveArquivo, buffer, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         
-        // Salvar no banco
         await salvarPlanilhaWord({
           userId: ctx.user.id,
           tipo: input.tipo,
@@ -290,6 +296,120 @@ export const appRouter = router({
         });
         
         return { success: true, url };
+      }),
+  }),
+
+  // ============================================================
+  // ROTAS DE IA - APRENDIZADO DE MÁQUINA
+  // ============================================================
+  ia: router({
+    // Registrar decisão de programação (chamado ao confirmar programação)
+    registrarDecisao: protectedProcedure
+      .input(z.object({
+        maquinaId: z.number(),
+        tearNome: z.string(),
+        bocaAtribuida: z.number(),
+        totalBocasMaquina: z.number(),
+        referencia: z.string(),
+        largura: z.string().optional(),
+        cor: z.string().optional(),
+        corBorracha: z.string().optional(),
+        metros: z.number().optional(),
+        cliente: z.string().optional(),
+        tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]).optional(),
+        foiSugestaoIA: z.boolean().optional(),
+        usuarioAceitouSugestao: z.boolean().optional(),
+        tearSugeridoPelaIA: z.string().optional(),
+        bocaSugeridaPelaIA: z.number().optional(),
+        tempoEstimadoMinutos: z.number().optional(),
+        referenciasVizinhas: z.string().optional(),
+        larguraVizinhas: z.string().optional(),
+        coresVizinhas: z.string().optional(),
+        corBorrachaVizinhas: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // 1. Registrar a decisão no histórico
+        await registrarDecisao({
+          userId: ctx.user.id,
+          ...input,
+          tipoProducao: input.tipoProducao || "REPOSICAO",
+          foiSugestaoIA: input.foiSugestaoIA || false,
+        });
+
+        // 2. Atualizar padrão de alocação
+        await atualizarPadraoAlocacao(ctx.user.id, {
+          referencia: input.referencia,
+          maquinaId: input.maquinaId,
+          tearNome: input.tearNome,
+          larguraPreferida: input.largura,
+          corBorrachaPreferida: input.corBorracha,
+        });
+
+        // 3. Atualizar regras de compatibilidade com vizinhos
+        if (input.referenciasVizinhas) {
+          try {
+            const vizinhas = JSON.parse(input.referenciasVizinhas) as string[];
+            for (const refVizinha of vizinhas) {
+              if (refVizinha !== input.referencia) {
+                await atualizarRegraCompatibilidade(ctx.user.id, {
+                  referencia1: input.referencia,
+                  referencia2: refVizinha,
+                  maquinaId: input.maquinaId,
+                });
+              }
+            }
+          } catch (e) {
+            // Ignorar erro de parse
+          }
+        }
+
+        return { success: true };
+      }),
+
+    // Buscar padrões aprendidos para uma referência
+    buscarPadroes: protectedProcedure
+      .input(z.object({
+        referencia: z.string().optional(),
+      }))
+      .query(({ ctx, input }) =>
+        buscarPadroesAlocacao(ctx.user.id, input.referencia)
+      ),
+
+    // Buscar histórico de decisões
+    buscarHistorico: protectedProcedure
+      .input(z.object({
+        referencia: z.string().optional(),
+      }))
+      .query(({ ctx, input }) =>
+        buscarHistoricoDecisoes(ctx.user.id, input.referencia)
+      ),
+
+    // Obter estatísticas da IA
+    estatisticas: protectedProcedure
+      .query(({ ctx }) => obterEstatisticasIA(ctx.user.id)),
+
+    // Recalcular scores (pode ser chamado periodicamente)
+    recalcularScores: protectedProcedure
+      .mutation(({ ctx }) => recalcularScoresAgrupamento(ctx.user.id)),
+
+    // Marcar produção como concluída (feedback para IA)
+    marcarConclusao: protectedProcedure
+      .input(z.object({
+        maquinaId: z.number(),
+        referencia: z.string(),
+        sucesso: z.boolean(),
+        tempoRealMinutos: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Atualizar padrão com feedback de sucesso/falha
+        const tearNome = `TEAR-${String(input.maquinaId).padStart(2, '0')}`;
+        await atualizarPadraoAlocacao(ctx.user.id, {
+          referencia: input.referencia,
+          maquinaId: input.maquinaId,
+          tearNome,
+          sucesso: input.sucesso,
+        });
+        return { success: true };
       }),
   }),
 });

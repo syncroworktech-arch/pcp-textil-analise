@@ -666,3 +666,17 @@
 ## 🚨 BUGS CRÍTICOS ENCONTRADOS
 - [x] **CRÍTICO**: Botão "Imprimir" em Montagens trava navegador (timeout 197s) - CORRIGIDO (simplificado para window.print() direto)
 - [x] Aplicada mesma correção em Relatório Diário e Prioridades
+
+
+## Inteligência de Programação e IA - REVISÃO COMPLETA (Concluído)
+- [x] Lógica de programação do meio para fora (8 bocas: 4→5→3→6→2→7→1→8)
+- [x] Mesma lógica para máquinas com 4, 6 e 10 bocas
+- [x] Critérios inteligentes de reposição: referência, largura, metragem, cor de borracha
+- [x] Sistema de IA que aprende com decisões do dia a dia
+- [x] IA sugere máquina, bocas e quantidade ideal para novas produções
+- [x] Soft delete no banco de dados (nenhuma informação some sem exclusão manual)
+- [x] Histórico completo de decisões de programação para aprendizado da IA
+- [x] Tabelas de IA no banco: padrões de alocação, scores de compatibilidade
+- [x] Interface para ver sugestões da IA ao programar máquinas
+- [x] Testes automatizados para lógica do meio para fora (34 testes passando)
+- [x] Testes automatizados para sistema de IA (159 testes totais passando)

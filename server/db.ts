@@ -1,11 +1,10 @@
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, maquinas, ordensProducao, InsertMaquina, InsertOrdemProducao, produtos, InsertProduto, montagens, InsertMontagem, prioridades, InsertPrioridade } from "../drizzle/schema";
+import { InsertUser, users, maquinas, ordensProducao, InsertOrdemProducao, produtos, InsertProduto, montagens, InsertMontagem, prioridades, InsertPrioridade, historicoDecisoes, InsertHistoricoDecisao, padroesAlocacao, InsertPadraoAlocacao, regrasCompatibilidade, InsertRegraCompatibilidade } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -89,35 +88,45 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+// ============ MÁQUINAS (com soft delete) ============
+
 export async function getMaquinasPorUsuario(userId: number) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(maquinas).where(eq(maquinas.userId, userId));
+  return await db.select().from(maquinas).where(
+    and(eq(maquinas.userId, userId), isNull(maquinas.deletedAt))
+  );
 }
 
-export async function criarMaquina(data: InsertMaquina) {
+export async function criarMaquina(data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const result = await db.insert(maquinas).values(data);
   return result;
 }
 
-export async function atualizarMaquina(id: number, data: Partial<InsertMaquina>) {
+export async function atualizarMaquina(id: number, data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   return await db.update(maquinas).set(data).where(eq(maquinas.id, id));
 }
 
+// ============ ORDENS DE PRODUÇÃO (com soft delete) ============
+
 export async function getOrdensPorMaquina(maquinaId: number) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(ordensProducao).where(eq(ordensProducao.maquinaId, maquinaId)).orderBy(ordensProducao.sequencia);
+  return await db.select().from(ordensProducao).where(
+    and(eq(ordensProducao.maquinaId, maquinaId), isNull(ordensProducao.deletedAt))
+  ).orderBy(ordensProducao.sequencia);
 }
 
 export async function getOrdensPorUsuario(userId: number) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(ordensProducao).where(eq(ordensProducao.userId, userId)).orderBy(ordensProducao.sequencia);
+  return await db.select().from(ordensProducao).where(
+    and(eq(ordensProducao.userId, userId), isNull(ordensProducao.deletedAt))
+  ).orderBy(ordensProducao.sequencia);
 }
 
 export async function criarOrdem(data: InsertOrdemProducao) {
@@ -131,10 +140,8 @@ export async function atualizarOrdem(id: number, data: Partial<InsertOrdemProduc
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  // Remover o id do objeto de dados se existir
   const { id: _, ...updateData } = data as any;
   
-  // Se não há dados para atualizar, apenas retornar sucesso
   if (Object.keys(updateData).length === 0) {
     return { success: true };
   }
@@ -142,22 +149,25 @@ export async function atualizarOrdem(id: number, data: Partial<InsertOrdemProduc
   return await db.update(ordensProducao).set(updateData).where(eq(ordensProducao.id, id));
 }
 
+// SOFT DELETE: marca como excluída em vez de remover
 export async function removerOrdem(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return await db.delete(ordensProducao).where(eq(ordensProducao.id, id));
+  return await db.update(ordensProducao).set({ deletedAt: new Date() }).where(eq(ordensProducao.id, id));
 }
 
-// Alias para removerOrdem
 export const deletarOrdem = removerOrdem;
 
-// Buscar ordens similares por referência e cor de borracha para agrupamento inteligente
+// Buscar ordens similares por referência e cor de borracha
 export async function buscarOrdensSimilares(userId: number, referencia: string, corBorracha?: string) {
   const db = await getDb();
   if (!db) return [];
   
-  // Buscar ordens com mesma referência e cor de borracha (se fornecida)
-  const condicoes = [eq(ordensProducao.userId, userId), eq(ordensProducao.referencia, referencia)];
+  const condicoes = [
+    eq(ordensProducao.userId, userId), 
+    eq(ordensProducao.referencia, referencia),
+    isNull(ordensProducao.deletedAt)
+  ];
   if (corBorracha) {
     condicoes.push(eq(ordensProducao.corBorracha, corBorracha));
   }
@@ -167,10 +177,14 @@ export async function buscarOrdensSimilares(userId: number, referencia: string, 
     .orderBy(ordensProducao.sequencia);
 }
 
+// ============ PRODUTOS (com soft delete) ============
+
 export async function getProdutosPorUsuario(userId: number) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(produtos).where(and(eq(produtos.userId, userId), eq(produtos.ativo, true)));
+  return await db.select().from(produtos).where(
+    and(eq(produtos.userId, userId), eq(produtos.ativo, true), isNull(produtos.deletedAt))
+  );
 }
 
 export async function criarProduto(data: InsertProduto) {
@@ -186,32 +200,34 @@ export async function atualizarProduto(id: number, data: Partial<InsertProduto>)
   return await db.update(produtos).set(data).where(eq(produtos.id, id));
 }
 
+// SOFT DELETE para produtos
 export async function removerProduto(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return await db.update(produtos).set({ ativo: false }).where(eq(produtos.id, id));
+  return await db.update(produtos).set({ ativo: false, deletedAt: new Date() }).where(eq(produtos.id, id));
 }
 
 export async function getProdutoById(id: number) {
   const db = await getDb();
   if (!db) return null;
-  // Não filtrar por ativo aqui - retornar o produto independentemente do status
   const result = await db.select().from(produtos).where(eq(produtos.id, id)).limit(1);
   return result.length > 0 ? result[0] : null;
 }
 
+// ============ MONTAGENS (com soft delete) ============
 
 export async function getMontagensPorUsuario(userId: number) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(montagens).where(and(eq(montagens.userId, userId), eq(montagens.ativo, true))).orderBy(montagens.prioridade);
+  return await db.select().from(montagens).where(
+    and(eq(montagens.userId, userId), eq(montagens.ativo, true), isNull(montagens.deletedAt))
+  ).orderBy(montagens.prioridade);
 }
 
 export async function criarMontagem(data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  // Converter strings ISO para Date objects
   const processedData: any = { ...data };
   if (typeof data.entrada === 'string' && data.entrada) {
     processedData.entrada = new Date(data.entrada);
@@ -231,10 +247,8 @@ export async function atualizarMontagem(id: number, data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  // Remover o id do objeto de dados
   const { id: _, ...updateData } = data;
   
-  // Se não há dados para atualizar, apenas retornar sucesso
   if (Object.keys(updateData).length === 0) {
     return { success: true };
   }
@@ -242,20 +256,21 @@ export async function atualizarMontagem(id: number, data: any) {
   return await db.update(montagens).set(updateData).where(eq(montagens.id, id));
 }
 
+// SOFT DELETE para montagens
 export async function removerMontagem(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return await db.delete(montagens).where(eq(montagens.id, id));
+  return await db.update(montagens).set({ ativo: false, deletedAt: new Date() }).where(eq(montagens.id, id));
 }
 
-// ============ PRIORIDADES ============
+// ============ PRIORIDADES (com soft delete) ============
 
 export async function getPrioridadesPorUsuario(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
   return await db.select().from(prioridades)
-    .where(eq(prioridades.userId, userId))
+    .where(and(eq(prioridades.userId, userId), isNull(prioridades.deletedAt)))
     .orderBy(prioridades.ordem);
 }
 
@@ -278,22 +293,26 @@ export async function atualizarPrioridade(id: number, data: any) {
   return await db.update(prioridades).set(updateData).where(eq(prioridades.id, id));
 }
 
+// SOFT DELETE para prioridades
 export async function removerPrioridade(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return await db.delete(prioridades).where(eq(prioridades.id, id));
+  return await db.update(prioridades).set({ deletedAt: new Date() }).where(eq(prioridades.id, id));
 }
 
 export async function limparPrioridadesDoDia(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  return await db.delete(prioridades)
-    .where(eq(prioridades.userId, userId));
+  // Soft delete em vez de hard delete
+  return await db.update(prioridades)
+    .set({ deletedAt: new Date() })
+    .where(and(eq(prioridades.userId, userId), isNull(prioridades.deletedAt)));
 }
 
 
-// Funções de Planilhas Word
+// ============ PLANILHAS WORD ============
+
 export async function salvarPlanilhaWord(planilha: { userId: number; tipo: 'montagens' | 'relatorio' | 'prioridades'; nomeArquivo: string; urlArquivo: string }) {
   const db = await getDb();
   if (!db) throw new Error('Database not available');
@@ -315,14 +334,12 @@ export async function listarPlanilhasWord(userId: number) {
   
   const { planilhasWord } = await import('../drizzle/schema');
   
-  // Buscar última planilha de cada tipo
   const result = await db
     .select()
     .from(planilhasWord)
     .where(eq(planilhasWord.userId, userId))
     .orderBy(desc(planilhasWord.dataGeracao));
   
-  // Agrupar por tipo e pegar apenas a mais recente
   const porTipo = result.reduce((acc, p) => {
     if (!acc[p.tipo]) {
       acc[p.tipo] = p;
@@ -331,4 +348,233 @@ export async function listarPlanilhasWord(userId: number) {
   }, {} as Record<string, typeof result[0]>);
   
   return Object.values(porTipo);
+}
+
+
+// ============================================================
+// FUNÇÕES DE IA - APRENDIZADO DE MÁQUINA
+// ============================================================
+
+/**
+ * Registrar uma decisão de programação no histórico.
+ * Chamada toda vez que o usuário confirma uma programação.
+ */
+export async function registrarDecisao(data: InsertHistoricoDecisao) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(historicoDecisoes).values(data);
+  return result;
+}
+
+/**
+ * Buscar histórico de decisões para uma referência específica.
+ */
+export async function buscarHistoricoDecisoes(userId: number, referencia?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const condicoes = [eq(historicoDecisoes.userId, userId)];
+  if (referencia) {
+    condicoes.push(eq(historicoDecisoes.referencia, referencia));
+  }
+  
+  return await db.select().from(historicoDecisoes)
+    .where(and(...condicoes))
+    .orderBy(desc(historicoDecisoes.createdAt))
+    .limit(500);
+}
+
+/**
+ * Buscar padrões de alocação aprendidos pela IA.
+ */
+export async function buscarPadroesAlocacao(userId: number, referencia?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const condicoes = [eq(padroesAlocacao.userId, userId)];
+  if (referencia) {
+    condicoes.push(eq(padroesAlocacao.referencia, referencia));
+  }
+  
+  return await db.select().from(padroesAlocacao)
+    .where(and(...condicoes))
+    .orderBy(desc(padroesAlocacao.scoreTotal));
+}
+
+/**
+ * Atualizar ou criar padrão de alocação.
+ * Chamada após cada decisão para atualizar os scores.
+ */
+export async function atualizarPadraoAlocacao(userId: number, data: {
+  referencia: string;
+  maquinaId: number;
+  tearNome: string;
+  larguraPreferida?: string;
+  corBorrachaPreferida?: string;
+  sucesso?: boolean;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Buscar padrão existente
+  const existente = await db.select().from(padroesAlocacao)
+    .where(and(
+      eq(padroesAlocacao.userId, userId),
+      eq(padroesAlocacao.referencia, data.referencia),
+      eq(padroesAlocacao.maquinaId, data.maquinaId)
+    ))
+    .limit(1);
+  
+  if (existente.length > 0) {
+    // Atualizar padrão existente
+    const atual = existente[0];
+    const novoTotal = atual.totalAlocacoes + 1;
+    const novoScoreFrequencia = Math.min(100, novoTotal * 5); // +5 por alocação, max 100
+    const novoScoreSucesso = data.sucesso !== false 
+      ? Math.min(100, atual.scoreSucesso + 2) 
+      : Math.max(0, atual.scoreSucesso - 5);
+    const novoScoreTotal = Math.round((novoScoreFrequencia + novoScoreSucesso + atual.scoreAgrupamento) / 3);
+    
+    await db.update(padroesAlocacao).set({
+      scoreFrequencia: novoScoreFrequencia,
+      scoreSucesso: novoScoreSucesso,
+      scoreTotal: novoScoreTotal,
+      totalAlocacoes: novoTotal,
+      ultimaAlocacao: new Date(),
+      larguraPreferida: data.larguraPreferida || atual.larguraPreferida,
+      corBorrachaPreferida: data.corBorrachaPreferida || atual.corBorrachaPreferida,
+    }).where(eq(padroesAlocacao.id, atual.id));
+  } else {
+    // Criar novo padrão
+    await db.insert(padroesAlocacao).values({
+      userId,
+      referencia: data.referencia,
+      maquinaId: data.maquinaId,
+      tearNome: data.tearNome,
+      scoreFrequencia: 5,
+      scoreSucesso: 50,
+      scoreAgrupamento: 50,
+      scoreTotal: 35,
+      totalAlocacoes: 1,
+      ultimaAlocacao: new Date(),
+      larguraPreferida: data.larguraPreferida,
+      corBorrachaPreferida: data.corBorrachaPreferida,
+    });
+  }
+}
+
+/**
+ * Atualizar regras de compatibilidade entre referências.
+ * Chamada quando duas referências são programadas na mesma máquina.
+ */
+export async function atualizarRegraCompatibilidade(userId: number, data: {
+  referencia1: string;
+  referencia2: string;
+  maquinaId: number;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Normalizar ordem das referências para evitar duplicatas
+  const [ref1, ref2] = [data.referencia1, data.referencia2].sort();
+  
+  const existente = await db.select().from(regrasCompatibilidade)
+    .where(and(
+      eq(regrasCompatibilidade.userId, userId),
+      eq(regrasCompatibilidade.referencia1, ref1),
+      eq(regrasCompatibilidade.referencia2, ref2)
+    ))
+    .limit(1);
+  
+  if (existente.length > 0) {
+    const atual = existente[0];
+    const novasVezes = atual.vezesJuntas + 1;
+    const novoScore = Math.min(100, 50 + novasVezes * 5);
+    
+    await db.update(regrasCompatibilidade).set({
+      vezesJuntas: novasVezes,
+      scoreCompatibilidade: novoScore,
+      maquinaIdPreferida: data.maquinaId,
+    }).where(eq(regrasCompatibilidade.id, atual.id));
+  } else {
+    await db.insert(regrasCompatibilidade).values({
+      userId,
+      referencia1: ref1,
+      referencia2: ref2,
+      vezesJuntas: 1,
+      scoreCompatibilidade: 55,
+      maquinaIdPreferida: data.maquinaId,
+    });
+  }
+}
+
+/**
+ * Recalcular scores de agrupamento para padrões de alocação.
+ * Baseado nas regras de compatibilidade aprendidas.
+ */
+export async function recalcularScoresAgrupamento(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Buscar todos os padrões do usuário
+  const padroes = await db.select().from(padroesAlocacao)
+    .where(eq(padroesAlocacao.userId, userId));
+  
+  // Buscar todas as regras de compatibilidade
+  const regras = await db.select().from(regrasCompatibilidade)
+    .where(eq(regrasCompatibilidade.userId, userId));
+  
+  // Para cada padrão, calcular score de agrupamento
+  for (const padrao of padroes) {
+    let scoreAgrupamento = 50; // Base
+    
+    // Buscar regras que envolvem esta referência nesta máquina
+    const regrasRelevantes = regras.filter(
+      r => (r.referencia1 === padrao.referencia || r.referencia2 === padrao.referencia) &&
+           r.maquinaIdPreferida === padrao.maquinaId
+    );
+    
+    if (regrasRelevantes.length > 0) {
+      const mediaCompatibilidade = regrasRelevantes.reduce(
+        (sum, r) => sum + r.scoreCompatibilidade, 0
+      ) / regrasRelevantes.length;
+      scoreAgrupamento = Math.round(mediaCompatibilidade);
+    }
+    
+    const novoScoreTotal = Math.round(
+      (padrao.scoreFrequencia + padrao.scoreSucesso + scoreAgrupamento) / 3
+    );
+    
+    await db.update(padroesAlocacao).set({
+      scoreAgrupamento,
+      scoreTotal: novoScoreTotal,
+    }).where(eq(padroesAlocacao.id, padrao.id));
+  }
+}
+
+/**
+ * Obter estatísticas da IA para exibir no dashboard.
+ */
+export async function obterEstatisticasIA(userId: number) {
+  const db = await getDb();
+  if (!db) return { totalDecisoes: 0, totalPadroes: 0, aceitacaoIA: 0 };
+  
+  const decisoes = await db.select().from(historicoDecisoes)
+    .where(eq(historicoDecisoes.userId, userId));
+  
+  const padroes = await db.select().from(padroesAlocacao)
+    .where(eq(padroesAlocacao.userId, userId));
+  
+  const totalDecisoes = decisoes.length;
+  const sugestoesAceitas = decisoes.filter(d => d.usuarioAceitouSugestao).length;
+  const sugestoesFeitas = decisoes.filter(d => d.foiSugestaoIA).length;
+  const aceitacaoIA = sugestoesFeitas > 0 ? Math.round((sugestoesAceitas / sugestoesFeitas) * 100) : 0;
+  
+  return {
+    totalDecisoes,
+    totalPadroes: padroes.length,
+    aceitacaoIA,
+    topPadroes: padroes.sort((a, b) => b.scoreTotal - a.scoreTotal).slice(0, 10),
+  };
 }

@@ -1,18 +1,11 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean, date } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean, date, json, float } from "drizzle-orm/mysql-core";
 import { relations } from "drizzle-orm";
 
 /**
  * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
  */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -26,13 +19,14 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// Tabela de máquinas/teares
+// Tabela de máquinas/teares - com soft delete
 export const maquinas = mysqlTable("maquinas", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
   nome: varchar("nome", { length: 255 }).notNull(),
   descricao: text("descricao"),
   ativa: boolean("ativa").default(true).notNull(),
+  deletedAt: timestamp("deletedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -40,7 +34,7 @@ export const maquinas = mysqlTable("maquinas", {
 export type Maquina = typeof maquinas.$inferSelect;
 export type InsertMaquina = typeof maquinas.$inferInsert;
 
-// Tabela de ordens de produção
+// Tabela de ordens de produção - com soft delete
 export const ordensProducao = mysqlTable("ordensProducao", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
@@ -62,6 +56,7 @@ export const ordensProducao = mysqlTable("ordensProducao", {
   tipoProducao: mysqlEnum("tipoProducao", ["REPOSICAO", "MONTAGEM"]).default("REPOSICAO").notNull(),
   sequencia: int("sequencia").default(0),
   observacoes: text("observacoes"),
+  deletedAt: timestamp("deletedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -69,7 +64,7 @@ export const ordensProducao = mysqlTable("ordensProducao", {
 export type OrdemProducao = typeof ordensProducao.$inferSelect;
 export type InsertOrdemProducao = typeof ordensProducao.$inferInsert;
 
-// Tabela de produtos
+// Tabela de produtos - com soft delete
 export const produtos = mysqlTable("produtos", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
@@ -81,6 +76,7 @@ export const produtos = mysqlTable("produtos", {
   corBorracha: varchar("corBorracha", { length: 100 }),
   descricao: text("descricao"),
   ativo: boolean("ativo").default(true).notNull(),
+  deletedAt: timestamp("deletedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -104,7 +100,7 @@ export const ordensProducaoRelacoes = relations(ordensProducao, ({ one }) => ({
   maquina: one(maquinas, { fields: [ordensProducao.maquinaId], references: [maquinas.id] }),
 }));
 
-// Tabela de montagens
+// Tabela de montagens - com soft delete
 export const montagens = mysqlTable("montagens", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
@@ -123,6 +119,7 @@ export const montagens = mysqlTable("montagens", {
   prioridade: varchar("prioridade", { length: 10 }).default("4°").notNull(),
   anotacoes: text("anotacoes"),
   ativo: boolean("ativo").default(true).notNull(),
+  deletedAt: timestamp("deletedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -136,7 +133,7 @@ export const montagesRelacoes = relations(montagens, ({ one }) => ({
   maquina: one(maquinas, { fields: [montagens.maquinaId], references: [maquinas.id] }),
 }));
 
-// Tabela de prioridades do dia
+// Tabela de prioridades do dia - com soft delete
 export const prioridades = mysqlTable("prioridades", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
@@ -147,6 +144,7 @@ export const prioridades = mysqlTable("prioridades", {
   ordem: int("ordem").default(1).notNull(),
   status: mysqlEnum("status", ["urgente", "alta", "media", "normal"]).default("normal").notNull(),
   data: date("data").notNull(),
+  deletedAt: timestamp("deletedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -173,3 +171,126 @@ export const planilhasWord = mysqlTable("planilhasWord", {
 
 export type PlanilhaWord = typeof planilhasWord.$inferSelect;
 export type InsertPlanilhaWord = typeof planilhasWord.$inferInsert;
+
+
+// ============================================================
+// TABELAS DE IA - APRENDIZADO DE MÁQUINA
+// ============================================================
+
+/**
+ * Histórico de decisões de programação.
+ * Cada vez que o usuário programa uma máquina, registra-se a decisão
+ * para que a IA aprenda com o padrão ao longo do tempo.
+ */
+export const historicoDecisoes = mysqlTable("historicoDecisoes", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  
+  // Dados da ordem programada
+  maquinaId: int("maquinaId").notNull(),
+  tearNome: varchar("tearNome", { length: 50 }).notNull(),
+  bocaAtribuida: int("bocaAtribuida").notNull(),
+  totalBocasMaquina: int("totalBocasMaquina").notNull(),
+  
+  // Características do produto
+  referencia: varchar("referencia", { length: 255 }).notNull(),
+  largura: varchar("largura", { length: 100 }),
+  cor: varchar("cor", { length: 100 }),
+  corBorracha: varchar("corBorracha", { length: 100 }),
+  metros: int("metros").default(0),
+  cliente: varchar("cliente", { length: 255 }),
+  
+  // Contexto da decisão
+  tipoProducao: mysqlEnum("tipoDecisao", ["REPOSICAO", "MONTAGEM"]).default("REPOSICAO").notNull(),
+  foiSugestaoIA: boolean("foiSugestaoIA").default(false).notNull(),
+  usuarioAceitouSugestao: boolean("usuarioAceitouSugestao").default(false),
+  tearSugeridoPelaIA: varchar("tearSugeridoPelaIA", { length: 50 }),
+  bocaSugeridaPelaIA: int("bocaSugeridaPelaIA"),
+  
+  // Resultado (preenchido depois)
+  producaoConcluida: boolean("producaoConcluida").default(false),
+  tempoRealMinutos: int("tempoRealMinutos"),
+  tempoEstimadoMinutos: int("tempoEstimadoMinutos"),
+  
+  // Ordens vizinhas (contexto de agrupamento)
+  referenciasVizinhas: text("referenciasVizinhas"), // JSON: ["EL389", "EL239"]
+  larguraVizinhas: text("larguraVizinhas"), // JSON: ["30", "45"]
+  coresVizinhas: text("coresVizinhas"), // JSON: ["PRETO", "BRANCO"]
+  corBorrachaVizinhas: text("corBorrachaVizinhas"), // JSON: ["PRETA", "BRANCA"]
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type HistoricoDecisao = typeof historicoDecisoes.$inferSelect;
+export type InsertHistoricoDecisao = typeof historicoDecisoes.$inferInsert;
+
+/**
+ * Padrões de alocação aprendidos pela IA.
+ * Armazena scores de compatibilidade entre referências, máquinas e bocas
+ * que são recalculados periodicamente com base no histórico.
+ */
+export const padroesAlocacao = mysqlTable("padroesAlocacao", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  
+  // Par referência → máquina
+  referencia: varchar("referencia", { length: 255 }).notNull(),
+  maquinaId: int("maquinaId").notNull(),
+  tearNome: varchar("tearNome", { length: 50 }).notNull(),
+  
+  // Scores aprendidos (0-100)
+  scoreFrequencia: int("scoreFrequencia").default(0).notNull(), // Quantas vezes foi alocado aqui
+  scoreSucesso: int("scoreSucesso").default(0).notNull(), // Taxa de conclusão com sucesso
+  scoreAgrupamento: int("scoreAgrupamento").default(0).notNull(), // Quão bem agrupa com vizinhos
+  scoreTotal: int("scoreTotal").default(0).notNull(), // Score combinado
+  
+  // Contexto
+  larguraPreferida: varchar("larguraPreferida", { length: 100 }),
+  corBorrachaPreferida: varchar("corBorrachaPreferida", { length: 100 }),
+  totalAlocacoes: int("totalAlocacoes").default(0).notNull(),
+  ultimaAlocacao: timestamp("ultimaAlocacao"),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type PadraoAlocacao = typeof padroesAlocacao.$inferSelect;
+export type InsertPadraoAlocacao = typeof padroesAlocacao.$inferInsert;
+
+/**
+ * Regras de compatibilidade aprendidas.
+ * Registra quais referências funcionam bem juntas na mesma máquina.
+ */
+export const regrasCompatibilidade = mysqlTable("regrasCompatibilidade", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  
+  // Par de referências
+  referencia1: varchar("referencia1", { length: 255 }).notNull(),
+  referencia2: varchar("referencia2", { length: 255 }).notNull(),
+  
+  // Scores de compatibilidade
+  vezesJuntas: int("vezesJuntas").default(0).notNull(),
+  scoreCompatibilidade: int("scoreCompatibilidade").default(50).notNull(), // 0-100
+  
+  // Contexto
+  maquinaIdPreferida: int("maquinaIdPreferida"),
+  larguraCompativel: boolean("larguraCompativel").default(true),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type RegraCompatibilidade = typeof regrasCompatibilidade.$inferSelect;
+export type InsertRegraCompatibilidade = typeof regrasCompatibilidade.$inferInsert;
+
+// Relações das tabelas de IA
+export const historicoDecisoesRelacoes = relations(historicoDecisoes, ({ one }) => ({
+  usuario: one(users, { fields: [historicoDecisoes.userId], references: [users.id] }),
+  maquina: one(maquinas, { fields: [historicoDecisoes.maquinaId], references: [maquinas.id] }),
+}));
+
+export const padroesAlocacaoRelacoes = relations(padroesAlocacao, ({ one }) => ({
+  usuario: one(users, { fields: [padroesAlocacao.userId], references: [users.id] }),
+  maquina: one(maquinas, { fields: [padroesAlocacao.maquinaId], references: [maquinas.id] }),
+}));

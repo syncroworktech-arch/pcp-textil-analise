@@ -19,6 +19,9 @@ export default function NovaOrdem() {
   const { adicionarOrdem, ordens } = useOrdens();
   const { produtos, obterProduto, adicionarProduto } = useProdutos();
   const criarMontagemMutation = trpc.montagens.criar.useMutation();
+  const registrarDecisaoMutation = trpc.ia.registrarDecisao.useMutation();
+  const { data: padroesIA } = trpc.ia.buscarPadroes.useQuery({ referencia: undefined });
+  const { data: estatisticasIA } = trpc.ia.estatisticas.useQuery();
   
   const [formData, setFormData] = useState({
     op: '',
@@ -170,7 +173,15 @@ export default function NovaOrdem() {
       return;
     }
 
-    // Usar recomendador inteligente
+    // Usar recomendador inteligente com padrões aprendidos pela IA
+    const padroesAprendidos = padroesIA?.map(p => ({
+      referencia: p.referencia,
+      maquinaId: p.maquinaId,
+      tearNome: p.tearNome,
+      scoreTotal: p.scoreTotal,
+      totalAlocacoes: p.totalAlocacoes,
+    }));
+
     const recomendacaoIA = recomendarTearInteligente(
       formData.referencia,
       parseFloat(formData.largura),
@@ -178,7 +189,8 @@ export default function NovaOrdem() {
       corBorrachaFormData,
       parseFloat(formData.metros),
       formData.cliente,
-      ordens
+      ordens,
+      padroesAprendidos
     );
 
     if (!recomendacaoIA) {
@@ -286,6 +298,36 @@ export default function NovaOrdem() {
           prioridade: '3°',
         });
       }
+    });
+
+    // REGISTRAR DECISÃO NA IA para aprendizado
+    const maquinaIdNum = parseInt(tearEditado?.replace('TEAR-', '') || '1');
+    const ordensNoTear = ordens.filter(o => o.tearAtribuido === tearEditado);
+    const referenciasVizinhas = Array.from(new Set(ordensNoTear.map(o => o.referencia).filter(Boolean)));
+    const larguraVizinhas = Array.from(new Set(ordensNoTear.map(o => String(o.largura)).filter(Boolean)));
+    const coresVizinhas = Array.from(new Set(ordensNoTear.map(o => o.cor).filter(Boolean)));
+    const corBorrachaVizinhas = Array.from(new Set(ordensNoTear.map(o => o.corBorracha || '').filter(Boolean)));
+
+    registrarDecisaoMutation.mutate({
+      maquinaId: maquinaIdNum,
+      tearNome: tearEditado || '',
+      bocaAtribuida: bocasDistribuidas[0],
+      totalBocasMaquina: todasTeares.find(t => t.id === tearEditado)?.bocas || 1,
+      referencia: formData.referencia,
+      largura: formData.largura,
+      cor: formData.cor,
+      corBorracha: corBorrachaFormData || undefined,
+      metros: parseFloat(formData.metros),
+      cliente: formData.cliente,
+      tipoProducao: tipoProducao,
+      foiSugestaoIA: true,
+      usuarioAceitouSugestao: tearEditado === recomendacao.tear.id,
+      tearSugeridoPelaIA: recomendacao.tear.id,
+      bocaSugeridaPelaIA: recomendacao.bocaSugerida || bocasDistribuidas[0],
+      referenciasVizinhas: JSON.stringify(referenciasVizinhas),
+      larguraVizinhas: JSON.stringify(larguraVizinhas),
+      coresVizinhas: JSON.stringify(coresVizinhas),
+      corBorrachaVizinhas: JSON.stringify(corBorrachaVizinhas),
     });
 
     setOrdemConfirmada(true);
@@ -488,11 +530,53 @@ export default function NovaOrdem() {
                       <p className="font-mono text-sm text-blue-900">
                         <strong>💡 Por quê:</strong> {recomendacao.motivo}
                       </p>
+                      {recomendacao.motivosDetalhados && recomendacao.motivosDetalhados.length > 1 && (
+                        <div className="mt-2 space-y-1">
+                          {recomendacao.motivosDetalhados.slice(1).map((m: string, i: number) => (
+                            <p key={i} className="font-mono text-xs text-blue-700">• {m}</p>
+                          ))}
+                        </div>
+                      )}
                       {recomendacao.sequenciaRecomendada && (
                         <p className="font-mono text-xs text-blue-700 mt-2">
                           📋 {recomendacao.sequenciaRecomendada}
                         </p>
                       )}
+                      {recomendacao.confianca !== undefined && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <span className="font-mono text-xs text-blue-700">Confiança IA:</span>
+                          <div className="flex-1 bg-blue-200 rounded-full h-2 max-w-32">
+                            <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${Math.min(100, recomendacao.confianca)}%` }} />
+                          </div>
+                          <span className="font-mono text-xs font-bold text-blue-900">{recomendacao.confianca}%</span>
+                        </div>
+                      )}
+                      {recomendacao.bocasRecomendadas && recomendacao.bocasRecomendadas.length > 0 && (
+                        <p className="font-mono text-xs text-blue-700 mt-2">
+                          🔧 Bocas (meio→fora): {recomendacao.bocasRecomendadas.join(' → ')}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Estatísticas da IA */}
+                  {estatisticasIA && estatisticasIA.totalDecisoes > 0 && (
+                    <div className="p-3 bg-purple-50 border-l-4 border-purple-500 rounded">
+                      <p className="font-mono text-xs text-purple-900 font-bold">🧠 INTELIGÊNCIA ARTIFICIAL</p>
+                      <div className="grid grid-cols-3 gap-2 mt-2">
+                        <div className="text-center">
+                          <p className="font-mono text-lg font-bold text-purple-700">{estatisticasIA.totalDecisoes}</p>
+                          <p className="font-mono text-xs text-purple-600">Decisões</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="font-mono text-lg font-bold text-purple-700">{estatisticasIA.totalPadroes}</p>
+                          <p className="font-mono text-xs text-purple-600">Padrões</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="font-mono text-lg font-bold text-purple-700">{estatisticasIA.aceitacaoIA}%</p>
+                          <p className="font-mono text-xs text-purple-600">Aceitação</p>
+                        </div>
+                      </div>
                     </div>
                   )}
 
