@@ -395,7 +395,13 @@ export default function Montagens() {
     // Exibição normal
     let displayValue = valor;
     if (campo === "entrada" || campo === "saida" || campo === "entrega") {
-      displayValue = formatarData(valor);
+      // Formatar data: DD/MM/YYYY para tela, DD/MM para impressão
+      if (!valor) {
+        displayValue = "";
+      } else {
+        const dataCompleta = formatarData(valor);
+        displayValue = dataCompleta;
+      }
     }
     // Para OP, exibir apenas o número (remover "BOCA4", etc)
     if (campo === "op" && valor) {
@@ -498,32 +504,33 @@ export default function Montagens() {
   return (
     <DashboardLayout>
       <div className="p-6">
-        {/* Cabeçalho para impressão */}
-        <div className="print-header hidden print:block">
-          <h1 className="text-xl font-bold font-mono">PLANILHA DE MONTAGENS</h1>
-          <p className="text-sm text-gray-700">
-            Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt) 
-              ? montagens.reduce((max, m) => {
-                  if (!max) return m.updatedAt ? new Date(m.updatedAt).toLocaleString('pt-BR') : '';
-                  if (!m.updatedAt) return max;
-                  return new Date(m.updatedAt) > new Date(max) ? new Date(m.updatedAt).toLocaleString('pt-BR') : max;
-                }, '') || new Date().toLocaleString('pt-BR')
-              : new Date().toLocaleString('pt-BR')}
-          </p>
-          <p className="text-sm text-gray-700">
-            {filtroTear === "todos" ? `Total: ${montagens.length} montagens` : `Tear ${filtroTear} - ${montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens`}
-          </p>
-        </div>
-
         {/* Cabeçalho para tela */}
         <h1 className="text-3xl font-bold font-mono mb-2 print:hidden">PLANILHA DE MONTAGENS</h1>
         
-        {/* Cabeçalho para impressão */}
-        <h1 className="hidden print:block text-2xl font-bold font-mono mb-4 text-center">PLANILHA DE MONTAGENS</h1>
+        {/* Cabeçalho para impressão - Única vez */}
+        <div className="hidden print:block text-center mb-4">
+          <h1 className="text-lg font-bold font-mono mb-1">PLANILHA DE MONTAGENS</h1>
+          <p className="text-xs">
+            Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt) 
+              ? (() => {
+                  const maxDate = montagens.reduce((max, m) => {
+                    if (!m.updatedAt) return max;
+                    const date = new Date(m.updatedAt);
+                    return !max || date > max ? date : max;
+                  }, null as Date | null);
+                  return maxDate ? `${maxDate.getDate().toString().padStart(2, '0')}/${(maxDate.getMonth() + 1).toString().padStart(2, '0')} ${maxDate.getHours().toString().padStart(2, '0')}:${maxDate.getMinutes().toString().padStart(2, '0')}` : '';
+                })()
+              : ''}
+          </p>
+          <p className="text-xs">
+            {filtroTear === "todos" ? `Total: ${montagens.length} montagens` : `Tear ${filtroTear}: ${montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens`}
+          </p>
+        </div>
+
         <p className="text-sm text-gray-500 mb-2 print:hidden">
           Clique em qualquer célula para editar • Total: {filtroTear === "todos" ? montagens.length : montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens {filtroTear !== "todos" && `(Tear ${filtroTear})`}
         </p>
-        <p className="text-yellow-500 font-mono text-sm mb-4 font-bold print:block">
+        <p className="text-yellow-500 font-mono text-sm mb-4 font-bold print:hidden">
           Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt) 
             ? montagens.reduce((max, m) => {
                 if (!max) return m.updatedAt ? new Date(m.updatedAt).toLocaleString('pt-BR') : '';
@@ -690,13 +697,13 @@ export default function Montagens() {
                     <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
                       {renderCelula(montagem, "metros")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs" data-field="entrada" data-short-date={montagem.entrada ? (() => { const d = formatarData(montagem.entrada); return d ? d.substring(0, 5) : ''; })() : ''}>
                       {renderCelula(montagem, "entrada")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hide-on-print">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hide-on-print" data-field="saida" data-short-date={montagem.saida ? (() => { const d = formatarData(montagem.saida); return d ? d.substring(0, 5) : ''; })() : ''}>
                       {renderCelula(montagem, "saida")}
                     </td>
-                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
+                    <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs" data-field="entrega" data-short-date={montagem.entrega ? (() => { const d = formatarData(montagem.entrega); return d ? d.substring(0, 5) : ''; })() : ''}>
                       {renderCelula(montagem, "entrega")}
                     </td>
                     <td className="border-2 border-gray-300 px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">

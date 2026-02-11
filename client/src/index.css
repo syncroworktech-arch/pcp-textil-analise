@@ -257,6 +257,76 @@
   .tear-separator td {
     border-top: 4px solid #dc2626 !important;
   }
+
+  /* Planilha de Montagens - Impressão Otimizada */
+  .montagens-print-container {
+    width: 100%;
+    overflow: visible !important;
+  }
+
+  .montagens-print-container table {
+    width: 100%;
+    font-size: 8px !important;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-family: 'Courier New', Courier, monospace !important;
+  }
+
+  .montagens-print-container th,
+  .montagens-print-container td {
+    padding: 2px 1px !important;
+    border: 1px solid #000 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: normal !important;
+  }
+
+  .montagens-print-container th {
+    font-weight: bold !important;
+    font-size: 8px !important;
+    padding: 3px 1px !important;
+  }
+
+  /* Ocultar coluna AÇÕES na impressão */
+  .montagens-print-container th:last-child,
+  .montagens-print-container td:last-child {
+    display: none !important;
+  }
+
+  /* Formatar datas como DD/MM (sem ano) na impressão */
+  .montagens-print-container td[data-field="entrada"]::after,
+  .montagens-print-container td[data-field="saida"]::after,
+  .montagens-print-container td[data-field="entrega"]::after {
+    content: attr(data-short-date);
+  }
+
+  .montagens-print-container td[data-field="entrada"] span,
+  .montagens-print-container td[data-field="saida"] span,
+  .montagens-print-container td[data-field="entrega"] span {
+    display: none;
+  }
+
+  /* Evitar quebra de linha entre páginas */
+  .montagens-print-container tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .montagens-print-container thead {
+    display: table-header-group !important;
+  }
+
+  .montagens-print-container tbody {
+    display: table-row-group !important;
+  }
+
+  .montagens-print-container th {
+    background-color: #000 !important;
+    color: #fff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   
   /* Relatório Diário - mesmo estilo da Planilha de Montagens */
   .relatorio-print-container {

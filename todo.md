@@ -686,3 +686,12 @@
 - [x] Substituir Select por campo com pesquisa e lupa no seletor de referência
 - [x] Permitir digitar para filtrar produtos por referência ou nome
 - [x] Testar funcionalidade de pesquisa
+
+
+## Correção de Impressão - Planilha de Montagens (Concluído)
+- [x] Mostrar "Última alteração" apenas uma vez no topo
+- [x] Otimizar e reduzir tamanho de cada campo ao máximo (fonte 8px)
+- [x] Datas devem mostrar apenas DD/MM (sem ano)
+- [x] Campo de anotações deve aparecer por último
+- [x] Remover coluna de ações da impressão
+- [x] Testar impressão e validar layout
