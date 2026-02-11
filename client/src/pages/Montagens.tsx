@@ -23,6 +23,7 @@ interface Montagem {
   status: string;
   prioridade: string;
   anotacoes: string | null;
+  tipoProducao?: 'REPOSICAO' | 'MONTAGEM';
   updatedAt?: string | Date | null;
 }
 
@@ -487,9 +488,17 @@ export default function Montagens() {
       const match = opStr.match(/^(\d+)/);
       displayValue = match ? match[1] : opStr;
     }
-    // Para BOCA, exibir o valor ou vazio
+    // Para BOCA, exibir o valor ou vazio + indicador M se for montagem
     if (campo === "boca") {
-      displayValue = valor || "";
+      const ehMontagem = montagem.tipoProducao === 'MONTAGEM';
+      displayValue = (
+        <div className="flex items-center gap-1">
+          <span>{valor || ""}</span>
+          {ehMontagem && (
+            <span className="text-red-600 font-bold text-sm">M</span>
+          )}
+        </div>
+      );
     }
     // Para maquinaId, exibir o ID do tear
     if (campo === "maquinaId") {

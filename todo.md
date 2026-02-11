@@ -785,3 +785,12 @@
 - [x] Adicionar fallback: sempre mostrar bloco de configurações (N/A se não encontrar)
 - [x] Adicionar mensagem de aviso se máquina não estiver cadastrada
 - [x] Testar impressão com informações da máquina visíveis
+
+
+## Indicador "M" para Montagens (Concluído)
+- [x] Usar campo existente `tipoProducao` (REPOSICAO/MONTAGEM) na tabela de ordens
+- [x] Exibir "M" em vermelho ao lado do número da boca quando tipoProducao = MONTAGEM
+- [x] Adicionar checkbox no Relatório Diário para marcar/desmarcar como montagem
+- [x] Sincronizar automaticamente com Planilha de Montagens (mesmo campo tipoProducao)
+- [x] Checkbox oculto na impressão, "M" visível na tela e impressão
+- [x] Testar marcação manual e sincronização automática

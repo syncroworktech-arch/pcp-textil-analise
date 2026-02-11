@@ -250,7 +250,29 @@ export default function Relatorio() {
     
     // Valor formatado para exibição
     let valorExibicao = valor;
-    if (campo === 'largura') {
+    if (campo === 'numeroBoca') {
+      // Adicionar "M" ao lado da boca se for montagem
+      const ehMontagem = ordem.tipoProducao === 'MONTAGEM';
+      valorExibicao = (
+        <div className="flex items-center gap-2 justify-between">
+          <div className="flex items-center gap-1">
+            <span>{valor}</span>
+            {ehMontagem && (
+              <span className="text-red-600 font-bold text-sm">M</span>
+            )}
+          </div>
+          <Checkbox
+            checked={ehMontagem}
+            onCheckedChange={(checked) => {
+              const novoTipo = checked ? 'MONTAGEM' : 'REPOSICAO';
+              atualizarOrdem(ordem.id, { tipoProducao: novoTipo });
+            }}
+            className="h-3 w-3 print:hidden"
+            title="Marcar como montagem"
+          />
+        </div>
+      );
+    } else if (campo === 'largura') {
       valorExibicao = `${valor}mm`;
     } else if (campo === 'metros') {
       valorExibicao = `${valor}m`;
