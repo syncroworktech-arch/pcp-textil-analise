@@ -39,9 +39,11 @@ export default function Montagens() {
 
   // Carregar montagens do banco
   const { data: montagensDb } = trpc.montagens.listar.useQuery();
+  const { data: maquinasDb } = trpc.maquinas.listar.useQuery();
   const atualizarMontagem = trpc.montagens.atualizar.useMutation();
   const removerMontagem = trpc.montagens.remover.useMutation();
   const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
+  const registrarEdicaoIA = trpc.ia.registrarEdicaoManual.useMutation();
 
   useEffect(() => {
     if (montagensDb) {
@@ -313,6 +315,28 @@ export default function Montagens() {
           );
           setMontagensAlteradas(true);
           toast.success("Campo atualizado");
+          
+          // Registrar edição manual na IA para aprendizado
+          try {
+            const montagem = montagens.find(m => m.id === montagemId);
+            const tear = maquinasDb?.find(t => t.id === montagem?.maquinaId);
+            if (montagem && tear && montagem.referencia) {
+              registrarEdicaoIA.mutate({
+                maquinaId: montagem.maquinaId,
+                tearNome: tear.nome || `TEAR-${tear.id}`,
+                bocaAtribuida: montagem.boca || 1,
+                totalBocasMaquina: tear.bocas || 8,
+                referencia: montagem.referencia,
+                largura: montagem.largura || undefined,
+                cor: montagem.cor || undefined,
+                metros: montagem.metros ? Number(montagem.metros) : undefined,
+                tipoProducao: 'MONTAGEM',
+                tipoEdicao: `edicao_montagem_${campo}`,
+              });
+            }
+          } catch (e) {
+            // Silenciar erro de registro de IA
+          }
         },
         onError: (error) => {
           toast.error(`Erro ao atualizar: ${error.message}`);

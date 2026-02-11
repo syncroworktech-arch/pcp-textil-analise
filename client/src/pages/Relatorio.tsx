@@ -14,6 +14,26 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { gerarWordRelatorio, baixarWord, abrirWordAutomaticamente } from "@/lib/wordGenerator";
 import { toast } from "sonner";
 
+// Hook para registrar edições manuais na IA
+const useRegistrarEdicaoManual = () => {
+  const registrar = trpc.ia.registrarEdicaoManual.useMutation();
+  return (dados: {
+    maquinaId: number;
+    tearNome: string;
+    bocaAtribuida: number;
+    totalBocasMaquina: number;
+    referencia: string;
+    largura?: string;
+    cor?: string;
+    corBorracha?: string;
+    metros?: number;
+    cliente?: string;
+    tipoEdicao: string;
+  }) => {
+    registrar.mutate(dados);
+  };
+};
+
 const formatarData = (data: string | Date | null | undefined, apenasdiaMes: boolean = false): string => {
   if (!data) return '';
   try {
@@ -33,6 +53,7 @@ export default function Relatorio() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
   const { data: maquinas } = trpc.maquinas.listar.useQuery();
   const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
+  const registrarEdicaoManual = useRegistrarEdicaoManual();
   
   const teares = maquinas || [];
   const [tearsSelecionados, setTearsSelecionados] = useState<number[]>([teares[0]?.id || 0]);
@@ -161,12 +182,34 @@ export default function Relatorio() {
       }
       
       atualizarOrdem(ordemId, atualizacao);
+      
+      // Registrar edição manual na IA para aprendizado
+      try {
+        const tear = teares.find(t => t.id === ordem.maquinaId);
+        if (tear && ordem.referencia) {
+          registrarEdicaoManual({
+            maquinaId: ordem.maquinaId || tear.id,
+            tearNome: tear.nome || `TEAR-${tear.id}`,
+            bocaAtribuida: ordem.numeroBoca || 1,
+            totalBocasMaquina: tear.bocas || 8,
+            referencia: ordem.referencia,
+            largura: String(ordem.largura || ''),
+            cor: ordem.cor || undefined,
+            corBorracha: ordem.corBorracha || undefined,
+            metros: typeof ordem.metros === 'number' ? ordem.metros : undefined,
+            cliente: ordem.cliente || undefined,
+            tipoEdicao: 'edicao_campo',
+          });
+        }
+      } catch (e) {
+        // Silenciar erro de registro de IA
+      }
     } catch (erro) {
       console.error(`Erro ao salvar edição de ${campo}:`, erro);
     }
     
     cancelarEdicaoCelula(ordemId, campo);
-  }, [edicaoMap, ordens, atualizarOrdem]);
+  }, [edicaoMap, ordens, atualizarOrdem, teares, registrarEdicaoManual]);
 
   // Cancelar edição de célula
   const cancelarEdicaoCelula = useCallback((ordemId: number | string, campo: string) => {

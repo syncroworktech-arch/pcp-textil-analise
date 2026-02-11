@@ -19,12 +19,18 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// Tabela de máquinas/teares - com soft delete
+// Tabela de máquinas/teares - com soft delete e campos expandidos
 export const maquinas = mysqlTable("maquinas", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
   nome: varchar("nome", { length: 255 }).notNull(),
   descricao: text("descricao"),
+  tipo: varchar("tipo", { length: 50 }).default("CHINESA"), // CHINESA, IVASA
+  bocas: int("bocas").default(8),
+  larguraMaxima: int("larguraMaxima").default(55),
+  alimentador: varchar("alimentador", { length: 10 }).default("COM"), // COM, SEM
+  velocidadeMedia: int("velocidadeMedia").default(25),
+  produtosCompativeis: text("produtosCompativeis"), // JSON array: ["EL389", "EL016"]
   ativa: boolean("ativa").default(true).notNull(),
   deletedAt: timestamp("deletedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -206,6 +212,10 @@ export const historicoDecisoes = mysqlTable("historicoDecisoes", {
   usuarioAceitouSugestao: boolean("usuarioAceitouSugestao").default(false),
   tearSugeridoPelaIA: varchar("tearSugeridoPelaIA", { length: 50 }),
   bocaSugeridaPelaIA: int("bocaSugeridaPelaIA"),
+  
+  // Indica se foi edição manual (reposição manual, drag & drop, etc.)
+  foiEdicaoManual: boolean("foiEdicaoManual").default(false),
+  tipoEdicao: varchar("tipoEdicao", { length: 50 }), // "reposicao_manual", "drag_drop", "edicao_campo", "nova_ordem"
   
   // Resultado (preenchido depois)
   producaoConcluida: boolean("producaoConcluida").default(false),

@@ -740,3 +740,16 @@
 ## Negrito na Impressão - Relatório Diário (Concluído)
 - [x] Aplicar font-weight: bold em todas as células da tabela na impressão
 - [x] Testar visibilidade com negrito
+
+
+## Persistência de Alterações Manuais + Gestão de Máquinas (Concluído)
+- [x] Salvar todas as edições manuais no banco de dados automaticamente
+- [x] IA aprender com reposições e alterações manuais feitas pelo usuário
+- [x] Registrar decisões manuais no histórico de decisões da IA
+- [x] Tabela de máquinas no banco de dados com campos expandidos (tipo, bocas, larguraMax, alimentador, velocidade, produtosCompativeis)
+- [x] CRUD de máquinas: adicionar, editar, remover teares
+- [x] Página de gestão de máquinas em Configurações > Máquinas
+- [x] Migrar referências de teares estáticos para banco de dados
+- [x] Registrar edições manuais no Relatório Diário para aprendizado da IA
+- [x] Registrar edições manuais na Planilha de Montagens para aprendizado da IA
+- [x] Testes automatizados para novas funcionalidades (180 testes passando)

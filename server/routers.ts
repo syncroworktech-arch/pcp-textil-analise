@@ -5,12 +5,12 @@ import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import { 
   getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, 
-  buscarOrdensSimilares, getMaquinasPorUsuario, criarMaquina, 
+  buscarOrdensSimilares, getMaquinasPorUsuario, criarMaquina, atualizarMaquina, removerMaquina,
   getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto, 
   getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, 
   getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade, 
   limparPrioridadesDoDia, salvarPlanilhaWord, listarPlanilhasWord,
-  registrarDecisao, buscarHistoricoDecisoes, buscarPadroesAlocacao,
+  registrarDecisao, registrarEdicaoManual, buscarHistoricoDecisoes, buscarPadroesAlocacao,
   atualizarPadraoAlocacao, atualizarRegraCompatibilidade, 
   recalcularScoresAgrupamento, obterEstatisticasIA
 } from "./db";
@@ -106,6 +106,12 @@ export const appRouter = router({
       .input(z.object({
         nome: z.string(),
         descricao: z.string().optional(),
+        tipo: z.string().optional(),
+        bocas: z.number().optional(),
+        larguraMaxima: z.number().optional(),
+        alimentador: z.string().optional(),
+        velocidadeMedia: z.number().optional(),
+        produtosCompativeis: z.string().optional(),
       }))
       .mutation(({ ctx, input }) =>
         criarMaquina({
@@ -113,6 +119,25 @@ export const appRouter = router({
           ...input,
         })
       ),
+    atualizar: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        nome: z.string().optional(),
+        descricao: z.string().optional(),
+        tipo: z.string().optional(),
+        bocas: z.number().optional(),
+        larguraMaxima: z.number().optional(),
+        alimentador: z.string().optional(),
+        velocidadeMedia: z.number().optional(),
+        produtosCompativeis: z.string().optional(),
+      }))
+      .mutation(({ input }) => {
+        const { id, ...data } = input;
+        return atualizarMaquina(id, data);
+      }),
+    remover: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(({ input }) => removerMaquina(input.id)),
   }),
 
   produtos: router({
@@ -303,6 +328,27 @@ export const appRouter = router({
   // ROTAS DE IA - APRENDIZADO DE MÁQUINA
   // ============================================================
   ia: router({
+    // Registrar edição manual (chamado quando usuário altera manualmente)
+    registrarEdicaoManual: protectedProcedure
+      .input(z.object({
+        maquinaId: z.number(),
+        tearNome: z.string(),
+        bocaAtribuida: z.number(),
+        totalBocasMaquina: z.number(),
+        referencia: z.string(),
+        largura: z.string().optional(),
+        cor: z.string().optional(),
+        corBorracha: z.string().optional(),
+        metros: z.number().optional(),
+        cliente: z.string().optional(),
+        tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]).optional(),
+        tipoEdicao: z.string(),
+        referenciasVizinhas: z.string().optional(),
+      }))
+      .mutation(({ ctx, input }) =>
+        registrarEdicaoManual(ctx.user.id, input)
+      ),
+
     // Registrar decisão de programação (chamado ao confirmar programação)
     registrarDecisao: protectedProcedure
       .input(z.object({

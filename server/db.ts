@@ -108,7 +108,22 @@ export async function criarMaquina(data: any) {
 export async function atualizarMaquina(id: number, data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return await db.update(maquinas).set(data).where(eq(maquinas.id, id));
+  const { id: _, ...updateData } = data;
+  return await db.update(maquinas).set(updateData).where(eq(maquinas.id, id));
+}
+
+// SOFT DELETE para máquinas
+export async function removerMaquina(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return await db.update(maquinas).set({ ativa: false, deletedAt: new Date() }).where(eq(maquinas.id, id));
+}
+
+export async function getMaquinaById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(maquinas).where(eq(maquinas.id, id)).limit(1);
+  return result.length > 0 ? result[0] : null;
 }
 
 // ============ ORDENS DE PRODUÇÃO (com soft delete) ============
@@ -365,6 +380,60 @@ export async function registrarDecisao(data: InsertHistoricoDecisao) {
   
   const result = await db.insert(historicoDecisoes).values(data);
   return result;
+}
+
+/**
+ * Registrar edição manual no histórico da IA.
+ * Chamada quando o usuário faz qualquer alteração manual nas planilhas.
+ */
+export async function registrarEdicaoManual(userId: number, data: {
+  maquinaId: number;
+  tearNome: string;
+  bocaAtribuida: number;
+  totalBocasMaquina: number;
+  referencia: string;
+  largura?: string;
+  cor?: string;
+  corBorracha?: string;
+  metros?: number;
+  cliente?: string;
+  tipoProducao?: 'REPOSICAO' | 'MONTAGEM';
+  tipoEdicao: string; // "reposicao_manual", "drag_drop", "edicao_campo", "nova_ordem"
+  referenciasVizinhas?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Registrar no histórico como edição manual
+  await db.insert(historicoDecisoes).values({
+    userId,
+    maquinaId: data.maquinaId,
+    tearNome: data.tearNome,
+    bocaAtribuida: data.bocaAtribuida,
+    totalBocasMaquina: data.totalBocasMaquina,
+    referencia: data.referencia,
+    largura: data.largura,
+    cor: data.cor,
+    corBorracha: data.corBorracha,
+    metros: data.metros,
+    cliente: data.cliente,
+    tipoProducao: data.tipoProducao || 'REPOSICAO',
+    foiSugestaoIA: false,
+    foiEdicaoManual: true,
+    tipoEdicao: data.tipoEdicao,
+    referenciasVizinhas: data.referenciasVizinhas,
+  });
+  
+  // Atualizar padrão de alocação com a decisão manual
+  await atualizarPadraoAlocacao(userId, {
+    referencia: data.referencia,
+    maquinaId: data.maquinaId,
+    tearNome: data.tearNome,
+    larguraPreferida: data.largura,
+    corBorrachaPreferida: data.corBorracha,
+  });
+  
+  return { success: true };
 }
 
 /**
