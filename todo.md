@@ -680,3 +680,9 @@
 - [x] Interface para ver sugestões da IA ao programar máquinas
 - [x] Testes automatizados para lógica do meio para fora (34 testes passando)
 - [x] Testes automatizados para sistema de IA (159 testes totais passando)
+
+
+## Campo de Pesquisa com Lupa em Referência (Nova Ordem) (Concluído)
+- [x] Substituir Select por campo com pesquisa e lupa no seletor de referência
+- [x] Permitir digitar para filtrar produtos por referência ou nome
+- [x] Testar funcionalidade de pesquisa

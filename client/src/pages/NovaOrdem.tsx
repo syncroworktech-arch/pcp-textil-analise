@@ -7,8 +7,8 @@ import { useOrdens } from '@/contexts/OrdensContext';
 import { useProdutos } from '@/contexts/ProdutosContext';
 import { calcularDataSaidaPorHoras } from '@/lib/dateUtils';
 import { getTodosTeares, calcularTempoProducao } from "@/data/teares";
-import { AlertCircle, CheckCircle2, Plus, Zap } from "lucide-react";
-import { useState } from "react";
+import { AlertCircle, CheckCircle2, Plus, Search, X, Zap } from "lucide-react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { calcularDistribuicaoBocas } from "@/lib/bocasDistribution";
 import { recomendarTearInteligente } from "@/lib/recomendadorInteligente";
@@ -51,6 +51,12 @@ export default function NovaOrdem() {
   const [novaCorBorracha, setNovaCorBorracha] = useState('');
   const [corBorrachaFormData, setCorBorrachaFormData] = useState('');
   
+  // Estados para pesquisa de referência
+  const [refSearchTerm, setRefSearchTerm] = useState('');
+  const [refSearchOpen, setRefSearchOpen] = useState(false);
+  const refSearchInputRef = useRef<HTMLInputElement>(null);
+  const refDropdownRef = useRef<HTMLDivElement>(null);
+
   // Estados para editar tear e bocas
   const [tearEditado, setTearEditado] = useState<string | null>(null);
   const [bocasEditadas, setBocasEditadas] = useState<number | null>(null);
@@ -60,6 +66,36 @@ export default function NovaOrdem() {
 
   const todasTeares = getTodosTeares();
   const produtoSelecionado = produtos[formData.referencia];
+
+  // Filtrar produtos pela pesquisa
+  const produtosFiltrados = useMemo(() => {
+    const termo = refSearchTerm.toLowerCase().trim();
+    return Object.entries(produtos)
+      .filter(([ref, prod]: [string, any]) => {
+        if (!prod || !prod.nome) return false;
+        if (!termo) return true;
+        return (
+          ref.toLowerCase().includes(termo) ||
+          (prod.nome && prod.nome.toLowerCase().includes(termo)) ||
+          (prod.largura && String(prod.largura).includes(termo)) ||
+          (prod.cor && prod.cor.toLowerCase().includes(termo))
+        );
+      });
+  }, [produtos, refSearchTerm]);
+
+  // Fechar dropdown ao clicar fora
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        refDropdownRef.current && !refDropdownRef.current.contains(event.target as Node) &&
+        refSearchInputRef.current && !refSearchInputRef.current.contains(event.target as Node)
+      ) {
+        setRefSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   
   const handlePreviewCellChange = (cellKey: string, field: string, value: string) => {
     const currentData = previewEdicao.get(cellKey) || {};
@@ -380,23 +416,72 @@ export default function NovaOrdem() {
                   </div>
                 </div>
 
-                {/* Produto */}
-                <div>
+                {/* Produto - Campo de pesquisa com lupa */}
+                <div className="relative">
                   <Label className="font-mono font-bold text-xs">REFERÊNCIA*</Label>
-                  <Select value={formData.referencia} onValueChange={(value) => handleFormChange('referencia', value)}>
-                    <SelectTrigger className="brutalist-input text-sm mt-1">
-                      <SelectValue placeholder="Selecione um produto" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(produtos)
-                        .filter(([ref, prod]) => prod && prod.nome && prod.largura && prod.cor)
-                        .map(([ref, prod]) => (
-                          <SelectItem key={ref} value={ref}>
-                            {ref} - {prod.nome}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="relative mt-1">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-10" />
+                    <Input
+                      ref={refSearchInputRef}
+                      placeholder="Pesquisar referência ou nome..."
+                      value={refSearchOpen ? refSearchTerm : (formData.referencia ? `${formData.referencia}${produtoSelecionado ? ` - ${produtoSelecionado.nome}` : ''}` : '')}
+                      onChange={(e) => {
+                        setRefSearchTerm(e.target.value);
+                        if (!refSearchOpen) setRefSearchOpen(true);
+                      }}
+                      onFocus={() => {
+                        setRefSearchOpen(true);
+                        setRefSearchTerm('');
+                      }}
+                      className="brutalist-input text-sm pl-9 pr-8 h-10 md:h-9"
+                      autoComplete="off"
+                    />
+                    {formData.referencia && !refSearchOpen && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleFormChange('referencia', '');
+                          setRefSearchTerm('');
+                          setRefSearchOpen(true);
+                          setTimeout(() => refSearchInputRef.current?.focus(), 50);
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground z-10"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  {refSearchOpen && (
+                    <div
+                      ref={refDropdownRef}
+                      className="absolute z-50 w-full mt-1 bg-popover border-2 border-border shadow-lg max-h-60 overflow-y-auto"
+                    >
+                      {produtosFiltrados.length === 0 ? (
+                        <div className="p-3 text-sm text-muted-foreground font-mono text-center">
+                          Nenhum produto encontrado
+                        </div>
+                      ) : (
+                        produtosFiltrados.map(([ref, prod]) => (
+                          <button
+                            key={ref}
+                            type="button"
+                            onClick={() => {
+                              handleFormChange('referencia', ref);
+                              setRefSearchOpen(false);
+                              setRefSearchTerm('');
+                            }}
+                            className={`w-full text-left px-3 py-2 text-sm font-mono hover:bg-accent hover:text-accent-foreground transition-colors border-b border-border/50 last:border-b-0 ${
+                              formData.referencia === ref ? 'bg-primary/10 text-primary font-bold' : ''
+                            }`}
+                          >
+                            <span className="font-bold">{ref}</span>
+                            <span className="text-muted-foreground"> - {prod.nome}</span>
+                            {prod.largura && <span className="text-xs text-muted-foreground ml-2">({prod.largura}mm)</span>}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Largura e Cor */}
