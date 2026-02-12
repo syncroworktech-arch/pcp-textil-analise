@@ -477,16 +477,16 @@ export default function Relatorio() {
     const ordensDoTear = ordens
       .filter(o => String(o.maquinaId) === String(tearId))
       .sort((a, b) => {
-        // Prioridade 1: Status (EM PRODUÇÃO no topo, AGUARDANDO embaixo)
+        // Prioridade 1: Boca (1, 2, 3...)
+        if (a.numeroBoca !== b.numeroBoca) {
+          return a.numeroBoca - b.numeroBoca;
+        }
+        // Prioridade 2: Status (EM PRODUÇÃO antes de AGUARDANDO dentro da mesma boca)
         const statusPriority = { 'EM PRODUÇÃO': 0, 'AGUARDANDO': 1, 'CONCLUÍDO': 2 };
         const statusA = statusPriority[a.status as keyof typeof statusPriority] ?? 3;
         const statusB = statusPriority[b.status as keyof typeof statusPriority] ?? 3;
         if (statusA !== statusB) {
           return statusA - statusB;
-        }
-        // Prioridade 2: Boca
-        if (a.numeroBoca !== b.numeroBoca) {
-          return a.numeroBoca - b.numeroBoca;
         }
         // Prioridade 3: Sequência
         return a.sequencia - b.sequencia;

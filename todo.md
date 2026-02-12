@@ -954,3 +954,11 @@
 - [x] Dentro de cada grupo, ordenar por numeroBoca crescente
 - [x] Dentro de cada boca, ordenar por sequência
 - [x] Novas programações (AGUARDANDO) vão automaticamente para baixo
+
+## Corrigir Ordenação: Boca > Status > Sequência (Concluído)
+- [x] Inverter ordem de prioridade: boca PRIMEIRO, depois status
+- [x] Boca 1: EM PRODUÇÃO, depois AGUARDANDO
+- [x] Boca 2: EM PRODUÇÃO, depois AGUARDANDO
+- [x] E assim por diante...
+- [x] Prioridade correta: 1) numeroBoca, 2) status, 3) sequência
+- [x] Modificado linhas 480-492: boca > status > sequência
