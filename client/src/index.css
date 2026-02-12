@@ -285,7 +285,7 @@
 
   .montagens-print-container th,
   .montagens-print-container td {
-    padding: 4px 3px !important; /* Aumentado de 2px 1px para 4px 3px */
+    padding: 2px 2px !important; /* Reduzido para caber mais linhas */
     border: 1px solid #000 !important;
     white-space: nowrap;
     overflow: hidden;
@@ -294,10 +294,43 @@
     background: white !important; /* Remover fundo cinza */
   }
 
+  /* Ajustar larguras específicas das colunas */
+  .montagens-print-container th:nth-child(2), /* Checkbox (oculta) */
+  .montagens-print-container td:nth-child(2) {
+    width: 0 !important;
+    display: none !important;
+  }
+
+  .montagens-print-container th:nth-child(3), /* Prioridade */
+  .montagens-print-container td:nth-child(3) {
+    width: 4% !important;
+    max-width: 30px !important;
+  }
+
+  .montagens-print-container th:nth-child(4), /* Tear */
+  .montagens-print-container td:nth-child(4) {
+    width: 6% !important;
+    max-width: 50px !important;
+  }
+
+  .montagens-print-container th:nth-child(5), /* Boca */
+  .montagens-print-container td:nth-child(5) {
+    width: 4% !important;
+    max-width: 35px !important;
+  }
+
+  .montagens-print-container th:nth-child(6), /* Cliente */
+  .montagens-print-container td:nth-child(6) {
+    width: 18% !important;
+    max-width: none !important;
+    white-space: normal !important; /* Permitir quebra de linha */
+    word-wrap: break-word !important;
+  }
+
   .montagens-print-container th {
     font-weight: bold !important;
     font-size: 11px !important; /* Aumentado de 8px para 11px */
-    padding: 5px 3px !important; /* Aumentado de 3px 1px para 5px 3px */
+    padding: 3px 2px !important; /* Reduzido para caber mais linhas */
     background: white !important; /* Remover fundo cinza */
   }
 

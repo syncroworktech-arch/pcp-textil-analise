@@ -828,3 +828,10 @@
 - [x] Adicionar trpc.useUtils() para acessar invalidate
 - [x] Substituir reload por utils.ordens.listar.invalidate() e utils.montagens.listar.invalidate()
 - [x] Testar que a página não recarrega ao alternar M/R (180 testes passando)
+
+## Otimizar Impressão da Planilha de Montagens (Concluído)
+- [x] Reduzir largura das colunas Boca (4%), Prioridade (4%) e Tear (6%)
+- [x] Aumentar largura da coluna Cliente para 18% com quebra de linha permitida
+- [x] Diminuir altura das linhas: padding reduzido de 4px para 2px (th: 3px)
+- [x] Permitir white-space: normal e word-wrap na coluna Cliente
+- [x] Ajustar CSS de impressão com nth-child para larguras específicas
