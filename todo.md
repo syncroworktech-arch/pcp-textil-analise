@@ -843,3 +843,6 @@
 - [x] table-layout: auto para distribuição natural de largura
 - [x] Cabeçalho compacto (font-size: 7px, padding: 1px)
 - [x] 180 testes passando
+
+## Negrito na Impressão da Planilha de Montagens (Concluído)
+- [x] Garantir font-weight: bold em todas as células (th, td) e elementos internos (*, span, div, p, a)

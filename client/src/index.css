@@ -296,6 +296,15 @@
     max-height: 14px !important;
   }
 
+  .montagens-print-container th *,
+  .montagens-print-container td *,
+  .montagens-print-container td span,
+  .montagens-print-container td div,
+  .montagens-print-container td p,
+  .montagens-print-container td a {
+    font-weight: bold !important;
+  }
+
   .montagens-print-container th {
     font-weight: bold !important;
     font-size: 7px !important;
