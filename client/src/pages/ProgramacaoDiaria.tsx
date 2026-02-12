@@ -154,7 +154,13 @@ export default function ProgramacaoDiaria() {
 
   const ordensDoTear = ordens
     .filter((ordem) => ordem.tearAtribuido === tearSelecionado)
-    .sort((a, b) => a.sequencia - b.sequencia);
+    .sort((a, b) => {
+      // Ordenar por numeroBoca crescente (3,4,5,6,7,8) ao invés de sequência do meio para fora
+      if (a.numeroBoca !== b.numeroBoca) {
+        return a.numeroBoca - b.numeroBoca;
+      }
+      return a.sequencia - b.sequencia;
+    });
 
   const deveSerAzul = (ordem: OrdemProducao) => {
     return ordem.status === 'AGUARDANDO';

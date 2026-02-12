@@ -757,7 +757,7 @@ export default function NovaOrdem() {
                           </tr>
                         </thead>
                         <tbody>
-                          {calcularDistribuicaoBocas(tearSelecionado.bocas, bocasEditadas).map((boca, index) => {
+                          {[...calcularDistribuicaoBocas(tearSelecionado.bocas, bocasEditadas)].sort((a, b) => a - b).map((boca, index) => {
                             const cellKey = `boca-${boca}`;
                             const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
                             const metrosNestaBoca = index === bocasEditadas - 1 

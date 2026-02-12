@@ -1,0 +1,154 @@
+{
+  "query": "SELECT id, maquinaId, op, boca, sequencia, tipoProducao, cliente FROM ordensProducao WHERE deletedAt IS NULL AND maquinaId IN (SELECT maquinaId FROM ordensProducao WHERE deletedAt IS NULL GROUP BY maquinaId HAVING COUNT(*) >= 6 LIMIT 1) ORDER BY sequencia LIMIT 20;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2kiVTnp7aNKQVzy.root --database DJTzQDKVnwUSUU3ripxzJ3 --execute SELECT id, maquinaId, op, boca, sequencia, tipoProducao, cliente FROM ordensProducao WHERE deletedAt IS NULL AND maquinaId IN (SELECT maquinaId FROM ordensProducao WHERE deletedAt IS NULL GROUP BY maquinaId HAVING COUNT(*) >= 6 LIMIT 1) ORDER BY sequencia LIMIT 20;",
+  "rows": [
+    {
+      "id": "19",
+      "maquinaId": "2",
+      "op": "815151",
+      "boca": "4",
+      "sequencia": "1",
+      "tipoProducao": "REPOSICAO",
+      "cliente": "rislep"
+    },
+    {
+      "id": "20",
+      "maquinaId": "2",
+      "op": "815151",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO",
+      "cliente": "rislep"
+    },
+    {
+      "id": "23",
+      "maquinaId": "2",
+      "op": "815151",
+      "boca": "3",
+      "sequencia": "3",
+      "tipoProducao": "REPOSICAO",
+      "cliente": "rislep"
+    },
+    {
+      "id": "22",
+      "maquinaId": "2",
+      "op": "815151",
+      "boca": "6",
+      "sequencia": "4",
+      "tipoProducao": "REPOSICAO",
+      "cliente": "rislep"
+    },
+    {
+      "id": "24",
+      "maquinaId": "2",
+      "op": "815151",
+      "boca": "2",
+      "sequencia": "5",
+      "tipoProducao": "REPOSICAO",
+      "cliente": "rislep"
+    },
+    {
+      "id": "21",
+      "maquinaId": "2",
+      "op": "815151",
+      "boca": "7",
+      "sequencia": "6",
+      "tipoProducao": "REPOSICAO",
+      "cliente": "rislep"
+    },
+    {
+      "id": "25",
+      "maquinaId": "2",
+      "op": "61666",
+      "boca": "8",
+      "sequencia": "999",
+      "tipoProducao": "REPOSICAO",
+      "cliente": "usaflex"
+    },
+    {
+      "id": "180001",
+      "maquinaId": "2",
+      "op": "094494",
+      "boca": "4",
+      "sequencia": "999",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "Usaflex "
+    },
+    {
+      "id": "26",
+      "maquinaId": "2",
+      "op": "66161",
+      "boca": "8",
+      "sequencia": "1000",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "usaflex"
+    },
+    {
+      "id": "210001",
+      "maquinaId": "2",
+      "op": "0293939",
+      "boca": "4",
+      "sequencia": "1000",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "D hoff"
+    },
+    {
+      "id": "30001",
+      "maquinaId": "2",
+      "op": "815151",
+      "boca": "2",
+      "sequencia": "1002",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "rislep"
+    },
+    {
+      "id": "30002",
+      "maquinaId": "2",
+      "op": "815151-DUP",
+      "boca": "3",
+      "sequencia": "1003",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "rislep"
+    },
+    {
+      "id": "30003",
+      "maquinaId": "2",
+      "op": "815151-DUP",
+      "boca": "4",
+      "sequencia": "1004",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "rislep"
+    },
+    {
+      "id": "30004",
+      "maquinaId": "2",
+      "op": "815151-DUP",
+      "boca": "5",
+      "sequencia": "1005",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "rislep"
+    },
+    {
+      "id": "30005",
+      "maquinaId": "2",
+      "op": "815151-DUP",
+      "boca": "6",
+      "sequencia": "1006",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "rislep"
+    },
+    {
+      "id": "30006",
+      "maquinaId": "2",
+      "op": "815151-DUP",
+      "boca": "7",
+      "sequencia": "1007",
+      "tipoProducao": "MONTAGEM",
+      "cliente": "rislep"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tmaquinaId\top\tboca\tsequencia\ttipoProducao\tcliente\n19\t2\t815151\t4\t1\tREPOSICAO\trislep\n20\t2\t815151\t5\t2\tREPOSICAO\trislep\n23\t2\t815151\t3\t3\tREPOSICAO\trislep\n22\t2\t815151\t6\t4\tREPOSICAO\trislep\n24\t2\t815151\t2\t5\tREPOSICAO\trislep\n21\t2\t815151\t7\t6\tREPOSICAO\trislep\n25\t2\t61666\t8\t999\tREPOSICAO\tusaflex\n180001\t2\t094494\t4\t999\tMONTAGEM\tUsaflex \n26\t2\t66161\t8\t1000\tMONTAGEM\tusaflex\n210001\t2\t0293939\t4\t1000\tMONTAGEM\tD hoff\n30001\t2\t815151\t2\t1002\tMONTAGEM\trislep\n30002\t2\t815151-DUP\t3\t1003\tMONTAGEM\trislep\n30003\t2\t815151-DUP\t4\t1004\tMONTAGEM\trislep\n30004\t2\t815151-DUP\t5\t1005\tMONTAGEM\trislep\n30005\t2\t815151-DUP\t6\t1006\tMONTAGEM\trislep\n30006\t2\t815151-DUP\t7\t1007\tMONTAGEM\trislep\n",
+  "stderr": "",
+  "execution_time_ms": 433
+}

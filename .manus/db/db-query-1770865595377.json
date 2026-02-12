@@ -1,0 +1,250 @@
+{
+  "query": "SELECT id, maquinaId, op, boca, sequencia, tipoProducao FROM ordensProducao WHERE deletedAt IS NULL ORDER BY maquinaId, boca LIMIT 30;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2kiVTnp7aNKQVzy.root --database DJTzQDKVnwUSUU3ripxzJ3 --execute SELECT id, maquinaId, op, boca, sequencia, tipoProducao FROM ordensProducao WHERE deletedAt IS NULL ORDER BY maquinaId, boca LIMIT 30;",
+  "rows": [
+    {
+      "id": "270057",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270049",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270053",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270031",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270045",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270019",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270023",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270027",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "150014",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270015",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "2",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270006",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270002",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "240002",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "6",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "60002",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90002",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90006",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90010",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90014",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90018",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90022",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90026",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90030",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "90034",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "120002",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "150002",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "150006",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "150010",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    },
+    {
+      "id": "270061",
+      "maquinaId": "1",
+      "op": "OP-TEST-002",
+      "boca": "5",
+      "sequencia": "2",
+      "tipoProducao": "REPOSICAO"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tmaquinaId\top\tboca\tsequencia\ttipoProducao\n270057\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270049\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270053\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270031\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270045\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270019\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270023\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270027\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n150014\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270015\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n2\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270006\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270002\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n240002\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n6\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n60002\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90002\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90006\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90010\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90014\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90018\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90022\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90026\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90030\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n90034\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n120002\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n150002\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n150006\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n150010\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n270061\t1\tOP-TEST-002\t5\t2\tREPOSICAO\n",
+  "stderr": "",
+  "execution_time_ms": 483
+}

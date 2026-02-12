@@ -28,7 +28,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col md:flex-row overflow-hidden font-sans print:block print:overflow-visible">
+    <div className="h-screen bg-background flex flex-col md:flex-row font-sans print:block print:overflow-visible print:h-auto">
       {/* Mobile Header */}
       <header className="md:hidden flex items-center justify-between p-4 border-b-2 border-border bg-card z-20 print:hidden">
         <div className="flex items-center gap-3">
@@ -93,7 +93,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto bg-background relative print:overflow-visible">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden bg-background relative print:overflow-visible">
         {/* Grid Background Pattern */}
         <div className="absolute inset-0 pointer-events-none opacity-[0.03] print:hidden" 
              style={{ 
@@ -110,7 +110,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Overlay for mobile sidebar */}
       {sidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-0 md:hidden"
+          className="fixed inset-0 bg-black/50 z-5 md:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}

@@ -758,8 +758,8 @@ export default function Montagens() {
                   const montagensFiltradas = montagens.filter(m => filtroTear === "todos" || String(m.maquinaId) === filtroTear);
                   // Ordenar por maquinaId para agrupar teares quando filtro "todos"
                   const montagemsOrdenadas = filtroTear === "todos" 
-                    ? [...montagensFiltradas].sort((a, b) => a.maquinaId - b.maquinaId)
-                    : montagensFiltradas;
+                    ? [...montagensFiltradas].sort((a, b) => a.maquinaId - b.maquinaId || (a.boca || 0) - (b.boca || 0))
+                    : [...montagensFiltradas].sort((a, b) => (a.boca || 0) - (b.boca || 0));
                   
                   return montagemsOrdenadas.map((montagem, idx) => {
                     // Verificar se é o primeiro item de um novo tear (para adicionar linha separadora)

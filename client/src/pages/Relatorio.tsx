@@ -537,8 +537,8 @@ export default function Relatorio() {
                 </Button>
               </div>
               
-              <div className="overflow-x-auto max-w-full">
-                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 min-w-0">
+              <div className="w-full">
+                <div className="flex flex-wrap gap-2">
                 {teares.map((tear) => (
                   <button
                     key={tear.id}

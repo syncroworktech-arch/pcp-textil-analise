@@ -866,3 +866,18 @@
 - [x] Adicionar wrapper com overflow-x-auto e max-w-full
 - [x] Grid agora tem scroll horizontal em mobile para acessar todas as máquinas
 - [x] Wrapper: overflow-x: auto, maxWidth: 100%, permite scroll horizontal
+
+## Corrigir Mobile Relatório Diário v2 (Em Progresso)
+- [ ] Máquinas não aparecem no mobile - investigar causa real
+- [ ] Corrigir para que todas as máquinas sejam visíveis e selecionáveis no mobile
+
+## Corrigir Ordenação de Bocas na Programação (Em Progresso)
+- [ ] Bocas programadas em ordem errada (5,8,3,6,4,7 ao invés de 3,4,5,6,7,8)
+- [ ] Corrigir para que bocas sejam atribuídas em ordem sequencial
+
+## Corrigir Ordenação Bocas - Ordem Crescente em Todas as Telas (Concluído)
+- [x] Nova Ordem: preview da tabela agora mostra bocas em ordem crescente (.sort((a,b) => a-b))
+- [x] Programação Diária: já estava ordenando por numeroBoca crescente (confirmado)
+- [x] Relatório Diário: já estava ordenando por numeroBoca crescente (confirmado)
+- [x] Montagens: adicionada ordenação por boca crescente dentro de cada tear
+- [x] DashboardLayout: corrigido mobile (overflow-hidden removido, h-screen, overlay z-5)
