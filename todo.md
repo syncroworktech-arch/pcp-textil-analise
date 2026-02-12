@@ -962,3 +962,7 @@
 - [x] E assim por diante...
 - [x] Prioridade correta: 1) numeroBoca, 2) status, 3) sequência
 - [x] Modificado linhas 480-492: boca > status > sequência
+
+## Renomear Colunas no Relatório Diário (Concluído)
+- [x] Renomear coluna ENTRADA para INÍCIO no Relatório Diário
+- [x] Renomear coluna SAÍDA para FINAL no Relatório Diário

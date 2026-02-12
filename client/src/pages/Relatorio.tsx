@@ -656,8 +656,8 @@ export default function Relatorio() {
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">LARGURA</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">COR</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">METROS</th>
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTRADA</th>
-                      <th className="border-2 border-border p-1 text-center font-mono font-bold">SAÍDA</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold">INÍCIO</th>
+                      <th className="border-2 border-border p-1 text-center font-mono font-bold">FINAL</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold">ENTREGA</th>
                       <th className="border-2 border-border p-1 text-center font-mono font-bold print:hidden">STATUS</th>
                       <th className="border-2 border-border p-1 text-left font-mono font-bold">ANOTAÇÕES</th>
