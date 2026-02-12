@@ -1,0 +1,15 @@
+{
+  "query": "SELECT id, cliente, op FROM ordensProducao WHERE cliente LIKE '%TESTE%' LIMIT 5;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2kiVTnp7aNKQVzy.root --database DJTzQDKVnwUSUU3ripxzJ3 --execute SELECT id, cliente, op FROM ordensProducao WHERE cliente LIKE '%TESTE%' LIMIT 5;",
+  "rows": [
+    {
+      "id": "24",
+      "cliente": "rislep TESTE",
+      "op": "815151"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tcliente\top\n24\trislep TESTE\t815151\n",
+  "stderr": "",
+  "execution_time_ms": 347
+}

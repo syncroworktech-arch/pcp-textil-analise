@@ -881,3 +881,16 @@
 - [x] Relatório Diário: já estava ordenando por numeroBoca crescente (confirmado)
 - [x] Montagens: adicionada ordenação por boca crescente dentro de cada tear
 - [x] DashboardLayout: corrigido mobile (overflow-hidden removido, h-screen, overlay z-5)
+
+## Revisão Completa do Sistema - Banco de Dados e Bugs (Concluído)
+- [x] Revisar schema do banco de dados (drizzle/schema.ts) - estrutura correta
+- [x] Revisar procedimentos tRPC (server/routers.ts) - validações corretas
+- [x] Testar criação de ordens e salvamento no banco - funciona
+- [x] Testar edição de campos e persistência - salva corretamente (testado com cliente "rislep TESTE")
+- [x] Testar Relatório Diário no desktop - funciona perfeitamente
+- [x] Testar ordenação de bocas - correta (1,2,3...)
+- [x] Testar botões M/R - aparecem corretamente
+- [x] Testar Dashboard - funciona (25 ordens carregadas)
+- [x] Testar Programação Diária - funciona (grid de teares, resumo de horas)
+- [x] Mobile: correção aplicada (DashboardLayout overflow-hidden removido)
+- [x] Nenhuma funcionalidade ou layout alterado, apenas bugs corrigidos
