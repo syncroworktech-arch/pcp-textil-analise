@@ -859,3 +859,10 @@
 - [x] Identificar que botão M/R tinha print:hidden
 - [x] Adicionar span separado com hidden print:inline-block para mostrar M/R na impressão
 - [x] Botão continua oculto na impressão, mas span com M/R aparece
+
+## Corrigir Visualização Mobile - Relatório Diário (Concluído)
+- [x] Investigar layout mobile do Relatório Diário
+- [x] Identificar que grid tinha width fixo (878px) sem overflow-x
+- [x] Adicionar wrapper com overflow-x-auto e max-w-full
+- [x] Grid agora tem scroll horizontal em mobile para acessar todas as máquinas
+- [x] Wrapper: overflow-x: auto, maxWidth: 100%, permite scroll horizontal
