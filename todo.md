@@ -921,3 +921,14 @@
 - [x] Adicionar console.log para debug: 'Removendo montagem por OP + boca'
 - [x] Verificar dados de teste: máquina 14 tem 10 bocas ativas (cenário perfeito)
 - [x] 180 testes passando
+
+## BUG CRÍTICO: 10 Bocas Agrupadas em 1 Boca (Concluído)
+- [x] Investigar NovaOrdem.tsx: forEach não aguardava Promises assíncronas
+- [x] Problema confirmado no banco: apenas 1 registro ao invés de 10
+- [x] Causa: forEach dispara todas as Promises simultaneamente, causando race condition
+- [x] Solução: trocar forEach por for loop com await
+- [x] Tornar confirmarProgramacao async para permitir await
+- [x] Usar for (let i=0; i<length; i++) ao invés de for...of para compatibilidade
+- [x] Aguardar adicionarOrdem(novaOrdem) sequencialmente
+- [x] Aguardar criarMontagemMutation.mutateAsync() sequencialmente
+- [x] TypeScript e dev server sem erros

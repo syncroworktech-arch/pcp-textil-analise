@@ -256,7 +256,7 @@ export default function NovaOrdem() {
     }
   };
 
-  const confirmarProgramacao = () => {
+  const confirmarProgramacao = async () => {
     if (!recomendacao || !tearEditado || !bocasEditadas) {
       toast.error('Erro ao confirmar programação');
       return;
@@ -285,7 +285,9 @@ export default function NovaOrdem() {
 
     const metrosPorBoca = parseFloat(formData.metros) / bocasDistribuidas.length;
     
-    bocasDistribuidas.forEach((boca, index) => {
+    // Usar for...of ao invés de forEach para aguardar cada Promise
+    for (let index = 0; index < bocasDistribuidas.length; index++) {
+      const boca = bocasDistribuidas[index];
       const cellKey = `boca-${boca}`;
       const editData = previewEdicao.get(cellKey) || {};
       const metrosEditados = editData.metros ? parseFloat(editData.metros) : (index === bocasDistribuidas.length - 1 
@@ -314,11 +316,11 @@ export default function NovaOrdem() {
         tipoProducao: tipoProducao,
       };
       
-      adicionarOrdem(novaOrdem);
+      await adicionarOrdem(novaOrdem);
       
       if (tipoProducao === 'MONTAGEM') {
         const maquinaId = parseInt(tearEditado?.replace('TEAR-', '') || '1');
-        criarMontagemMutation.mutate({
+        await criarMontagemMutation.mutateAsync({
           maquinaId,
           op: novaOrdem.op,
           boca: boca,
@@ -334,7 +336,7 @@ export default function NovaOrdem() {
           prioridade: '3°',
         });
       }
-    });
+    }
 
     // REGISTRAR DECISÃO NA IA para aprendizado
     const maquinaIdNum = parseInt(tearEditado?.replace('TEAR-', '') || '1');
