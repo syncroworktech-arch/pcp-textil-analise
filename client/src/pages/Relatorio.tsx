@@ -52,6 +52,7 @@ const formatarData = (data: string | Date | null | undefined, apenasdiaMes: bool
 export default function Relatorio() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
   const { data: maquinas } = trpc.maquinas.listar.useQuery();
+  const utils = trpc.useUtils();
   const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
   const registrarEdicaoManual = useRegistrarEdicaoManual();
   const criarMontagem = trpc.montagens.criar.useMutation();
@@ -305,8 +306,9 @@ export default function Relatorio() {
                   toast.success('Ordem removida da Planilha de Montagens');
                 }
                 
-                // Recarregar página para atualizar dados
-                setTimeout(() => window.location.reload(), 500);
+                // Invalidar queries para atualizar dados sem recarregar
+                await utils.ordens.listar.invalidate();
+                await utils.montagens.listar.invalidate();
               } catch (error) {
                 console.error('Erro ao sincronizar:', error);
                 toast.error(`Erro ao sincronizar: ${error}`);

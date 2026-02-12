@@ -821,3 +821,10 @@
 - [x] Botão M em vermelho com borda, botão R em azul com borda
 - [x] Sincronização automática com Planilha de Montagens ao clicar
 - [x] Hover effect para feedback visual (bg-red-50 e bg-blue-50)
+
+## Remover Reload ao Alternar M/R (Concluído)
+- [x] Remover window.location.reload() do botão M/R
+- [x] Implementar invalidação de queries do tRPC (ordens.listar e montagens.listar)
+- [x] Adicionar trpc.useUtils() para acessar invalidate
+- [x] Substituir reload por utils.ordens.listar.invalidate() e utils.montagens.listar.invalidate()
+- [x] Testar que a página não recarrega ao alternar M/R (180 testes passando)
