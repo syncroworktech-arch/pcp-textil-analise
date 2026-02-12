@@ -322,6 +322,10 @@ export default function Relatorio() {
           >
             {ehMontagem ? 'M' : 'R'}
           </button>
+          {/* Mostrar M/R na impressão */}
+          <span className="hidden print:inline-block font-bold text-xs">
+            {ehMontagem ? 'M' : 'R'}
+          </span>
         </div>
       );
     } else if (campo === 'largura') {

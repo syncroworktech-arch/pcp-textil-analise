@@ -853,3 +853,9 @@
 - [x] Ajustar padding: 2px 3px (era 1px 2px) e line-height: 1.2 (era 1.0)
 - [x] Todas as colunas com fonte 11px (exceto OP com 10px)
 - [x] Remover max-height para permitir linhas maiores
+
+## Mostrar M/R na Impressão do Relatório Diário (Concluído)
+- [x] Investigar CSS de impressão do Relatório Diário
+- [x] Identificar que botão M/R tinha print:hidden
+- [x] Adicionar span separado com hidden print:inline-block para mostrar M/R na impressão
+- [x] Botão continua oculto na impressão, mas span com M/R aparece
