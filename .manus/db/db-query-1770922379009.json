@@ -1,0 +1,90 @@
+{
+  "query": "SELECT id, maquinaId, op, boca, cliente, referencia FROM montagens WHERE maquinaId = 14 AND ativo = 1 ORDER BY boca;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2kiVTnp7aNKQVzy.root --database DJTzQDKVnwUSUU3ripxzJ3 --execute SELECT id, maquinaId, op, boca, cliente, referencia FROM montagens WHERE maquinaId = 14 AND ativo = 1 ORDER BY boca;",
+  "rows": [
+    {
+      "id": "390003",
+      "maquinaId": "14",
+      "op": "09387",
+      "boca": "3",
+      "cliente": "Ramarim",
+      "referencia": "EL373"
+    },
+    {
+      "id": "390005",
+      "maquinaId": "14",
+      "op": "09387",
+      "boca": "4",
+      "cliente": "Ramarim",
+      "referencia": "EL373"
+    },
+    {
+      "id": "390001",
+      "maquinaId": "14",
+      "op": "09387",
+      "boca": "5",
+      "cliente": "Ramarim",
+      "referencia": "EL373"
+    },
+    {
+      "id": "450003",
+      "maquinaId": "14",
+      "op": "87337",
+      "boca": "5",
+      "cliente": "Babalu",
+      "referencia": "EL373"
+    },
+    {
+      "id": "390004",
+      "maquinaId": "14",
+      "op": "09387",
+      "boca": "6",
+      "cliente": "Ramarim",
+      "referencia": "EL373"
+    },
+    {
+      "id": "450004",
+      "maquinaId": "14",
+      "op": "87337",
+      "boca": "6",
+      "cliente": "Babalu",
+      "referencia": "EL373"
+    },
+    {
+      "id": "390006",
+      "maquinaId": "14",
+      "op": "09387",
+      "boca": "7",
+      "cliente": "Ramarim",
+      "referencia": "EL373"
+    },
+    {
+      "id": "450005",
+      "maquinaId": "14",
+      "op": "87337",
+      "boca": "7",
+      "cliente": "Babalu",
+      "referencia": "EL373"
+    },
+    {
+      "id": "390002",
+      "maquinaId": "14",
+      "op": "09387",
+      "boca": "8",
+      "cliente": "Ramarim",
+      "referencia": "EL373"
+    },
+    {
+      "id": "450006",
+      "maquinaId": "14",
+      "op": "87337",
+      "boca": "8",
+      "cliente": "Babalu",
+      "referencia": "EL373"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tmaquinaId\top\tboca\tcliente\treferencia\n390003\t14\t09387\t3\tRamarim\tEL373\n390005\t14\t09387\t4\tRamarim\tEL373\n390001\t14\t09387\t5\tRamarim\tEL373\n450003\t14\t87337\t5\tBabalu\tEL373\n390004\t14\t09387\t6\tRamarim\tEL373\n450004\t14\t87337\t6\tBabalu\tEL373\n390006\t14\t09387\t7\tRamarim\tEL373\n450005\t14\t87337\t7\tBabalu\tEL373\n390002\t14\t09387\t8\tRamarim\tEL373\n450006\t14\t87337\t8\tBabalu\tEL373\n",
+  "stderr": "",
+  "execution_time_ms": 360
+}

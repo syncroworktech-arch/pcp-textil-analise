@@ -301,8 +301,14 @@ export default function Relatorio() {
                   toast.success('Ordem adicionada à Planilha de Montagens');
                 } else {
                   // R: remover da planilha de montagens
-                  console.log('Removendo montagem por OP:', ordem.op);
-                  await removerMontagemPorOp.mutateAsync({ op: ordem.op });
+                  console.log('Removendo montagem por OP + boca:', {
+                    op: ordem.op,
+                    boca: ordem.numeroBoca,
+                  });
+                  await removerMontagemPorOp.mutateAsync({ 
+                    op: ordem.op, 
+                    boca: ordem.numeroBoca 
+                  });
                   toast.success('Ordem removida da Planilha de Montagens');
                 }
                 

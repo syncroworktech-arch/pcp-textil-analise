@@ -911,3 +911,13 @@
 - [x] Ajustar layout de impressão: card colorido menor (print:w-32) apenas até o número
 - [x] Observações em fundo branco na impressão (print:bg-white print:text-black)
 - [x] Container do card: print:p-0 print:bg-white print:border-2
+
+## Corrigir Bug Sincronização M/R - Remoção de Boca Errada (Concluído)
+- [x] Investigar lógica de identificação de montagens no botão M/R
+- [x] Problema identificado: removerPorOp usava apenas OP, retornava primeira montagem
+- [x] Corrigir procedimento tRPC para aceitar boca: .input(z.object({ op, boca? }))
+- [x] Modificar find() para buscar por OP + boca: m.op === input.op && (boca === undefined || m.boca === boca)
+- [x] Atualizar Relatorio.tsx para passar numeroBoca ao remover: { op, boca: ordem.numeroBoca }
+- [x] Adicionar console.log para debug: 'Removendo montagem por OP + boca'
+- [x] Verificar dados de teste: máquina 14 tem 10 bocas ativas (cenário perfeito)
+- [x] 180 testes passando

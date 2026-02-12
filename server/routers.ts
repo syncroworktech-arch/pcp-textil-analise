@@ -237,10 +237,14 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(({ input }) => removerMontagem(input.id)),
     removerPorOp: protectedProcedure
-      .input(z.object({ op: z.string() }))
+      .input(z.object({ op: z.string(), boca: z.number().optional() }))
       .mutation(async ({ ctx, input }) => {
         const montagens = await getMontagensPorUsuario(ctx.user.id);
-        const montagem = montagens.find(m => m.op === input.op);
+        // Se boca for fornecida, buscar por OP + boca; senão apenas por OP
+        const montagem = montagens.find(m => 
+          m.op === input.op && 
+          (input.boca === undefined || m.boca === input.boca)
+        );
         if (montagem) {
           return removerMontagem(montagem.id);
         }
