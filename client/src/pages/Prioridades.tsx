@@ -1,13 +1,12 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
-import { Printer, Flame, GripVertical, Check, X, Edit3, Plus, Trash2, Save } from "lucide-react";
+import { Printer, GripVertical, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { getTodosTeares } from "@/data/teares";
-import { gerarWordPrioridades, baixarWord, abrirWordAutomaticamente } from "@/lib/wordGenerator";
 import {
   DndContext,
   closestCenter,
@@ -31,74 +30,9 @@ type StatusPrioridade = "urgente" | "alta" | "media" | "normal";
 interface Prioridade {
   id?: number;
   tearId: number;
-  referencia: string;
-  cliente: string;
-  cor: string;
+  observacoes: string;
   ordem: number;
   status: StatusPrioridade;
-}
-
-// Campo Editável Inline
-function CampoEditavel({
-  valor,
-  onChange,
-  placeholder = "",
-}: {
-  valor: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-}) {
-  const [editando, setEditando] = useState(false);
-  const [valorTemp, setValorTemp] = useState(valor);
-
-  useEffect(() => {
-    setValorTemp(valor);
-  }, [valor]);
-
-  const salvar = () => {
-    onChange(valorTemp);
-    setEditando(false);
-  };
-
-  const cancelar = () => {
-    setValorTemp(valor);
-    setEditando(false);
-  };
-
-  if (editando) {
-    return (
-      <div className="flex items-center gap-2">
-        <Input
-          value={valorTemp}
-          onChange={(e) => setValorTemp(e.target.value)}
-          className="bg-white border-2 border-blue-500 text-gray-900 font-mono h-10 text-lg font-bold"
-          autoFocus
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') salvar();
-            if (e.key === 'Escape') cancelar();
-          }}
-        />
-        <Button size="icon" variant="ghost" onClick={salvar} className="text-green-600 hover:text-green-500 hover:bg-green-100 h-8 w-8">
-          <Check className="w-5 h-5" />
-        </Button>
-        <Button size="icon" variant="ghost" onClick={cancelar} className="text-red-600 hover:text-red-500 hover:bg-red-100 h-8 w-8">
-          <X className="w-5 h-5" />
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div 
-      className="group cursor-pointer hover:bg-white/20 rounded px-2 py-1 -mx-2 transition-all flex items-center gap-2"
-      onClick={() => setEditando(true)}
-    >
-      <span className="font-mono font-black text-xl lg:text-2xl text-white drop-shadow-lg">
-        {valor || <span className="text-white/60 italic font-normal">{placeholder}</span>}
-      </span>
-      <Edit3 className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-white" />
-    </div>
-  );
 }
 
 // Seletor de Status
@@ -133,7 +67,7 @@ function SeletorStatus({
   );
 }
 
-// Card de Prioridade Sortable
+// Card de Prioridade Sortable - SIMPLIFICADO
 function SortableCardPrioridade({ 
   prioridade, 
   onUpdate,
@@ -159,14 +93,13 @@ function SortableCardPrioridade({
     zIndex: isDragging ? 1000 : 1,
   };
 
-  const tearNome = `TEAR ${prioridade.tearId.toString().padStart(2, '0')}`;
+  const tearNome = `${prioridade.tearId}`;
 
-  const atualizarCampo = (campo: keyof Prioridade, valor: string | StatusPrioridade) => {
-    onUpdate({ ...prioridade, [campo]: valor });
+  const atualizarObservacoes = (valor: string) => {
+    onUpdate({ ...prioridade, observacoes: valor });
   };
 
-  // Cores baseadas no status - fundos mais vibrantes para melhor contraste
-  // Classes de impressão adicionadas para manter cores ao imprimir
+  // Cores baseadas no status
   const corConfig = {
     urgente: { 
       border: 'border-red-500', 
@@ -201,100 +134,63 @@ function SortableCardPrioridade({
       ref={setNodeRef}
       style={style}
       className={`
-        relative flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-4 lg:p-6 rounded-xl border-4 transition-all shadow-xl
-        ${config.border} ${config.bg} ${config.printClass}
+        relative flex flex-col sm:flex-row items-stretch gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border-4 transition-all shadow-xl
+        ${config.border} ${config.printClass}
         ${isDragging ? 'shadow-2xl ring-4 ring-white' : ''}
+        print:flex-row print:items-center print:gap-4
       `}
     >
-      {/* Header Mobile: Grip + Status + Tear + Remover */}
-      <div className="flex items-center gap-2 sm:gap-4">
-        {/* Grip para arrastar */}
+      {/* Card Colorido com Número da Máquina */}
+      <div className={`
+        flex items-center gap-3 sm:gap-4 ${config.bg} p-4 rounded-lg
+        print:w-48 print:flex-shrink-0
+      `}>
+        {/* Grip para arrastar - oculto na impressão */}
         <div 
           {...attributes}
           {...listeners}
-          className="flex-shrink-0 text-white/80 cursor-grab active:cursor-grabbing hover:text-white transition-colors p-1 sm:p-2"
+          className="flex-shrink-0 text-white/80 cursor-grab active:cursor-grabbing hover:text-white transition-colors print:hidden"
         >
           <GripVertical className="w-6 h-6 sm:w-8 sm:h-8" />
         </div>
 
-        {/* Seletor de Status */}
-        <div className="flex-shrink-0">
+        {/* Seletor de Status - oculto na impressão */}
+        <div className="flex-shrink-0 print:hidden">
           <SeletorStatus
             status={prioridade.status}
-            onChange={(s) => atualizarCampo('status', s)}
+            onChange={(s) => onUpdate({ ...prioridade, status: s })}
           />
         </div>
 
-        {/* TEAR */}
-        <div className="flex-shrink-0">
-          <div className="text-[10px] sm:text-xs font-mono text-white/80 uppercase font-bold">Máquina</div>
-          <div className="font-mono font-black text-xl sm:text-3xl lg:text-5xl text-white drop-shadow-lg">
+        {/* NÚMERO DA MÁQUINA */}
+        <div className="flex-1 text-center">
+          <div className="text-xs font-mono text-white/80 uppercase font-bold">Máquina</div>
+          <div className="font-mono font-black text-5xl sm:text-6xl lg:text-7xl text-white drop-shadow-lg">
             {tearNome}
           </div>
         </div>
 
-        {/* Botão Remover - Mobile */}
+        {/* Botão Remover - oculto na impressão */}
         <Button
           variant="ghost"
           size="icon"
           onClick={onRemover}
-          className="sm:hidden ml-auto flex-shrink-0 text-white/70 hover:text-white hover:bg-white/20 h-10 w-10"
+          className="flex-shrink-0 text-white/70 hover:text-white hover:bg-white/20 h-10 w-10 sm:h-12 sm:w-12 print:hidden"
         >
-          <Trash2 className="w-5 h-5" />
+          <Trash2 className="w-5 h-5 sm:w-6 sm:h-6" />
         </Button>
       </div>
 
-      {/* Separador */}
-      <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
-
-      {/* Campos Editáveis - Grid em Mobile */}
-      <div className="flex-1 grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-4 lg:gap-6">
-        {/* REFERÊNCIA */}
-        <div className="min-w-0">
-          <div className="text-[10px] sm:text-xs font-mono text-white/80 uppercase font-bold">Ref.</div>
-          <CampoEditavel
-            valor={prioridade.referencia}
-            onChange={(v) => atualizarCampo('referencia', v)}
-            placeholder="Editar"
-          />
-        </div>
-
-        {/* Separador */}
-        <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
-
-        {/* CLIENTE */}
-        <div className="min-w-0">
-          <div className="text-[10px] sm:text-xs font-mono text-white/80 uppercase font-bold">Cliente</div>
-          <CampoEditavel
-            valor={prioridade.cliente}
-            onChange={(v) => atualizarCampo('cliente', v)}
-            placeholder="Editar"
-          />
-        </div>
-
-        {/* Separador */}
-        <div className="hidden lg:block w-1 h-20 bg-white/30 rounded-full" />
-
-        {/* COR */}
-        <div className="min-w-0">
-          <div className="text-[10px] sm:text-xs font-mono text-white/80 uppercase font-bold">Cor</div>
-          <CampoEditavel
-            valor={prioridade.cor}
-            onChange={(v) => atualizarCampo('cor', v)}
-            placeholder="Editar"
-          />
-        </div>
+      {/* Campo de Observações */}
+      <div className="flex-1 min-w-0">
+        <div className="text-xs font-mono text-gray-700 uppercase font-bold mb-2 print:hidden">Observações</div>
+        <Textarea
+          value={prioridade.observacoes}
+          onChange={(e) => atualizarObservacoes(e.target.value)}
+          placeholder="Digite observações sobre esta máquina..."
+          className="w-full min-h-[100px] bg-white border-2 border-gray-300 text-gray-900 font-mono text-base resize-none print:border-0 print:p-0 print:min-h-0 print:bg-transparent"
+        />
       </div>
-
-      {/* Botão Remover - Desktop */}
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onRemover}
-        className="hidden sm:flex flex-shrink-0 text-white/70 hover:text-white hover:bg-white/20 h-12 w-12"
-      >
-        <Trash2 className="w-6 h-6" />
-      </Button>
     </div>
   );
 }
@@ -336,7 +232,6 @@ export default function Prioridades() {
       toast.success("Prioridade removida!");
     }
   });
-  const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
 
   // Carregar prioridades do banco
   useEffect(() => {
@@ -345,204 +240,164 @@ export default function Prioridades() {
       setPrioridades(sorted.map(p => ({
         id: p.id,
         tearId: p.tearId,
-        referencia: p.referencia || "",
-        cliente: p.cliente || "",
-        cor: p.cor || "",
+        observacoes: p.observacoes || "",
         ordem: p.ordem,
-        status: (p.status as StatusPrioridade) || "normal"
+        status: p.status,
       })));
-      if (prioridadesDb.length > 0) {
-        const ultima = prioridadesDb.reduce((a, b) => 
-          new Date(a.updatedAt) > new Date(b.updatedAt) ? a : b
-        );
-        setUltimaAlteracao(new Date(ultima.updatedAt).toLocaleString('pt-BR'));
-      }
     }
   }, [prioridadesDb]);
 
-  // Handler para drag end
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-
-    if (over && active.id !== over.id) {
-      setPrioridades((items) => {
-        const oldIndex = items.findIndex((i) => (i.id || i.tearId) === active.id);
-        const newIndex = items.findIndex((i) => (i.id || i.tearId) === over.id);
-
-        const newItems = arrayMove(items, oldIndex, newIndex);
-        
-        // Atualizar ordem no banco para todos os itens
-        newItems.forEach((item, index) => {
-          if (item.id) {
-            atualizarMutation.mutate({
-              id: item.id,
-              tearId: item.tearId,
-              referencia: item.referencia,
-              cliente: item.cliente,
-              cor: item.cor,
-              ordem: index + 1,
-              status: item.status
-            });
-          }
-        });
-
-        toast.success("Ordem atualizada!");
-        setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
-        
-        return newItems;
-      });
-    }
-  };
-
+  // Adicionar nova prioridade
   const adicionarPrioridade = () => {
     if (!tearSelecionado) {
-      toast.error("Selecione um tear primeiro!");
+      toast.error("Selecione uma máquina!");
       return;
     }
 
     const tearId = parseInt(tearSelecionado);
     
-    // Verificar se já existe prioridade para este tear
+    // Verificar se já existe
     if (prioridades.some(p => p.tearId === tearId)) {
-      toast.error("Este tear já tem uma prioridade definida!");
+      toast.error("Esta máquina já está na lista!");
       return;
     }
 
-    const hoje = new Date().toISOString().split('T')[0];
-    
-    criarMutation.mutate({
+    const novaPrioridade: Prioridade = {
       tearId,
-      referencia: "",
-      cliente: "",
-      cor: "",
+      observacoes: "",
       ordem: prioridades.length + 1,
       status: "normal",
-      data: hoje
+    };
+
+    criarMutation.mutate({
+      tearId,
+      observacoes: "",
+      ordem: novaPrioridade.ordem,
+      status: "normal",
+      data: new Date().toISOString().split('T')[0],
     });
 
     setTearSelecionado("");
-    setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
   };
 
-  const atualizarPrioridade = (index: number, novaPrioridade: Prioridade) => {
-    // Atualizar estado local imediatamente
-    const novasPrioridades = [...prioridades];
-    novasPrioridades[index] = novaPrioridade;
-    setPrioridades(novasPrioridades);
+  // Atualizar prioridade
+  const atualizarPrioridade = (prioridadeAtualizada: Prioridade) => {
+    setPrioridades(prev => 
+      prev.map(p => p.id === prioridadeAtualizada.id ? prioridadeAtualizada : p)
+    );
     setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
-    
-    // Salvar no banco
-    if (novaPrioridade.id) {
+
+    if (prioridadeAtualizada.id) {
       atualizarMutation.mutate({
-        id: novaPrioridade.id,
-        tearId: novaPrioridade.tearId,
-        referencia: novaPrioridade.referencia,
-        cliente: novaPrioridade.cliente,
-        cor: novaPrioridade.cor,
-        ordem: novaPrioridade.ordem,
-        status: novaPrioridade.status
+        id: prioridadeAtualizada.id,
+        tearId: prioridadeAtualizada.tearId,
+        observacoes: prioridadeAtualizada.observacoes,
+        ordem: prioridadeAtualizada.ordem,
+        status: prioridadeAtualizada.status,
+        data: new Date().toISOString().split('T')[0],
       });
-      toast.success("Alteração salva!");
     }
   };
 
-  const removerPrioridade = (index: number) => {
-    const prioridade = prioridades[index];
-    if (prioridade.id) {
-      removerMutation.mutate({ id: prioridade.id });
-    }
-    setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
+  // Remover prioridade
+  const removerPrioridade = (id: number | undefined) => {
+    if (!id) return;
+    
+    removerMutation.mutate({ id });
   };
 
-  // Teares disponíveis (que não têm prioridade ainda)
-  const todosTeares = getTodosTeares();
-  const tearesDisponiveis = todosTeares.filter(t => !prioridades.some(p => p.tearId === t.numero));
+  // Drag and drop
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
 
-  // Ordenar por status (urgente primeiro) e depois por ordem
-  const prioridadesOrdenadas = [...prioridades].sort((a, b) => {
-    const statusOrder = { urgente: 0, alta: 1, media: 2, normal: 3 };
-    if (statusOrder[a.status] !== statusOrder[b.status]) {
-      return statusOrder[a.status] - statusOrder[b.status];
+    if (over && active.id !== over.id) {
+      setPrioridades((items) => {
+        const oldIndex = items.findIndex((item) => (item.id || item.tearId) === active.id);
+        const newIndex = items.findIndex((item) => (item.id || item.tearId) === over.id);
+
+        const newOrder = arrayMove(items, oldIndex, newIndex);
+        
+        // Atualizar ordem no banco
+        newOrder.forEach((item, index) => {
+          if (item.id) {
+            atualizarMutation.mutate({
+              id: item.id,
+              tearId: item.tearId,
+              observacoes: item.observacoes,
+              ordem: index + 1,
+              status: item.status,
+              data: new Date().toISOString().split('T')[0],
+            });
+          }
+        });
+
+        return newOrder.map((item, index) => ({ ...item, ordem: index + 1 }));
+      });
+
+      setUltimaAlteracao(new Date().toLocaleString('pt-BR'));
+      toast.success("Ordem atualizada!");
     }
-    return a.ordem - b.ordem;
-  });
+  };
+
+  const teares = getTodosTeares();
 
   return (
     <DashboardLayout>
-      <div className="p-4 lg:p-6 print:p-2">
+      <div className="space-y-6 print:space-y-4">
         {/* Header */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
           <div>
-            <h1 className="text-3xl lg:text-4xl font-bold font-mono mb-2 flex items-center gap-3 print:hidden">
-              <Flame className="w-8 h-8 text-orange-500" />
-              PRIORIDADES DO DIA
+            <h1 className="text-3xl sm:text-4xl font-mono font-black text-gray-900 tracking-tight">
+              <span className="inline-flex items-center gap-2">
+                <span className="text-yellow-500">⚡</span>
+                PRIORIDADES DO DIA
+              </span>
             </h1>
-            <h1 className="hidden print:block text-2xl font-bold font-mono mb-4 text-center">PRIORIDADES DO DIA</h1>
-            <p className="text-yellow-500 font-mono text-sm font-bold print:block">
-              Última alteração: {ultimaAlteracao}
+            <p className="text-sm text-gray-600 font-mono mt-2">
+              Arraste para reordenar | Última alteração: {ultimaAlteracao}
             </p>
           </div>
-          
-          <div className="flex flex-wrap gap-3 print:hidden">
-            {/* Seletor de Tear */}
-            <div className="flex items-center gap-2 bg-gray-800 rounded-lg p-2">
-              <Select value={tearSelecionado} onValueChange={setTearSelecionado}>
-                <SelectTrigger className="w-40 bg-gray-700 border-gray-600">
-                  <SelectValue placeholder="Selecionar Tear" />
-                </SelectTrigger>
-                <SelectContent>
-                  {tearesDisponiveis.map((t) => (
-                    <SelectItem key={t.id} value={String(t.numero)}>
-                      Tear {t.numero.toString().padStart(2, '0')}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button onClick={adicionarPrioridade} className="bg-primary hover:bg-primary/80">
-                <Plus className="w-4 h-4 mr-2" />
-                Adicionar
-              </Button>
-            </div>
-            <Button 
-              onClick={() => {
-                // Abrir visualização de impressão diretamente
-                window.print();
-                toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
-              }} 
-              className="border-gray-600"
-            >
-              <Printer className="w-4 h-4 mr-2" />
-              Imprimir
-            </Button>
-          </div>
+
+          <Button 
+            onClick={() => window.print()}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-mono font-bold h-12 px-6 shadow-lg"
+          >
+            <Printer className="w-5 h-5" />
+            IMPRIMIR
+          </Button>
         </div>
 
-        {/* Legenda de Status */}
-        <div className="flex flex-wrap gap-4 mb-6 text-sm font-mono print:hidden">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-red-600 shadow" />
-            <span className="text-gray-300 font-bold">Urgente</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-orange-500 shadow" />
-            <span className="text-gray-300 font-bold">Alta</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-yellow-500 shadow" />
-            <span className="text-gray-300 font-bold">Média</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-green-500 shadow" />
-            <span className="text-gray-300 font-bold">Normal</span>
-          </div>
+        {/* Adicionar Nova Prioridade */}
+        <div className="flex flex-col sm:flex-row gap-3 p-4 bg-gray-100 rounded-lg border-2 border-gray-300 print:hidden">
+          <Select value={tearSelecionado} onValueChange={setTearSelecionado}>
+            <SelectTrigger className="w-full sm:w-64 bg-white border-2 border-gray-300 font-mono font-bold">
+              <SelectValue placeholder="Selecione uma máquina" />
+            </SelectTrigger>
+            <SelectContent>
+              {teares.map((tear) => (
+                <SelectItem 
+                  key={tear.id} 
+                  value={tear.id.toString()}
+                  className="font-mono font-bold"
+                >
+                  TEAR {tear.id.toString().padStart(2, '0')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Button 
+            onClick={adicionarPrioridade}
+            className="bg-green-600 hover:bg-green-700 text-white font-mono font-bold h-12 px-6"
+          >
+            + ADICIONAR
+          </Button>
         </div>
 
-        {/* Lista de Prioridades com Drag and Drop */}
+        {/* Lista de Prioridades */}
         {prioridades.length === 0 ? (
-          <div className="bg-gray-800/50 rounded-xl p-12 text-center">
-            <Flame className="w-16 h-16 mx-auto mb-4 text-gray-600 animate-pulse" />
-            <h3 className="text-xl font-mono text-gray-400 mb-2">Nenhuma prioridade definida</h3>
-            <p className="text-gray-500">Selecione um tear acima e clique em "Adicionar"</p>
+          <div className="text-center py-12 text-gray-500 font-mono print:hidden">
+            Nenhuma prioridade cadastrada. Adicione uma máquina acima.
           </div>
         ) : (
           <DndContext
@@ -551,31 +406,72 @@ export default function Prioridades() {
             onDragEnd={handleDragEnd}
           >
             <SortableContext
-              items={prioridadesOrdenadas.map(p => p.id || p.tearId)}
+              items={prioridades.map(p => p.id || p.tearId)}
               strategy={verticalListSortingStrategy}
             >
-              <div className="space-y-4">
-                {prioridadesOrdenadas.map((prioridade, index) => (
+              <div className="space-y-4 print:space-y-6">
+                {prioridades.map((prioridade) => (
                   <SortableCardPrioridade
                     key={prioridade.id || prioridade.tearId}
                     prioridade={prioridade}
-                    onUpdate={(p) => atualizarPrioridade(prioridades.findIndex(pr => pr.id === p.id), p)}
-                    onRemover={() => removerPrioridade(prioridades.findIndex(pr => pr.id === prioridade.id))}
+                    onUpdate={atualizarPrioridade}
+                    onRemover={() => removerPrioridade(prioridade.id)}
                   />
                 ))}
               </div>
             </SortableContext>
           </DndContext>
         )}
-
-        {/* Dica */}
-        <div className="mt-6 p-4 bg-gray-800/50 rounded-lg border border-gray-700 print:hidden">
-          <p className="text-gray-400 text-sm font-mono flex items-center gap-2">
-            <GripVertical className="w-4 h-4" />
-            Arraste os cards para reordenar • Clique no status para alterar a prioridade • Clique em qualquer campo para editar
-          </p>
-        </div>
       </div>
+
+      {/* CSS de Impressão */}
+      <style>{`
+        @media print {
+          @page {
+            size: A4 landscape;
+            margin: 10mm;
+          }
+
+          body {
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+          }
+
+          /* Manter cores dos cards na impressão */
+          .prioridade-card-urgente {
+            background: linear-gradient(to right, #b91c1c, #dc2626) !important;
+            border-color: #ef4444 !important;
+          }
+
+          .prioridade-card-alta {
+            background: linear-gradient(to right, #ea580c, #f97316) !important;
+            border-color: #f97316 !important;
+          }
+
+          .prioridade-card-media {
+            background: linear-gradient(to right, #ca8a04, #eab308) !important;
+            border-color: #eab308 !important;
+          }
+
+          .prioridade-card-normal {
+            background: linear-gradient(to right, #16a34a, #22c55e) !important;
+            border-color: #22c55e !important;
+          }
+
+          /* Garantir que texto branco apareça */
+          .prioridade-card-urgente *,
+          .prioridade-card-alta *,
+          .prioridade-card-media *,
+          .prioridade-card-normal * {
+            color: white !important;
+          }
+
+          /* Observações em preto */
+          textarea {
+            color: black !important;
+          }
+        }
+      `}</style>
     </DashboardLayout>
   );
 }

@@ -894,3 +894,13 @@
 - [x] Testar Programação Diária - funciona (grid de teares, resumo de horas)
 - [x] Mobile: correção aplicada (DashboardLayout overflow-hidden removido)
 - [x] Nenhuma funcionalidade ou layout alterado, apenas bugs corrigidos
+
+## Simplificar Página Prioridades (Concluído)
+- [x] Remover campos: referência, cliente, cor do card
+- [x] Mostrar apenas número da máquina no card (fonte 7xl, negrito)
+- [x] Adicionar campo de observações ao lado do card (Textarea)
+- [x] Adicionar coluna 'observacoes' na tabela prioridades (schema + migração)
+- [x] Atualizar procedimentos tRPC (criar e atualizar) para aceitar observacoes
+- [x] Otimizar impressão: card colorido (print-color-adjust: exact) + número + observações ao lado
+- [x] Layout responsivo: mobile (flex-col) e desktop (flex-row)
+- [x] Grip e botão remover ocultos na impressão

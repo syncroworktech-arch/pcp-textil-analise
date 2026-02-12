@@ -147,6 +147,7 @@ export const prioridades = mysqlTable("prioridades", {
   referencia: varchar("referencia", { length: 255 }),
   cliente: varchar("cliente", { length: 255 }),
   cor: varchar("cor", { length: 100 }),
+  observacoes: text("observacoes"),
   ordem: int("ordem").default(1).notNull(),
   status: mysqlEnum("status", ["urgente", "alta", "media", "normal"]).default("normal").notNull(),
   data: date("data").notNull(),

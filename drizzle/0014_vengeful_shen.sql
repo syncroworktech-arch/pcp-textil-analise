@@ -1,0 +1,1 @@
+ALTER TABLE `prioridades` ADD `observacoes` text;
