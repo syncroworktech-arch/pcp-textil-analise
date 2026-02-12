@@ -846,3 +846,10 @@
 
 ## Negrito na Impressão da Planilha de Montagens (Concluído)
 - [x] Garantir font-weight: bold em todas as células (th, td) e elementos internos (*, span, div, p, a)
+
+## Aumentar Fonte 2x e Otimizar A4 - Impressão Montagens (Concluído)
+- [x] Aumentar fonte: corpo 11px (era 9px), cabeçalho 10px (era 7px)
+- [x] Reduzir margens @page de 15mm para 5mm (aproveita toda a folha A4)
+- [x] Ajustar padding: 2px 3px (era 1px 2px) e line-height: 1.2 (era 1.0)
+- [x] Todas as colunas com fonte 11px (exceto OP com 10px)
+- [x] Remover max-height para permitir linhas maiores
