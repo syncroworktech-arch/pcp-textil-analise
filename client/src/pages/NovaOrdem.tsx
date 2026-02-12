@@ -263,7 +263,8 @@ export default function NovaOrdem() {
     }
 
     // AGRUPAMENTO INTELIGENTE: Se encontrou ordem similar, usar mesma boca e sequência
-    const usarAgrupamento = recomendacao.ordemSimilar && recomendacao.bocaSugerida && recomendacao.sequenciaSugerida;
+    // MAS: Respeitar escolha explícita do usuário quando seleciona múltiplas bocas
+    const usarAgrupamento = (recomendacao.ordemSimilar && recomendacao.bocaSugerida && recomendacao.sequenciaSugerida) && bocasEditadas === 1;
     
     // Calcular distribuição de bocas
     let bocasDistribuidas: number[];
@@ -285,8 +286,14 @@ export default function NovaOrdem() {
 
     const metrosPorBoca = parseFloat(formData.metros) / bocasDistribuidas.length;
     
+    console.log('=== DEBUG CRIAÇÃO DE ORDENS ===');
+    console.log('bocasDistribuidas:', bocasDistribuidas);
+    console.log('bocasDistribuidas.length:', bocasDistribuidas.length);
+    console.log('bocasEditadas (input):', bocasEditadas);
+    
     // Usar for...of ao invés de forEach para aguardar cada Promise
     for (let index = 0; index < bocasDistribuidas.length; index++) {
+      console.log(`Criando ordem ${index + 1}/${bocasDistribuidas.length} para boca ${bocasDistribuidas[index]}...`);
       const boca = bocasDistribuidas[index];
       const cellKey = `boca-${boca}`;
       const editData = previewEdicao.get(cellKey) || {};

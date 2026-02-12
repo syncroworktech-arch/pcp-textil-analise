@@ -1,0 +1,19 @@
+{
+  "query": "SELECT id, op, maquinaId, boca, cliente, referencia, metros FROM ordensProducao WHERE op = '61544' AND maquinaId = 14 ORDER BY boca;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2kiVTnp7aNKQVzy.root --database DJTzQDKVnwUSUU3ripxzJ3 --execute SELECT id, op, maquinaId, boca, cliente, referencia, metros FROM ordensProducao WHERE op = '61544' AND maquinaId = 14 ORDER BY boca;",
+  "rows": [
+    {
+      "id": "450010",
+      "op": "61544",
+      "maquinaId": "14",
+      "boca": "5",
+      "cliente": "pellin",
+      "referencia": "EL373",
+      "metros": "6500"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\top\tmaquinaId\tboca\tcliente\treferencia\tmetros\n450010\t61544\t14\t5\tpellin\tEL373\t6500\n",
+  "stderr": "",
+  "execution_time_ms": 347
+}

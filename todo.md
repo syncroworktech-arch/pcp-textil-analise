@@ -932,3 +932,16 @@
 - [x] Aguardar adicionarOrdem(novaOrdem) sequencialmente
 - [x] Aguardar criarMontagemMutation.mutateAsync() sequencialmente
 - [x] TypeScript e dev server sem erros
+
+## BUG CRÍTICO PERSISTE: 10 Bocas Ainda Agrupadas (Causa Raiz Identificada)
+- [x] Usuário programou 10 bocas (OP 55555) na máquina 14
+- [x] Todas apareceram em apenas 1 boca (boca 5) no Relatório Diário
+- [x] Verificado no banco: COUNT = 1 (problema na criação)
+- [x] CAUSA RAIZ: IA está forçando agrupamento com ordem similar (OP 87337)
+- [x] Linha 266-276: usarAgrupamento = true quando encontra ordem similar
+- [x] Quando agrupa: bocasDistribuidas = [boca sugerida] (array com 1 elemento)
+- [x] Ignora escolha do usuário de 10 bocas
+- [x] SOLUÇÃO: Desabilitar agrupamento quando bocasEditadas > 1
+- [x] Respeitar escolha explícita do usuário
+- [x] Modificado linha 267: usarAgrupamento && bocasEditadas === 1
+- [x] Agora: se usuário escolhe 10 bocas, não agrupa (mesmo com ordem similar)
