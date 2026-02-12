@@ -258,23 +258,12 @@ export default function Relatorio() {
       const ehReposicao = ordem.tipoProducao === 'REPOSICAO';
       valorExibicao = (
         <div className="flex items-center gap-2 justify-between">
-          <div className="flex items-center gap-1">
-            <span>{valor}</span>
-            {ehMontagem && (
-              <span className="text-red-600 font-bold text-sm">M</span>
-            )}
-            {ehReposicao && (
-              <span className="text-blue-600 font-bold text-sm">R</span>
-            )}
-          </div>
-          <select
-            value={ordem.tipoProducao || 'REPOSICAO'}
-            onChange={async (e) => {
-              const novoTipo = e.target.value as 'MONTAGEM' | 'REPOSICAO';
-              const tipoAnterior = ordem.tipoProducao || 'REPOSICAO';
-              
-              // Não fazer nada se não mudou
-              if (novoTipo === tipoAnterior) return;
+          <span>{valor}</span>
+          <button
+            onClick={async (e) => {
+              e.stopPropagation();
+              const tipoAtual = ordem.tipoProducao || 'REPOSICAO';
+              const novoTipo = tipoAtual === 'MONTAGEM' ? 'REPOSICAO' : 'MONTAGEM';
               
               try {
                 // Atualizar tipo de produção
@@ -323,11 +312,14 @@ export default function Relatorio() {
                 toast.error(`Erro ao sincronizar: ${error}`);
               }
             }}
-            className="text-xs border border-border rounded px-1 py-0.5 print:hidden bg-background"
+            className={
+              ehMontagem
+                ? "text-red-600 font-bold text-sm border border-red-600 rounded px-2 py-0.5 print:hidden hover:bg-red-50 transition-colors"
+                : "text-blue-600 font-bold text-sm border border-blue-600 rounded px-2 py-0.5 print:hidden hover:bg-blue-50 transition-colors"
+            }
           >
-            <option value="REPOSICAO">REPOSIÇÃO</option>
-            <option value="MONTAGEM">MONTAGEM</option>
-          </select>
+            {ehMontagem ? 'M' : 'R'}
+          </button>
         </div>
       );
     } else if (campo === 'largura') {

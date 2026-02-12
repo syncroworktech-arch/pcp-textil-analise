@@ -813,3 +813,11 @@
 - [x] Corrigir sincronização: quando mudar para M, ordem deve aparecer na Planilha de Montagens
 - [x] Debug: adicionar console.log para verificar se criarMontagem está sendo chamado
 - [x] Testar mudança R→M e M→R com sincronização funcionando (180 testes passando)
+
+## Botão M/R Separado (Concluído)
+- [x] Substituir select por botão que alterna entre M e R
+- [x] Botão deve mostrar apenas a letra (M ou R), não o texto completo
+- [x] Botão separado não deve interferir com edição do número da boca (e.stopPropagation)
+- [x] Botão M em vermelho com borda, botão R em azul com borda
+- [x] Sincronização automática com Planilha de Montagens ao clicar
+- [x] Hover effect para feedback visual (bg-red-50 e bg-blue-50)
