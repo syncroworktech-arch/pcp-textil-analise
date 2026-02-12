@@ -267,21 +267,31 @@ export default function Relatorio() {
               <span className="text-blue-600 font-bold text-sm">R</span>
             )}
           </div>
-          <Checkbox
-            checked={ehMontagem}
-            onCheckedChange={async (checked) => {
-              const novoTipo = checked ? 'MONTAGEM' : 'REPOSICAO';
+          <select
+            value={ordem.tipoProducao || 'REPOSICAO'}
+            onChange={async (e) => {
+              const novoTipo = e.target.value as 'MONTAGEM' | 'REPOSICAO';
+              const tipoAnterior = ordem.tipoProducao || 'REPOSICAO';
+              
+              // Não fazer nada se não mudou
+              if (novoTipo === tipoAnterior) return;
               
               try {
                 // Atualizar tipo de produção
                 await atualizarOrdem(ordem.id, { tipoProducao: novoTipo });
                 
                 // Sincronizar com Planilha de Montagens
-                if (checked) {
+                if (novoTipo === 'MONTAGEM') {
                   // M: adicionar à planilha de montagens
                   const dataEntrada = ordem.dataEntrada || new Date().toISOString();
                   const dataSaida = ordem.dataSaida || undefined;
                   const dataEntrega = ordem.dataEntrega || undefined;
+                  
+                  console.log('Criando montagem:', {
+                    maquinaId: ordem.maquinaId,
+                    op: ordem.op,
+                    boca: ordem.numeroBoca,
+                  });
                   
                   await criarMontagem.mutateAsync({
                     maquinaId: ordem.maquinaId || 0,
@@ -301,6 +311,7 @@ export default function Relatorio() {
                   toast.success('Ordem adicionada à Planilha de Montagens');
                 } else {
                   // R: remover da planilha de montagens
+                  console.log('Removendo montagem por OP:', ordem.op);
                   await removerMontagemPorOp.mutateAsync({ op: ordem.op });
                   toast.success('Ordem removida da Planilha de Montagens');
                 }
@@ -309,12 +320,14 @@ export default function Relatorio() {
                 setTimeout(() => window.location.reload(), 500);
               } catch (error) {
                 console.error('Erro ao sincronizar:', error);
-                toast.error('Erro ao sincronizar com Planilha de Montagens');
+                toast.error(`Erro ao sincronizar: ${error}`);
               }
             }}
-            className="h-3 w-3 print:hidden"
-            title={ehMontagem ? "Mudar para Reposição (R)" : "Mudar para Montagem (M)"}
-          />
+            className="text-xs border border-border rounded px-1 py-0.5 print:hidden bg-background"
+          >
+            <option value="REPOSICAO">REPOSIÇÃO</option>
+            <option value="MONTAGEM">MONTAGEM</option>
+          </select>
         </div>
       );
     } else if (campo === 'largura') {

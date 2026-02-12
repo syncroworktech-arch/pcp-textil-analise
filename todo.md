@@ -805,3 +805,11 @@
 - [x] Rota removerPorOp criada para remover montagem por OP
 - [x] Toast de confirmação ao sincronizar
 - [x] Testar sincronização automática entre planilhas (180 testes passando)
+
+
+## Melhorar Seleção de Tipo de Produção e Corrigir Sincronização (Concluído)
+- [x] Substituir checkbox por select/dropdown para escolher tipo de produção
+- [x] Select deve mostrar opções "REPOSIÇÃO" e "MONTAGEM" claramente
+- [x] Corrigir sincronização: quando mudar para M, ordem deve aparecer na Planilha de Montagens
+- [x] Debug: adicionar console.log para verificar se criarMontagem está sendo chamado
+- [x] Testar mudança R→M e M→R com sincronização funcionando (180 testes passando)
