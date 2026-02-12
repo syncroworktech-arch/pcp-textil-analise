@@ -904,3 +904,10 @@
 - [x] Otimizar impressão: card colorido (print-color-adjust: exact) + número + observações ao lado
 - [x] Layout responsivo: mobile (flex-col) e desktop (flex-row)
 - [x] Grip e botão remover ocultos na impressão
+
+## Corrigir Prioridades - Bug e Layout Impressão (Concluído)
+- [x] Investigar e corrigir bug ao adicionar máquinas (Select usava tear.id ao invés de tear.numero)
+- [x] Corrigir Select para usar tear.numero.toString() como value
+- [x] Ajustar layout de impressão: card colorido menor (print:w-32) apenas até o número
+- [x] Observações em fundo branco na impressão (print:bg-white print:text-black)
+- [x] Container do card: print:p-0 print:bg-white print:border-2

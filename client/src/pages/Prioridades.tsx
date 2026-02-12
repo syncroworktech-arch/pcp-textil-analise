@@ -137,13 +137,13 @@ function SortableCardPrioridade({
         relative flex flex-col sm:flex-row items-stretch gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border-4 transition-all shadow-xl
         ${config.border} ${config.printClass}
         ${isDragging ? 'shadow-2xl ring-4 ring-white' : ''}
-        print:flex-row print:items-center print:gap-4
+        print:flex-row print:items-center print:gap-4 print:border-2 print:p-0 print:bg-white
       `}
     >
       {/* Card Colorido com Número da Máquina */}
       <div className={`
         flex items-center gap-3 sm:gap-4 ${config.bg} p-4 rounded-lg
-        print:w-48 print:flex-shrink-0
+        print:w-32 print:flex-shrink-0 print:rounded-l-lg print:rounded-r-none print:p-3
       `}>
         {/* Grip para arrastar - oculto na impressão */}
         <div 
@@ -182,13 +182,13 @@ function SortableCardPrioridade({
       </div>
 
       {/* Campo de Observações */}
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 print:bg-white print:p-3">
         <div className="text-xs font-mono text-gray-700 uppercase font-bold mb-2 print:hidden">Observações</div>
         <Textarea
           value={prioridade.observacoes}
           onChange={(e) => atualizarObservacoes(e.target.value)}
           placeholder="Digite observações sobre esta máquina..."
-          className="w-full min-h-[100px] bg-white border-2 border-gray-300 text-gray-900 font-mono text-base resize-none print:border-0 print:p-0 print:min-h-0 print:bg-transparent"
+          className="w-full min-h-[100px] bg-white border-2 border-gray-300 text-gray-900 font-mono text-base resize-none print:border-0 print:p-0 print:min-h-[80px] print:bg-white print:text-black"
         />
       </div>
     </div>
@@ -377,10 +377,10 @@ export default function Prioridades() {
               {teares.map((tear) => (
                 <SelectItem 
                   key={tear.id} 
-                  value={tear.id.toString()}
+                  value={tear.numero.toString()}
                   className="font-mono font-bold"
                 >
-                  TEAR {tear.id.toString().padStart(2, '0')}
+                  TEAR {tear.numero.toString().padStart(2, '0')}
                 </SelectItem>
               ))}
             </SelectContent>
