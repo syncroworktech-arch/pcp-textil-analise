@@ -236,6 +236,16 @@ export const appRouter = router({
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(({ input }) => removerMontagem(input.id)),
+    removerPorOp: protectedProcedure
+      .input(z.object({ op: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const montagens = await getMontagensPorUsuario(ctx.user.id);
+        const montagem = montagens.find(m => m.op === input.op);
+        if (montagem) {
+          return removerMontagem(montagem.id);
+        }
+        return { success: false };
+      }),
   }),
 
   prioridades: router({

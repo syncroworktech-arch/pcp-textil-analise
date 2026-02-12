@@ -54,6 +54,8 @@ export default function Relatorio() {
   const { data: maquinas } = trpc.maquinas.listar.useQuery();
   const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
   const registrarEdicaoManual = useRegistrarEdicaoManual();
+  const criarMontagem = trpc.montagens.criar.useMutation();
+  const removerMontagemPorOp = trpc.montagens.removerPorOp.useMutation();
   
   const teares = maquinas || [];
   const [tearsSelecionados, setTearsSelecionados] = useState<number[]>([teares[0]?.id || 0]);
@@ -251,8 +253,9 @@ export default function Relatorio() {
     // Valor formatado para exibição
     let valorExibicao = valor;
     if (campo === 'numeroBoca') {
-      // Adicionar "M" ao lado da boca se for montagem
+      // Adicionar "M" para montagem ou "R" para reposição
       const ehMontagem = ordem.tipoProducao === 'MONTAGEM';
+      const ehReposicao = ordem.tipoProducao === 'REPOSICAO';
       valorExibicao = (
         <div className="flex items-center gap-2 justify-between">
           <div className="flex items-center gap-1">
@@ -260,15 +263,57 @@ export default function Relatorio() {
             {ehMontagem && (
               <span className="text-red-600 font-bold text-sm">M</span>
             )}
+            {ehReposicao && (
+              <span className="text-blue-600 font-bold text-sm">R</span>
+            )}
           </div>
           <Checkbox
             checked={ehMontagem}
-            onCheckedChange={(checked) => {
+            onCheckedChange={async (checked) => {
               const novoTipo = checked ? 'MONTAGEM' : 'REPOSICAO';
-              atualizarOrdem(ordem.id, { tipoProducao: novoTipo });
+              
+              try {
+                // Atualizar tipo de produção
+                await atualizarOrdem(ordem.id, { tipoProducao: novoTipo });
+                
+                // Sincronizar com Planilha de Montagens
+                if (checked) {
+                  // M: adicionar à planilha de montagens
+                  const dataEntrada = ordem.dataEntrada || new Date().toISOString();
+                  const dataSaida = ordem.dataSaida || undefined;
+                  const dataEntrega = ordem.dataEntrega || undefined;
+                  
+                  await criarMontagem.mutateAsync({
+                    maquinaId: ordem.maquinaId || 0,
+                    op: ordem.op,
+                    boca: ordem.numeroBoca || undefined,
+                    cliente: ordem.cliente || '',
+                    referencia: ordem.referencia || '',
+                    largura: ordem.largura?.toString() || '',
+                    cor: ordem.cor || '',
+                    metros: ordem.metros?.toString() || '',
+                    entrada: dataEntrada,
+                    saida: dataSaida,
+                    entrega: dataEntrega,
+                    status: 'AGUARDANDO',
+                    prioridade: '4°',
+                  });
+                  toast.success('Ordem adicionada à Planilha de Montagens');
+                } else {
+                  // R: remover da planilha de montagens
+                  await removerMontagemPorOp.mutateAsync({ op: ordem.op });
+                  toast.success('Ordem removida da Planilha de Montagens');
+                }
+                
+                // Recarregar página para atualizar dados
+                setTimeout(() => window.location.reload(), 500);
+              } catch (error) {
+                console.error('Erro ao sincronizar:', error);
+                toast.error('Erro ao sincronizar com Planilha de Montagens');
+              }
             }}
             className="h-3 w-3 print:hidden"
-            title="Marcar como montagem"
+            title={ehMontagem ? "Mudar para Reposição (R)" : "Mudar para Montagem (M)"}
           />
         </div>
       );

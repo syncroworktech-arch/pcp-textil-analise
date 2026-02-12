@@ -794,3 +794,14 @@
 - [x] Sincronizar automaticamente com Planilha de Montagens (mesmo campo tipoProducao)
 - [x] Checkbox oculto na impressão, "M" visível na tela e impressão
 - [x] Testar marcação manual e sincronização automática
+
+
+## Indicador "R" para Reposições e Sincronização M↔R (Concluído)
+- [x] Adicionar indicador "R" azul ao lado da boca quando tipoProducao = REPOSICAO
+- [x] Manter indicador "M" vermelho ao lado da boca quando tipoProducao = MONTAGEM
+- [x] Checkbox no Relatório Diário permite alternar entre M e R
+- [x] Ao mudar de R para M: ordem é criada automaticamente na Planilha de Montagens
+- [x] Ao mudar de M para R: ordem é removida automaticamente da Planilha de Montagens (soft delete)
+- [x] Rota removerPorOp criada para remover montagem por OP
+- [x] Toast de confirmação ao sincronizar
+- [x] Testar sincronização automática entre planilhas (180 testes passando)
