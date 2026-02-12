@@ -835,3 +835,11 @@
 - [x] Diminuir altura das linhas: padding reduzido de 4px para 2px (th: 3px)
 - [x] Permitir white-space: normal e word-wrap na coluna Cliente
 - [x] Ajustar CSS de impressão com nth-child para larguras específicas
+
+## Otimizar Layout Impressão Montagens v2 (Concluído)
+- [x] Nome do cliente aparece completo (white-space: normal, overflow: visible, word-wrap)
+- [x] Campo OP reduzido (font-size: 7px)
+- [x] Linhas achatadas (padding: 1px 2px, line-height: 1.0, max-height: 14px)
+- [x] table-layout: auto para distribuição natural de largura
+- [x] Cabeçalho compacto (font-size: 7px, padding: 1px)
+- [x] 180 testes passando
