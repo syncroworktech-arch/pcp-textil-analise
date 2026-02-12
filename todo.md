@@ -945,3 +945,12 @@
 - [x] Respeitar escolha explícita do usuário
 - [x] Modificado linha 267: usarAgrupamento && bocasEditadas === 1
 - [x] Agora: se usuário escolhe 10 bocas, não agrupa (mesmo com ordem similar)
+
+## Ordenação Relatório Diário: EM PRODUÇÃO no Topo (Concluído)
+- [x] Modificar ordenação para priorizar status EM PRODUÇÃO
+- [x] EM PRODUÇÃO aparecem primeiro (topo) - prioridade 0
+- [x] AGUARDANDO aparecem depois (embaixo) - prioridade 1
+- [x] CONCLUÍDO aparecem por último - prioridade 2
+- [x] Dentro de cada grupo, ordenar por numeroBoca crescente
+- [x] Dentro de cada boca, ordenar por sequência
+- [x] Novas programações (AGUARDANDO) vão automaticamente para baixo
