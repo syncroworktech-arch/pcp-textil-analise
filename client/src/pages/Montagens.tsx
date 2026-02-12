@@ -546,7 +546,7 @@ export default function Montagens() {
   // Download Excel
   const downloadExcel = () => {
     const csv = [
-      ["TEAR", "PRIORIDADE", "BOCA", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "ENTRADA", "SAÍDA", "ENTREGA", "ANOTAÇÕES"],
+      ["TEAR", "PRIORIDADE", "BOCA", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "INÍCIO", "FINAL", "ENTREGA", "ANOTAÇÕES"],
       ...montagens.map((m) => {
         const opMatch = String(m.op).match(/^(\d+)/);
         const opNum = opMatch ? opMatch[1] : m.op;
@@ -737,10 +737,10 @@ export default function Montagens() {
                     METROS
                   </th>
                   <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
-                    ENTRADA
+                    INÍCIO
                   </th>
                   <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap hide-on-print">
-                    SAÍDA
+                    FINAL
                   </th>
                   <th className="border-2 border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-mono font-bold text-xs whitespace-nowrap">
                     ENTREGA

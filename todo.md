@@ -966,3 +966,7 @@
 ## Renomear Colunas no Relatório Diário (Concluído)
 - [x] Renomear coluna ENTRADA para INÍCIO no Relatório Diário
 - [x] Renomear coluna SAÍDA para FINAL no Relatório Diário
+
+## Renomear Colunas na Planilha de Montagens (Concluído)
+- [x] Renomear coluna ENTRADA para INÍCIO na Planilha de Montagens
+- [x] Renomear coluna SAÍDA para FINAL na Planilha de Montagens
