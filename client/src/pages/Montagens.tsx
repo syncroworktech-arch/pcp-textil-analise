@@ -64,13 +64,17 @@ export default function Montagens() {
     if (!data) return "";
     try {
       if (typeof data === "string") {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(data)) {
-          const [ano, mes, dia] = data.split("-");
+        // String YYYY-MM-DD: extrair diretamente sem converter para Date
+        const match = data.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+          const [, ano, mes, dia] = match;
           return `${dia}/${mes}/${ano}`;
-        } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(data)) {
+        }
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(data)) {
           return data;
         }
       }
+      // Para Date objects do banco, usar UTC para preservar a data original
       let date: Date;
       if (data instanceof Date) {
         date = data;
@@ -78,7 +82,10 @@ export default function Montagens() {
         date = new Date(data);
       }
       if (isNaN(date.getTime())) return "";
-      return date.toLocaleDateString("pt-BR");
+      const dia = String(date.getUTCDate()).padStart(2, '0');
+      const mes = String(date.getUTCMonth() + 1).padStart(2, '0');
+      const ano = date.getUTCFullYear();
+      return `${dia}/${mes}/${ano}`;
     } catch {
       return "";
     }
@@ -234,9 +241,9 @@ export default function Montagens() {
         const [ano, mes, dia] = valor.split("-");
         valorInicial = `${dia}/${mes}/${ano}`;
       } else if (valor instanceof Date) {
-        const dia = String(valor.getDate()).padStart(2, "0");
-        const mes = String(valor.getMonth() + 1).padStart(2, "0");
-        const ano = valor.getFullYear();
+        const dia = String(valor.getUTCDate()).padStart(2, "0");
+        const mes = String(valor.getUTCMonth() + 1).padStart(2, "0");
+        const ano = valor.getUTCFullYear();
         valorInicial = `${dia}/${mes}/${ano}`;
       }
     }

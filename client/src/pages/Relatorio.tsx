@@ -37,13 +37,26 @@ const useRegistrarEdicaoManual = () => {
 const formatarData = (data: string | Date | null | undefined, apenasdiaMes: boolean = false): string => {
   if (!data) return '';
   try {
+    // Se for string no formato YYYY-MM-DD, extrair diretamente sem converter para Date
+    if (typeof data === 'string') {
+      const match = data.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) {
+        const [, ano, mes, dia] = match;
+        if (apenasdiaMes) return `${dia}/${mes}`;
+        return `${dia}/${mes}/${ano}`;
+      }
+    }
+    // Para Date objects do banco, usar UTC para preservar a data original
     const d = typeof data === 'string' ? new Date(data) : data;
     if (apenasdiaMes) {
-      const dia = String(d.getDate()).padStart(2, '0');
-      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      const dia = String(d.getUTCDate()).padStart(2, '0');
+      const mes = String(d.getUTCMonth() + 1).padStart(2, '0');
       return `${dia}/${mes}`;
     }
-    return d.toLocaleDateString('pt-BR');
+    const dia = String(d.getUTCDate()).padStart(2, '0');
+    const mes = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const ano = d.getUTCFullYear();
+    return `${dia}/${mes}/${ano}`;
   } catch {
     return '';
   }

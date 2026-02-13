@@ -67,18 +67,16 @@ function formatarDataBanco(data: Date | string | null): string {
     return `${ano}-${mes}-${dia}`;
   }
   if (typeof data === 'string') {
-    const resultado = data.split('T')[0];
-    console.log('[DEBUG formatarDataBanco] String:', data, '\u2192', resultado);
-    return resultado;
+    // Se já é string, extrair apenas a parte da data YYYY-MM-DD
+    return data.split('T')[0];
   }
   
-  // Converter Date para string usando horário local (não UTC)
-  const ano = data.getFullYear();
-  const mes = String(data.getMonth() + 1).padStart(2, '0');
-  const dia = String(data.getDate()).padStart(2, '0');
-  const resultado = `${ano}-${mes}-${dia}`;
-  console.log('[DEBUG formatarDataBanco] Date:', data, '\u2192', resultado);
-  return resultado;
+  // IMPORTANTE: Banco retorna DATE como Date("2026-02-13") = UTC midnight
+  // Usar getUTC* para preservar a data original do banco sem conversão de timezone
+  const ano = data.getUTCFullYear();
+  const mes = String(data.getUTCMonth() + 1).padStart(2, '0');
+  const dia = String(data.getUTCDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
 }
 
 export function OrdensProvider({ children }: { children: React.ReactNode }) {

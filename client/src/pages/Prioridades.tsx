@@ -274,7 +274,7 @@ export default function Prioridades() {
       observacoes: "",
       ordem: novaPrioridade.ordem,
       status: "normal",
-      data: new Date().toISOString().split('T')[0],
+      data: (() => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`; })(),
     });
 
     setTearSelecionado("");
@@ -294,7 +294,7 @@ export default function Prioridades() {
         observacoes: prioridadeAtualizada.observacoes,
         ordem: prioridadeAtualizada.ordem,
         status: prioridadeAtualizada.status,
-        data: new Date().toISOString().split('T')[0],
+        data: (() => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`; })(),
       });
     }
   };
@@ -326,7 +326,7 @@ export default function Prioridades() {
               observacoes: item.observacoes,
               ordem: index + 1,
               status: item.status,
-              data: new Date().toISOString().split('T')[0],
+              data: (() => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`; })(),
             });
           }
         });

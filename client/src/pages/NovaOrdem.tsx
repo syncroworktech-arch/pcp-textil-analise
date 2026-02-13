@@ -140,19 +140,19 @@ export default function NovaOrdem() {
     const produto = obterProduto(formData.referencia);
     if (!produto || !produto.velocidadeProducao) return;
 
-    const dataEntrada = new Date(formData.dataEntrada);
     const bocas = bocasEditadas || 1;
     const horasNecessarias = parseFloat(formData.metros) / (produto.velocidadeProducao * bocas);
     const horasPorDia = 12;
     const diasNecessarios = Math.ceil(horasNecessarias / horasPorDia);
     
-    const dataSaida = new Date(dataEntrada + 'T12:00:00');
-    dataSaida.setDate(dataSaida.getDate() + diasNecessarios);
+    // Calcular data de saída adicionando dias à data de entrada
+    // Usar UTC para evitar problemas de timezone
+    const [anoE, mesE, diaE] = formData.dataEntrada.split('-').map(Number);
+    const dataSaida = new Date(Date.UTC(anoE, mesE - 1, diaE + diasNecessarios));
     
-    // Converter para formato YYYY-MM-DD usando horário local
-    const ano = dataSaida.getFullYear();
-    const mes = String(dataSaida.getMonth() + 1).padStart(2, '0');
-    const dia = String(dataSaida.getDate()).padStart(2, '0');
+    const ano = dataSaida.getUTCFullYear();
+    const mes = String(dataSaida.getUTCMonth() + 1).padStart(2, '0');
+    const dia = String(dataSaida.getUTCDate()).padStart(2, '0');
     setDataSaidaCalculada(`${ano}-${mes}-${dia}`);
     setHorasProducao(horasNecessarias);
   };

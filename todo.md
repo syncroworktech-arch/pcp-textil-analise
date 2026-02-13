@@ -1036,3 +1036,13 @@
 - [x] Adicionar conversão string → Date em db.ts (criarOrdem e atualizarOrdem)
 - [x] Simplificar OrdensContext: enviar string diretamente (sem new Date)
 - [x] TypeScript OK, LSP OK, Migração aplicada com sucesso
+
+## URGENTE: Corrigir Datas 1 Dia Atrás DE VEZ (Concluído)
+- [x] Verificar o que o banco retorna via SQL direto
+- [x] Identificar causa raiz: banco retorna DATE como Date(UTC midnight), getDate() converte para local
+- [x] Corrigir OrdensContext.tsx: formatarDataBanco usa getUTCFullYear/getUTCMonth/getUTCDate
+- [x] Corrigir Relatorio.tsx: formatarData extrai YYYY-MM-DD de string sem converter para Date
+- [x] Corrigir Montagens.tsx: formatarData e iniciarEdicao usam getUTC*
+- [x] Corrigir NovaOrdem.tsx: cálculo de data saída usa Date.UTC
+- [x] Corrigir Prioridades.tsx: substituir toISOString por data local
+- [x] 180 testes passando, TypeScript OK, LSP OK
