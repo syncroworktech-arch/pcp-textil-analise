@@ -126,6 +126,57 @@ export function recomendarTearInteligente(
     const ordensAtivas = ordensNoTear.filter(o => o.status === 'EM PRODUÇÃO' || o.status === 'AGUARDANDO');
 
     // ============================================================
+    // CRITÉRIO 0: MÁQUINA VAZIA (MÁXIMA PRIORIDADE)
+    // Máquinas sem nenhuma produção programada recebem score altíssimo
+    // ============================================================
+    const maquinaVazia = ordensAtivas.length === 0;
+    if (maquinaVazia) {
+      score += 15000;
+      motivosDetalhados.push(`MÁQUINA VAZIA - Sem nenhuma produção programada`);
+      sequenciaRecomendada = `Primeira produção nesta máquina`;
+    }
+
+    // ============================================================
+    // CRITÉRIO 0.5: DATA DE ENTREGA PRÓXIMA (ALTA PRIORIDADE)
+    // Máquinas com produção finalizando em breve (data de entrega próxima)
+    // ============================================================
+    if (!maquinaVazia && ordensAtivas.length > 0) {
+      // Encontrar ordem com data de entrega mais próxima
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      
+      let menorDataEntrega: Date | null = null;
+      let ordemMaisProxima: OrdemProducao | null = null;
+      
+      for (const ordem of ordensAtivas) {
+        if (ordem.dataEntrega) {
+          const dataEntrega = new Date(ordem.dataEntrega);
+          if (!menorDataEntrega || dataEntrega < menorDataEntrega) {
+            menorDataEntrega = dataEntrega;
+            ordemMaisProxima = ordem;
+          }
+        }
+      }
+      
+      if (menorDataEntrega && ordemMaisProxima) {
+        const diasAteEntrega = Math.ceil((menorDataEntrega.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+        
+        // Score inversamente proporcional aos dias até entrega
+        // Quanto mais próxima a entrega, maior o score
+        if (diasAteEntrega <= 3) {
+          score += 12000; // Entrega em até 3 dias
+          motivosDetalhados.push(`LIBERANDO EM BREVE: Produção atual finaliza em ${diasAteEntrega} dia(s) - OP ${ordemMaisProxima.op}`);
+        } else if (diasAteEntrega <= 7) {
+          score += 9000; // Entrega em até 7 dias
+          motivosDetalhados.push(`Produção atual finaliza em ${diasAteEntrega} dias - OP ${ordemMaisProxima.op}`);
+        } else if (diasAteEntrega <= 14) {
+          score += 5000; // Entrega em até 14 dias
+          motivosDetalhados.push(`Produção atual finaliza em ${diasAteEntrega} dias`);
+        }
+      }
+    }
+
+    // ============================================================
     // CRITÉRIO 1: REFERÊNCIA + COR DE BORRACHA (MÁXIMA PRIORIDADE)
     // Se encontrar mesma referência E cor de borracha = reposição perfeita
     // ============================================================

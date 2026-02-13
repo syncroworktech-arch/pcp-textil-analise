@@ -1052,3 +1052,20 @@
 - [x] Corrigir OrdensContext.atualizarOrdem para enviar string YYYY-MM-DD diretamente
 - [x] Remover conversão new Date() desnecessária
 - [x] 180 testes passando, TypeScript OK, LSP OK
+
+## Melhorar Inteligência de Sugestão de Máquina (Em Progresso)
+- [ ] Analisar lógica atual em NovaOrdem.tsx (sugestão baseada apenas em cor da borracha)
+- [ ] Implementar priorização: 1º máquinas vazias, 2º máquinas com produção finalizando em breve
+- [ ] Considerar compatibilidade técnica (número de bocas e largura)
+- [ ] Usar cor da borracha como critério de desempate
+- [ ] Testar com casos reais (EL239 na máquina 2, depois EL160)
+- [ ] Escrever testes unitários para validar lógica
+
+## Melhorar Inteligência de Sugestão de Máquina (Concluído)
+- [x] Analisar lógica atual de sugestão de máquina em recomendadorInteligente.ts
+- [x] Identificar problema: prioriza cor de borracha (4000 pts) acima de máquinas vazias
+- [x] Implementar critério de máquina vazia (15000 pts - máxima prioridade)
+- [x] Implementar critério de data de entrega próxima (12000 pts para <=3 dias, 9000 para <=7 dias, 5000 para <=14 dias)
+- [x] Rebaixar cor de borracha para critério secundário (desempate)
+- [x] Criar testes automatizados (3 testes em sugestao-maquina-inteligente.test.ts)
+- [x] Todos os 183 testes passando

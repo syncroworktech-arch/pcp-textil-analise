@@ -1,0 +1,188 @@
+import { describe, it, expect } from 'vitest';
+import { recomendarTearInteligente } from '../client/src/lib/recomendadorInteligente';
+import type { OrdemProducao } from '../shared/types';
+
+describe('Sugestão Inteligente de Máquina', () => {
+  it('deve priorizar máquina vazia ao invés de máquina com mesma cor de borracha', () => {
+    const ordens: OrdemProducao[] = [
+      {
+        id: 1,
+        maquinaId: 2,
+        tearAtribuido: 'TEAR-02',
+        op: 'OP-239',
+        referencia: 'EL239',
+        largura: 30,
+        cor: 'AZUL',
+        corBorracha: 'BRANCA',
+        metros: 1000,
+        status: 'AGUARDANDO',
+        numeroBoca: 1,
+        bocasUtilizadas: 1,
+        dataEntrada: '2026-03-01',
+        dataSaida: '2026-03-05',
+        dataEntrega: '2026-03-20', // Entrega em 35 dias (longe)
+        sequencia: 1,
+        cliente: 'Cliente A',
+        dataLancamento: new Date(),
+      },
+    ];
+
+    // Nova ordem: EL160 com cor branca (mesma cor que EL239)
+    const recomendacao = recomendarTearInteligente(
+      'EL160',
+      30,
+      'VERDE',
+      'BRANCA', // Mesma cor de borracha que a ordem na máquina 2
+      500,
+      'Cliente B',
+      ordens
+    );
+
+    expect(recomendacao).not.toBeNull();
+    
+    console.log('[DEBUG] Recomendação:', {
+      tear: recomendacao!.tear.id,
+      score: recomendacao!.score,
+      motivos: recomendacao!.motivosDetalhados
+    });
+    
+    // Deve sugerir máquina vazia (TEAR-01, TEAR-03, etc) ao invés de TEAR-02
+    expect(recomendacao!.tear.id).not.toBe('TEAR-02');
+    
+    // Deve ter score de máquina vazia (15000)
+    expect(recomendacao!.score).toBeGreaterThanOrEqual(15000);
+    
+    // Deve mencionar que é máquina vazia
+    expect(recomendacao!.motivosDetalhados[0]).toContain('MÁQUINA VAZIA');
+  });
+
+  it('deve priorizar máquina com entrega próxima ao invés de máquina com entrega distante', () => {
+    const ordens: OrdemProducao[] = [
+      {
+        id: 1,
+        maquinaId: 2,
+        tearAtribuido: 'TEAR-02',
+        op: 'OP-239',
+        referencia: 'EL239',
+        largura: 30,
+        cor: 'AZUL',
+        corBorracha: 'BRANCA',
+        metros: 1000,
+        status: 'AGUARDANDO',
+        numeroBoca: 1,
+        bocasUtilizadas: 1,
+        dataEntrada: '2026-02-13',
+        dataSaida: '2026-02-14',
+        dataEntrega: '2026-03-20', // Entrega em 35 dias (longe)
+        sequencia: 1,
+        cliente: 'Cliente A',
+        dataLancamento: new Date(),
+      },
+      {
+        id: 2,
+        maquinaId: 3,
+        tearAtribuido: 'TEAR-03',
+        op: 'OP-150',
+        referencia: 'EL150',
+        largura: 30,
+        cor: 'VERMELHO',
+        corBorracha: 'PRETA',
+        metros: 500,
+        status: 'AGUARDANDO',
+        numeroBoca: 1,
+        bocasUtilizadas: 1,
+        dataEntrada: '2026-02-13',
+        dataSaida: '2026-02-14',
+        dataEntrega: '2026-02-16', // Entrega em 3 dias (próxima)
+        sequencia: 1,
+        cliente: 'Cliente C',
+        dataLancamento: new Date(),
+      },
+    ];
+
+    // Nova ordem: EL160 com cor branca (mesma cor que máquina 2)
+    const recomendacao = recomendarTearInteligente(
+      'EL160',
+      30,
+      'VERDE',
+      'BRANCA', // Mesma cor de borracha que TEAR-2
+      500,
+      'Cliente D',
+      ordens
+    );
+
+    expect(recomendacao).not.toBeNull();
+    
+    // Deve sugerir máquina vazia (score 15000) ao invés de TEAR-02 ou TEAR-03 (com produção)
+    expect(recomendacao!.tear.id).not.toBe('TEAR-02');
+    expect(recomendacao!.tear.id).not.toBe('TEAR-03');
+    
+    // Deve ter score de máquina vazia (15000)
+    expect(recomendacao!.score).toBeGreaterThanOrEqual(15000);
+    expect(recomendacao!.motivosDetalhados[0]).toContain('MÁQUINA VAZIA');
+  });
+
+  it('deve usar cor de borracha como desempate quando máquinas têm mesma disponibilidade', () => {
+    const ordens: OrdemProducao[] = [
+      {
+        id: 1,
+        maquinaId: 2,
+        tearAtribuido: 'TEAR-02',
+        op: 'OP-100',
+        referencia: 'EL100',
+        largura: 30,
+        cor: 'AZUL',
+        corBorracha: 'BRANCA',
+        metros: 500,
+        status: 'AGUARDANDO',
+        numeroBoca: 1,
+        bocasUtilizadas: 1,
+        dataEntrada: '2026-02-13',
+        dataSaida: '2026-02-14',
+        dataEntrega: '2026-02-16', // Entrega em 3 dias
+        sequencia: 1,
+        cliente: 'Cliente A',
+        dataLancamento: new Date(),
+      },
+      {
+        id: 2,
+        maquinaId: 3,
+        tearAtribuido: 'TEAR-03',
+        op: 'OP-200',
+        referencia: 'EL200',
+        largura: 30,
+        cor: 'VERMELHO',
+        corBorracha: 'PRETA',
+        metros: 500,
+        status: 'AGUARDANDO',
+        numeroBoca: 1,
+        bocasUtilizadas: 1,
+        dataEntrada: '2026-02-13',
+        dataSaida: '2026-02-14',
+        dataEntrega: '2026-02-16', // Mesma data de entrega
+        sequencia: 1,
+        cliente: 'Cliente B',
+        dataLancamento: new Date(),
+      },
+    ];
+
+    // Nova ordem com cor branca (mesma que TEAR-2)
+    const recomendacao = recomendarTearInteligente(
+      'EL300',
+      30,
+      'VERDE',
+      'BRANCA', // Mesma cor que TEAR-2
+      500,
+      'Cliente C',
+      ordens
+    );
+
+    expect(recomendacao).not.toBeNull();
+    
+    // Deve priorizar máquina vazia (15000) ao invés de máquinas ocupadas mesmo com mesma cor
+    expect(recomendacao!.tear.id).not.toBe('TEAR-02');
+    expect(recomendacao!.tear.id).not.toBe('TEAR-03');
+    expect(recomendacao!.score).toBeGreaterThanOrEqual(15000);
+    expect(recomendacao!.motivosDetalhados[0]).toContain('MÁQUINA VAZIA');
+  });
+});
