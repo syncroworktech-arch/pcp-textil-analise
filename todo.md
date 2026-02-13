@@ -986,3 +986,11 @@
 - [x] Adicionar feedback de erro com toast
 - [x] Adicionar try-catch para capturar erros
 - [x] Projeto compilado sem erros (TypeScript OK, LSP OK)
+
+## Corrigir Problema de Datas entre Programação Diária e Relatório Diário (Concluído)
+- [x] Investigar como datas são salvas ao criar ordem na Programação Diária
+- [x] Investigar como datas são exibidas no Relatório Diário
+- [x] Identificar problema de conversão de timezone (UTC midnight retrocede 1 dia em GMT-3)
+- [x] Corrigir conversão de datas no OrdensContext (adicionar T12:00:00 para evitar timezone)
+- [x] Aplicar correção tanto em adicionarOrdem quanto em atualizarOrdem
+- [x] TypeScript OK, LSP OK

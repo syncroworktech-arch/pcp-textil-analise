@@ -158,9 +158,9 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         corBorracha: ordem.corBorracha,
         metros: ordem.metros,
         metrosPorHora: ordem.metrosPorHora,
-        dataEntrada: ordem.dataEntrada ? new Date(ordem.dataEntrada) : undefined,
-        dataSaida: ordem.dataSaida ? new Date(ordem.dataSaida) : undefined,
-        dataEntrega: ordem.dataEntrega ? new Date(ordem.dataEntrega) : undefined,
+        dataEntrada: ordem.dataEntrada ? new Date(ordem.dataEntrada + 'T12:00:00') : undefined,
+        dataSaida: ordem.dataSaida ? new Date(ordem.dataSaida + 'T12:00:00') : undefined,
+        dataEntrega: ordem.dataEntrega ? new Date(ordem.dataEntrega + 'T12:00:00') : undefined,
         status: ordem.status,
         tipoProducao: ordem.tipoProducao,
         sequencia: ordem.sequencia,
@@ -205,9 +205,18 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
     if (dados.corBorracha !== undefined) dadosBanco.corBorracha = dados.corBorracha;
     if (dados.metros !== undefined) dadosBanco.metros = dados.metros;
     if (dados.metrosPorHora !== undefined) dadosBanco.metrosPorHora = dados.metrosPorHora;
-    if (dados.dataEntrada !== undefined) dadosBanco.dataEntrada = new Date(dados.dataEntrada);
-    if (dados.dataSaida !== undefined) dadosBanco.dataSaida = new Date(dados.dataSaida);
-    if (dados.dataEntrega !== undefined) dadosBanco.dataEntrega = new Date(dados.dataEntrega);
+    if (dados.dataEntrada !== undefined) {
+      const dataStr = typeof dados.dataEntrada === 'string' ? dados.dataEntrada : String(dados.dataEntrada).split('T')[0];
+      dadosBanco.dataEntrada = new Date(dataStr + 'T12:00:00');
+    }
+    if (dados.dataSaida !== undefined) {
+      const dataStr = typeof dados.dataSaida === 'string' ? dados.dataSaida : String(dados.dataSaida).split('T')[0];
+      dadosBanco.dataSaida = new Date(dataStr + 'T12:00:00');
+    }
+    if (dados.dataEntrega !== undefined) {
+      const dataStr = typeof dados.dataEntrega === 'string' ? dados.dataEntrega : String(dados.dataEntrega).split('T')[0];
+      dadosBanco.dataEntrega = new Date(dataStr + 'T12:00:00');
+    }
     if (dados.status !== undefined) dadosBanco.status = dados.status;
     if (dados.tipoProducao !== undefined) dadosBanco.tipoProducao = dados.tipoProducao;
     if (dados.sequencia !== undefined) dadosBanco.sequencia = dados.sequencia;
