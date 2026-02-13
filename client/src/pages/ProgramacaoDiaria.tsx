@@ -9,6 +9,7 @@ import { programacaoInteligente } from '@/lib/programacaoIA';
 import { GripVertical, Save, Trash2, X, Copy, Zap, Edit2, Check } from "lucide-react";
 import { useState, useCallback, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import { toast } from "sonner";
 
 export default function ProgramacaoDiaria() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
@@ -97,19 +98,47 @@ export default function ProgramacaoDiaria() {
     }
 
     const atualizacao: any = {};
+    let sucesso = false;
     
-    if (campo === 'largura' || campo === 'metros') {
-      const valor = parseFloat(estadoEdicao.valor);
-      if (!isNaN(valor)) {
-        atualizacao[campo] = valor;
+    try {
+      if (campo === 'numeroBoca') {
+        // Número da boca deve ser inteiro
+        const valor = parseInt(estadoEdicao.valor);
+        if (!isNaN(valor) && valor > 0) {
+          atualizacao[campo] = valor;
+          atualizarOrdem(ordemId, atualizacao);
+          sucesso = true;
+        } else {
+          toast.error('Número da boca deve ser maior que zero');
+        }
+      } else if (campo === 'largura' || campo === 'metros') {
+        // Largura e metros devem ser números decimais
+        const valor = parseFloat(estadoEdicao.valor);
+        if (!isNaN(valor) && valor >= 0) {
+          atualizacao[campo] = valor;
+          atualizarOrdem(ordemId, atualizacao);
+          sucesso = true;
+        } else {
+          toast.error(`${campo === 'largura' ? 'Largura' : 'Metros'} deve ser um número válido`);
+        }
+      } else if (campo.includes('data')) {
+        // Datas devem ser strings no formato YYYY-MM-DD
+        if (estadoEdicao.valor && estadoEdicao.valor.match(/^\d{4}-\d{2}-\d{2}$/)) {
+          atualizacao[campo] = estadoEdicao.valor;
+          atualizarOrdem(ordemId, atualizacao);
+          sucesso = true;
+        } else {
+          toast.error('Data inválida. Use o formato DD/MM/AAAA');
+        }
+      } else {
+        // Outros campos (texto)
+        atualizacao[campo] = estadoEdicao.valor.trim();
         atualizarOrdem(ordemId, atualizacao);
+        sucesso = true;
       }
-    } else if (campo.includes('data')) {
-      atualizacao[campo] = estadoEdicao.valor;
-      atualizarOrdem(ordemId, atualizacao);
-    } else {
-      atualizacao[campo] = estadoEdicao.valor;
-      atualizarOrdem(ordemId, atualizacao);
+    } catch (erro) {
+      console.error('Erro ao salvar edição:', erro);
+      toast.error('Erro ao salvar alteração');
     }
 
     cancelarEdicaoCelula(ordemId, campo);

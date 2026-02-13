@@ -970,3 +970,19 @@
 ## Renomear Colunas na Planilha de Montagens (Concluído)
 - [x] Renomear coluna ENTRADA para INÍCIO na Planilha de Montagens
 - [x] Renomear coluna SAÍDA para FINAL na Planilha de Montagens
+
+## Corrigir Erros de Edição na Programação Diária (Em Progresso)
+- [ ] Analisar código de edição em ProgramacaoDiaria.tsx
+- [ ] Corrigir edição de número da boca (numeroBoca)
+- [ ] Corrigir edição de datas (dataEntrada, dataSaida, dataEntrega)
+- [ ] Corrigir edição de outros campos com erro
+- [ ] Testar todas as edições e confirmar salvamento no banco
+
+## Corrigir Erros de Edição na Programação Diária (Concluído)
+- [x] Adicionar import do toast em ProgramacaoDiaria.tsx
+- [x] Corrigir validação de numeroBoca (deve ser inteiro > 0)
+- [x] Corrigir validação de largura e metros (deve ser decimal >= 0)
+- [x] Corrigir validação de datas (formato YYYY-MM-DD)
+- [x] Adicionar feedback de erro com toast
+- [x] Adicionar try-catch para capturar erros
+- [x] Projeto compilado sem erros (TypeScript OK, LSP OK)
