@@ -12,6 +12,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { calcularDistribuicaoBocas } from "@/lib/bocasDistribution";
 import { recomendarTearInteligente } from "@/lib/recomendadorInteligente";
+import { parseInstrucoesBocas, aplicarInstrucoesBocas } from "@/lib/instrucoesBocasParser";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
 
@@ -274,6 +275,9 @@ export default function NovaOrdem() {
     let bocasDistribuidas: number[];
     let sequenciaBase: number;
     
+    // Parsear instruções de programação
+    const instrucoes = parseInstrucoesBocas(formData.observacoes);
+    
     if (usarAgrupamento) {
       // AGRUPAMENTO: Usar mesma boca da ordem similar
       bocasDistribuidas = [recomendacao.bocaSugerida!];
@@ -281,10 +285,22 @@ export default function NovaOrdem() {
       toast.info(`🎯 Agrupando com OP ${recomendacao.ordemSimilar!.op} na Boca ${recomendacao.bocaSugerida}`);
     } else {
       // Distribuição normal do meio para fora
-      bocasDistribuidas = calcularDistribuicaoBocas(
-        todasTeares.find(t => t.id === tearEditado)?.bocas || 1,
-        bocasEditadas
-      );
+      const totalBocasTear = todasTeares.find(t => t.id === tearEditado)?.bocas || 1;
+      const bocasPadrao = calcularDistribuicaoBocas(totalBocasTear, bocasEditadas);
+      
+      // Aplicar instruções se houver
+      if (instrucoes) {
+        bocasDistribuidas = aplicarInstrucoesBocas(
+          Array.from({ length: totalBocasTear }, (_, i) => i + 1), // Todas as bocas disponíveis
+          bocasEditadas,
+          instrucoes,
+          totalBocasTear
+        );
+        toast.success(`🤖 IA aplicou instruções: bocas ${bocasDistribuidas.join(', ')}`);
+      } else {
+        bocasDistribuidas = bocasPadrao;
+      }
+      
       sequenciaBase = 999;
     }
 
@@ -581,15 +597,18 @@ export default function NovaOrdem() {
                   </div>
                 </div>
 
-                {/* Observações */}
+                {/* Instruções de Programação */}
                 <div>
-                  <Label className="font-mono font-bold text-xs md:text-sm">OBSERVAÇÕES</Label>
+                  <Label className="font-mono font-bold text-xs md:text-sm">INSTRUÇÕES DE PROGRAMAÇÃO</Label>
                   <Textarea
-                    placeholder="Observações adicionais"
+                    placeholder="Ex: programar da boca 1 à boca 5, deixar bocas 6-10 livres"
                     value={formData.observacoes}
                     onChange={(e) => handleFormChange('observacoes', e.target.value)}
                     className="brutalist-input text-sm md:text-base mt-1 min-h-20"
                   />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    🤖 A IA usará essas instruções para programar as bocas conforme especificado
+                  </p>
                 </div>
 
                 {erro && (
@@ -770,7 +789,19 @@ export default function NovaOrdem() {
                           </tr>
                         </thead>
                         <tbody>
-                          {[...calcularDistribuicaoBocas(tearSelecionado.bocas, bocasEditadas)].sort((a, b) => a - b).map((boca, index) => {
+                          {(() => {
+                            const instrucoes = parseInstrucoesBocas(formData.observacoes);
+                            const bocasPadrao = calcularDistribuicaoBocas(tearSelecionado.bocas, bocasEditadas);
+                            const bocasParaExibir = instrucoes 
+                              ? aplicarInstrucoesBocas(
+                                  Array.from({ length: tearSelecionado.bocas }, (_, i) => i + 1),
+                                  bocasEditadas,
+                                  instrucoes,
+                                  tearSelecionado.bocas
+                                )
+                              : bocasPadrao;
+                            return bocasParaExibir.sort((a, b) => a - b);
+                          })().map((boca, index) => {
                             const cellKey = `boca-${boca}`;
                             const metrosPorBoca = parseFloat(formData.metros) / bocasEditadas;
                             const metrosNestaBoca = index === bocasEditadas - 1 

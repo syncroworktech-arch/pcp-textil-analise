@@ -1069,3 +1069,12 @@
 - [x] Rebaixar cor de borracha para critério secundário (desempate)
 - [x] Criar testes automatizados (3 testes em sugestao-maquina-inteligente.test.ts)
 - [x] Todos os 183 testes passando
+
+## Transformar Observações em Instruções para IA (Concluído)
+- [x] Renomear campo "Observações" para "Instruções de Programação"
+- [x] Adicionar placeholder explicativo ("Ex: programar da boca 1 à 5, bocas centrais, deixar bocas 6-10 livres")
+- [x] Criar função parser em instrucoesBocasParser.ts
+- [x] Integrar parser com NovaOrdem.tsx (criação e preview)
+- [x] Suportar formatos: "boca X a Y", "bocas X-Y", "deixar bocas X-Y livres", "bocas centrais", "bocas das pontas"
+- [x] Criar 15 testes automatizados (instrucoes-bocas-parser.test.ts)
+- [x] Todos os 198 testes passando
