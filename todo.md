@@ -994,3 +994,10 @@
 - [x] Corrigir conversão de datas no OrdensContext (adicionar T12:00:00 para evitar timezone)
 - [x] Aplicar correção tanto em adicionarOrdem quanto em atualizarOrdem
 - [x] TypeScript OK, LSP OK
+
+## Corrigir Definitivamente Erro de Datas no Relatório Diário (Concluído)
+- [x] Investigar função formatarDataBanco no OrdensContext
+- [x] Identificar problema: toISOString() converte para UTC antes de pegar data
+- [x] Corrigir formatarDataBanco para usar horário local (getFullYear, getMonth, getDate)
+- [x] Garantir que timezone não afete a exibição das datas
+- [x] TypeScript OK, LSP OK

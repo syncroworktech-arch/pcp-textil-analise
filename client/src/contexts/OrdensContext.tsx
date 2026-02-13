@@ -59,9 +59,20 @@ function tearParaMaquinaId(tear: string): number {
 
 // Converter data do banco para string local
 function formatarDataBanco(data: Date | string | null): string {
-  if (!data) return new Date().toISOString().split('T')[0];
+  if (!data) {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  }
   if (typeof data === 'string') return data.split('T')[0];
-  return data.toISOString().split('T')[0];
+  
+  // Converter Date para string usando horário local (não UTC)
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const dia = String(data.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
 }
 
 export function OrdensProvider({ children }: { children: React.ReactNode }) {
