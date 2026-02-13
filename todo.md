@@ -1025,3 +1025,14 @@
 - [x] Corrigir OrdensContext.tsx: formatarDataBanco usa getFullYear/getMonth/getDate
 - [x] Adicionar logs de debug para rastreamento
 - [x] TypeScript OK, LSP OK
+
+## CRÍTICO: Data 1 Dia Atrás ao Criar Nova Ordem (Concluído)
+- [x] Rastrear código de "+ NOVA ORDEM" em ProgramacaoDiaria.tsx
+- [x] Identificar problema: timestamp no banco sempre salva em UTC
+- [x] Mudar schema do banco: timestamp → date (apenas data, sem hora)
+- [x] Executar migração: pnpm db:push (0015_luxuriant_blonde_phantom.sql)
+- [x] Mudar schema tRPC: z.date() → z.string() para datas
+- [x] Adicionar conversão string → Date em routers.ts (criar e atualizar)
+- [x] Adicionar conversão string → Date em db.ts (criarOrdem e atualizarOrdem)
+- [x] Simplificar OrdensContext: enviar string diretamente (sem new Date)
+- [x] TypeScript OK, LSP OK, Migração aplicada com sucesso

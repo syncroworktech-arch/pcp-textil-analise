@@ -45,20 +45,25 @@ export const appRouter = router({
         corBorracha: z.string().optional(),
         metros: z.number().optional(),
         metrosPorHora: z.number().optional(),
-        dataEntrada: z.date().optional(),
-        dataSaida: z.date().optional(),
-        dataEntrega: z.date().optional(),
+        dataEntrada: z.string().optional(),
+        dataSaida: z.string().optional(),
+        dataEntrega: z.string().optional(),
         status: z.enum(["EM PRODUÇÃO", "AGUARDANDO", "CONCLUÍDO", "CANCELADA"]).optional(),
         tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]).optional(),
         sequencia: z.number().optional(),
         observacoes: z.string().optional(),
       }))
-      .mutation(({ ctx, input }) =>
-        criarOrdem({
+      .mutation(({ ctx, input }) => {
+        // Converter strings de data para Date
+        const dataConvertida: any = { ...input };
+        if (input.dataEntrada) dataConvertida.dataEntrada = new Date(input.dataEntrada);
+        if (input.dataSaida) dataConvertida.dataSaida = new Date(input.dataSaida);
+        if (input.dataEntrega) dataConvertida.dataEntrega = new Date(input.dataEntrega);
+        return criarOrdem({
           userId: ctx.user.id,
-          ...input,
-        })
-      ),
+          ...dataConvertida,
+        });
+      }),
     atualizar: protectedProcedure
       .input(z.object({
         id: z.number(),
@@ -73,9 +78,9 @@ export const appRouter = router({
         corBorracha: z.string().optional(),
         metros: z.number().optional(),
         metrosPorHora: z.number().optional(),
-        dataEntrada: z.date().optional(),
-        dataSaida: z.date().optional(),
-        dataEntrega: z.date().optional(),
+        dataEntrada: z.string().optional(),
+        dataSaida: z.string().optional(),
+        dataEntrega: z.string().optional(),
         status: z.enum(["EM PRODUÇÃO", "AGUARDANDO", "CONCLUÍDO", "CANCELADA"]).optional(),
         tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]).optional(),
         sequencia: z.number().optional(),
@@ -83,7 +88,12 @@ export const appRouter = router({
       }))
       .mutation(({ input }) => {
         const { id, ...data } = input;
-        return atualizarOrdem(id, data);
+        // Converter strings de data para Date
+        const dataConvertida: any = { ...data };
+        if (data.dataEntrada) dataConvertida.dataEntrada = new Date(data.dataEntrada);
+        if (data.dataSaida) dataConvertida.dataSaida = new Date(data.dataSaida);
+        if (data.dataEntrega) dataConvertida.dataEntrega = new Date(data.dataEntrega);
+        return atualizarOrdem(id, dataConvertida);
       }),
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))

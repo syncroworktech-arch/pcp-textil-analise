@@ -169,16 +169,6 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         dataEntrega: ordem.dataEntrega
       });
       
-      const dataEntradaConvertida = ordem.dataEntrada ? new Date(ordem.dataEntrada + 'T12:00:00') : undefined;
-      const dataSaidaConvertida = ordem.dataSaida ? new Date(ordem.dataSaida + 'T12:00:00') : undefined;
-      const dataEntregaConvertida = ordem.dataEntrega ? new Date(ordem.dataEntrega + 'T12:00:00') : undefined;
-      
-      console.log('[DEBUG adicionarOrdem] Datas convertidas para Date:', {
-        dataEntrada: dataEntradaConvertida,
-        dataSaida: dataSaidaConvertida,
-        dataEntrega: dataEntregaConvertida
-      });
-      
       await criarOrdemMutation.mutateAsync({
         maquinaId,
         op: ordem.op,
@@ -191,9 +181,9 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         corBorracha: ordem.corBorracha,
         metros: ordem.metros,
         metrosPorHora: ordem.metrosPorHora,
-        dataEntrada: dataEntradaConvertida,
-        dataSaida: dataSaidaConvertida,
-        dataEntrega: dataEntregaConvertida,
+        dataEntrada: ordem.dataEntrada,
+        dataSaida: ordem.dataSaida,
+        dataEntrega: ordem.dataEntrega,
         status: ordem.status,
         tipoProducao: ordem.tipoProducao,
         sequencia: ordem.sequencia,

@@ -147,7 +147,16 @@ export async function getOrdensPorUsuario(userId: number) {
 export async function criarOrdem(data: InsertOrdemProducao) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const result = await db.insert(ordensProducao).values(data);
+  
+  // Converter strings de data para Date objects
+  const dataParaInserir = {
+    ...data,
+    dataEntrada: data.dataEntrada ? new Date(data.dataEntrada as any) : null,
+    dataSaida: data.dataSaida ? new Date(data.dataSaida as any) : null,
+    dataEntrega: data.dataEntrega ? new Date(data.dataEntrega as any) : null,
+  };
+  
+  const result = await db.insert(ordensProducao).values(dataParaInserir);
   return result;
 }
 
@@ -156,6 +165,17 @@ export async function atualizarOrdem(id: number, data: Partial<InsertOrdemProduc
   if (!db) throw new Error("Database not available");
   
   const { id: _, ...updateData } = data as any;
+  
+  // Converter strings de data para Date objects
+  if (updateData.dataEntrada && typeof updateData.dataEntrada === 'string') {
+    updateData.dataEntrada = new Date(updateData.dataEntrada);
+  }
+  if (updateData.dataSaida && typeof updateData.dataSaida === 'string') {
+    updateData.dataSaida = new Date(updateData.dataSaida);
+  }
+  if (updateData.dataEntrega && typeof updateData.dataEntrega === 'string') {
+    updateData.dataEntrega = new Date(updateData.dataEntrega);
+  }
   
   if (Object.keys(updateData).length === 0) {
     return { success: true };
