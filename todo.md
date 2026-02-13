@@ -1046,3 +1046,9 @@
 - [x] Corrigir NovaOrdem.tsx: cálculo de data saída usa Date.UTC
 - [x] Corrigir Prioridades.tsx: substituir toISOString por data local
 - [x] 180 testes passando, TypeScript OK, LSP OK
+
+## Corrigir Erro ao Editar Data em Programação Diária (Concluído)
+- [x] Identificar onde edição de data envia Date ao invés de string - linhas 229-240 OrdensContext
+- [x] Corrigir OrdensContext.atualizarOrdem para enviar string YYYY-MM-DD diretamente
+- [x] Remover conversão new Date() desnecessária
+- [x] 180 testes passando, TypeScript OK, LSP OK

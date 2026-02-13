@@ -227,16 +227,14 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
     if (dados.metros !== undefined) dadosBanco.metros = dados.metros;
     if (dados.metrosPorHora !== undefined) dadosBanco.metrosPorHora = dados.metrosPorHora;
     if (dados.dataEntrada !== undefined) {
-      const dataStr = typeof dados.dataEntrada === 'string' ? dados.dataEntrada : String(dados.dataEntrada).split('T')[0];
-      dadosBanco.dataEntrada = new Date(dataStr + 'T12:00:00');
+      // Enviar como string YYYY-MM-DD (backend espera string agora)
+      dadosBanco.dataEntrada = typeof dados.dataEntrada === 'string' ? dados.dataEntrada : String(dados.dataEntrada).split('T')[0];
     }
     if (dados.dataSaida !== undefined) {
-      const dataStr = typeof dados.dataSaida === 'string' ? dados.dataSaida : String(dados.dataSaida).split('T')[0];
-      dadosBanco.dataSaida = new Date(dataStr + 'T12:00:00');
+      dadosBanco.dataSaida = typeof dados.dataSaida === 'string' ? dados.dataSaida : String(dados.dataSaida).split('T')[0];
     }
     if (dados.dataEntrega !== undefined) {
-      const dataStr = typeof dados.dataEntrega === 'string' ? dados.dataEntrega : String(dados.dataEntrega).split('T')[0];
-      dadosBanco.dataEntrega = new Date(dataStr + 'T12:00:00');
+      dadosBanco.dataEntrega = typeof dados.dataEntrega === 'string' ? dados.dataEntrega : String(dados.dataEntrega).split('T')[0];
     }
     if (dados.status !== undefined) dadosBanco.status = dados.status;
     if (dados.tipoProducao !== undefined) dadosBanco.tipoProducao = dados.tipoProducao;
