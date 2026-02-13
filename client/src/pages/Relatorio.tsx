@@ -273,7 +273,10 @@ export default function Relatorio() {
                 // Sincronizar com Planilha de Montagens
                 if (novoTipo === 'MONTAGEM') {
                   // M: adicionar à planilha de montagens
-                  const dataEntrada = ordem.dataEntrada || new Date().toISOString();
+                  // Usar data local ao invés de UTC
+                  const hoje = new Date();
+                  const dataHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+                  const dataEntrada = ordem.dataEntrada || dataHoje;
                   const dataSaida = ordem.dataSaida || undefined;
                   const dataEntrega = ordem.dataEntrega || undefined;
                   

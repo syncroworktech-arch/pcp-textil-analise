@@ -11,6 +11,15 @@ import { useState, useCallback, useEffect } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { toast } from "sonner";
 
+// Função helper para obter data local no formato YYYY-MM-DD
+const obterDataLocal = (): string => {
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoje.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+};
+
 export default function ProgramacaoDiaria() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
   
@@ -284,9 +293,9 @@ export default function ProgramacaoDiaria() {
                     largura: 30,
                     cor: 'COR',
                     metros: 0,
-                    dataEntrada: new Date().toISOString().split('T')[0],
-                    dataSaida: new Date().toISOString().split('T')[0],
-                    dataEntrega: new Date().toISOString().split('T')[0],
+                    dataEntrada: obterDataLocal(),
+                    dataSaida: obterDataLocal(),
+                    dataEntrega: obterDataLocal(),
                     status: 'AGUARDANDO',
                     numeroBoca: 1,
                     bocasUtilizadas: 1,

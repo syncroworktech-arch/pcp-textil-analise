@@ -1001,3 +1001,27 @@
 - [x] Corrigir formatarDataBanco para usar horário local (getFullYear, getMonth, getDate)
 - [x] Garantir que timezone não afete a exibição das datas
 - [x] TypeScript OK, LSP OK
+
+## Corrigir Datas com 1 Dia de Diferença - CRÍTICO (Em Progresso)
+- [ ] Adicionar console.log para rastrear datas em cada etapa
+- [ ] Verificar data no input do usuário
+- [ ] Verificar data ao chamar adicionarOrdem
+- [ ] Verificar data ao salvar no banco (mutation)
+- [ ] Verificar data ao ler do banco (query)
+- [ ] Verificar data ao exibir no Relatório Diário
+- [ ] Corrigir todos os pontos onde há conversão incorreta
+
+## Análise Completa de Código de Datas (Concluído)
+- [x] Analisar input de datas em ProgramacaoDiaria.tsx - PROBLEMA: toISOString() em nova ordem
+- [x] Analisar exibição de datas em Relatorio.tsx - PROBLEMA: toISOString() ao criar montagem
+- [x] Analisar NovaOrdem.tsx - PROBLEMA: toISOString() em cálculo de data saída
+- [x] Analisar OrdensContext.tsx - PROBLEMA: formatarDataBanco usava toISOString()
+- [x] Identificar TODOS os pontos problemáticos (4 arquivos corrigidos)
+- [x] Criar função helper obterDataLocal() em ProgramacaoDiaria.tsx
+- [x] Corrigir ProgramacaoDiaria.tsx: usar obterDataLocal() ao criar nova ordem
+- [x] Corrigir NovaOrdem.tsx: usar horário local em cálculo de data saída
+- [x] Corrigir NovaOrdem.tsx: remover conversão desnecessária de datas
+- [x] Corrigir Relatorio.tsx: usar data local ao criar montagem
+- [x] Corrigir OrdensContext.tsx: formatarDataBanco usa getFullYear/getMonth/getDate
+- [x] Adicionar logs de debug para rastreamento
+- [x] TypeScript OK, LSP OK

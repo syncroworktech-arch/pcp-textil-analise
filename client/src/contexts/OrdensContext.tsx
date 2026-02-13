@@ -66,13 +66,19 @@ function formatarDataBanco(data: Date | string | null): string {
     const dia = String(hoje.getDate()).padStart(2, '0');
     return `${ano}-${mes}-${dia}`;
   }
-  if (typeof data === 'string') return data.split('T')[0];
+  if (typeof data === 'string') {
+    const resultado = data.split('T')[0];
+    console.log('[DEBUG formatarDataBanco] String:', data, '\u2192', resultado);
+    return resultado;
+  }
   
   // Converter Date para string usando horário local (não UTC)
   const ano = data.getFullYear();
   const mes = String(data.getMonth() + 1).padStart(2, '0');
   const dia = String(data.getDate()).padStart(2, '0');
-  return `${ano}-${mes}-${dia}`;
+  const resultado = `${ano}-${mes}-${dia}`;
+  console.log('[DEBUG formatarDataBanco] Date:', data, '\u2192', resultado);
+  return resultado;
 }
 
 export function OrdensProvider({ children }: { children: React.ReactNode }) {
@@ -157,6 +163,22 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
     try {
       const maquinaId = ordem.maquinaId || tearParaMaquinaId(ordem.tearAtribuido);
       
+      console.log('[DEBUG adicionarOrdem] Datas recebidas:', {
+        dataEntrada: ordem.dataEntrada,
+        dataSaida: ordem.dataSaida,
+        dataEntrega: ordem.dataEntrega
+      });
+      
+      const dataEntradaConvertida = ordem.dataEntrada ? new Date(ordem.dataEntrada + 'T12:00:00') : undefined;
+      const dataSaidaConvertida = ordem.dataSaida ? new Date(ordem.dataSaida + 'T12:00:00') : undefined;
+      const dataEntregaConvertida = ordem.dataEntrega ? new Date(ordem.dataEntrega + 'T12:00:00') : undefined;
+      
+      console.log('[DEBUG adicionarOrdem] Datas convertidas para Date:', {
+        dataEntrada: dataEntradaConvertida,
+        dataSaida: dataSaidaConvertida,
+        dataEntrega: dataEntregaConvertida
+      });
+      
       await criarOrdemMutation.mutateAsync({
         maquinaId,
         op: ordem.op,
@@ -169,9 +191,9 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         corBorracha: ordem.corBorracha,
         metros: ordem.metros,
         metrosPorHora: ordem.metrosPorHora,
-        dataEntrada: ordem.dataEntrada ? new Date(ordem.dataEntrada + 'T12:00:00') : undefined,
-        dataSaida: ordem.dataSaida ? new Date(ordem.dataSaida + 'T12:00:00') : undefined,
-        dataEntrega: ordem.dataEntrega ? new Date(ordem.dataEntrega + 'T12:00:00') : undefined,
+        dataEntrada: dataEntradaConvertida,
+        dataSaida: dataSaidaConvertida,
+        dataEntrega: dataEntregaConvertida,
         status: ordem.status,
         tipoProducao: ordem.tipoProducao,
         sequencia: ordem.sequencia,

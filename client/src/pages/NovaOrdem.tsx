@@ -146,10 +146,14 @@ export default function NovaOrdem() {
     const horasPorDia = 12;
     const diasNecessarios = Math.ceil(horasNecessarias / horasPorDia);
     
-    const dataSaida = new Date(dataEntrada);
+    const dataSaida = new Date(dataEntrada + 'T12:00:00');
     dataSaida.setDate(dataSaida.getDate() + diasNecessarios);
     
-    setDataSaidaCalculada(dataSaida.toISOString().split('T')[0]);
+    // Converter para formato YYYY-MM-DD usando horário local
+    const ano = dataSaida.getFullYear();
+    const mes = String(dataSaida.getMonth() + 1).padStart(2, '0');
+    const dia = String(dataSaida.getDate()).padStart(2, '0');
+    setDataSaidaCalculada(`${ano}-${mes}-${dia}`);
     setHorasProducao(horasNecessarias);
   };
 
@@ -336,9 +340,9 @@ export default function NovaOrdem() {
           largura: novaOrdem.largura.toString(),
           cor: novaOrdem.cor,
           metros: novaOrdem.metros.toString(),
-          entrada: novaOrdem.dataEntrada ? new Date(novaOrdem.dataEntrada).toISOString().split('T')[0] : undefined,
-          saida: novaOrdem.dataSaida ? new Date(novaOrdem.dataSaida).toISOString().split('T')[0] : undefined,
-          entrega: novaOrdem.dataEntrega ? new Date(novaOrdem.dataEntrega).toISOString().split('T')[0] : undefined,
+          entrada: novaOrdem.dataEntrada || undefined,
+          saida: novaOrdem.dataSaida || undefined,
+          entrega: novaOrdem.dataEntrega || undefined,
           status: 'AGUARDANDO',
           prioridade: '3°',
         });
