@@ -25,7 +25,7 @@ export const maquinas = mysqlTable("maquinas", {
   userId: int("userId").notNull(),
   nome: varchar("nome", { length: 255 }).notNull(),
   descricao: text("descricao"),
-  tipo: varchar("tipo", { length: 50 }).default("CHINESA"), // CHINESA, IVASA
+  tipo: varchar("tipo", { length: 50 }).default("TEAR"), // TEAR, RAMA, URDIDEIRA, REVISADEIRA, CIRCULAR, OUTROS
   bocas: int("bocas").default(8),
   larguraMaxima: int("larguraMaxima").default(55),
   alimentador: varchar("alimentador", { length: 10 }).default("COM"), // COM, SEM

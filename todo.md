@@ -1097,3 +1097,16 @@
 - [x] Garantir que sequência respeita ordem de bocas (1, 2, 3... 10)
 - [x] Lógica implementada: buscar maxSequencia em cada boca e inserir +0.1
 - [x] Todos os 201 testes passando, TypeScript OK
+
+## Aprimorar Sistema de Máquinas - Suporte a Diferentes Tipos (Concluído)
+- [x] Adicionar campo "tipo" na tabela de máquinas (ex: TEAR, RAMA, URDIDEIRA, etc) - expandido para 6 tipos
+- [x] Campo "nome" já existia na tabela de máquinas
+- [x] Remover campo "velocidade m/h" da criação de máquinas - removido do formulário
+- [x] Atualizar interface de criação de máquinas em Configurações - 6 tipos disponíveis
+- [x] Modificar botões de seleção em Programação Diária para mostrar tipo + número
+- [x] Modificar botões de seleção em Relatório Diário para mostrar tipo + número
+- [x] Otimizar design mobile da página de Configurações > Máquinas - grid responsivo
+- [x] Otimizar design mobile da Programação Diária - botões em 2 linhas
+- [x] Otimizar design mobile do Relatório Diário - grid responsivo
+- [x] Integrar com banco de dados via tRPC - Programação e Relatório usam trpc.maquinas.listar
+- [x] 205 testes passando, TypeScript OK

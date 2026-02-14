@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useOrdens, OrdemProducao } from '@/contexts/OrdensContext';
-import { getTodosTeares } from '@/data/teares';
+import { trpc } from '@/lib/trpc';
 import { calcularDataSaidaPorHoras } from '@/lib/dateUtils';
 import { programacaoInteligente } from '@/lib/programacaoIA';
 import { GripVertical, Save, Trash2, X, Copy, Zap, Edit2, Check } from "lucide-react";
@@ -22,9 +22,16 @@ const obterDataLocal = (): string => {
 
 export default function ProgramacaoDiaria() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
+  const { data: maquinas, isLoading: carregandoMaquinas } = trpc.maquinas.listar.useQuery();
   
-  const teares = getTodosTeares();
-  const [tearSelecionado, setTearSelecionado] = useState<string>(teares[0]?.id || '');
+  const [tearSelecionado, setTearSelecionado] = useState<string>('');
+  
+  // Atualizar tear selecionado quando máquinas carregarem
+  useEffect(() => {
+    if (maquinas && maquinas.length > 0 && !tearSelecionado) {
+      setTearSelecionado(`TEAR-${String(maquinas[0].id).padStart(2, '0')}`);
+    }
+  }, [maquinas, tearSelecionado]);
   
   // Estado de edição: Map com chave "ordemId-campo"
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
@@ -214,8 +221,24 @@ export default function ProgramacaoDiaria() {
     const ordensAguardando = ordens.filter(o => o.status === 'AGUARDANDO' && o.tearAtribuido === tearSelecionado);
     if (ordensAguardando.length === 0) return;
 
-    const tearInfo = teares.find(t => t.id === tearSelecionado);
-    if (!tearInfo) return;
+    // Buscar informações da máquina selecionada
+    const maqIdNum = parseInt(tearSelecionado.replace('TEAR-', ''));
+    const maqInfo = maquinas?.find(m => m.id === maqIdNum);
+    if (!maqInfo) return;
+
+    // Converter para formato esperado pela programaçãoInteligente
+    const tearInfo = {
+      id: tearSelecionado,
+      numero: maqInfo.id,
+      tipo: maqInfo.tipo as 'CHINESA' | 'IVASA',
+      bocas: maqInfo.bocas || 8,
+      larguraMaxima: maqInfo.larguraMaxima || 55,
+      alimentador: (maqInfo.alimentador || 'COM') as 'COM' | 'SEM',
+      produtosCompatíveis: maqInfo.produtosCompativeis ? maqInfo.produtosCompativeis.split(',').map(p => p.trim()) : [],
+      velocidadeMedia: maqInfo.velocidadeMedia || 25,
+      status: 'ATIVO' as const,
+      descricao: maqInfo.descricao || '',
+    };
 
     const ordensEmProducaoTear = ordens.filter(o => o.status === 'EM PRODUÇÃO' && o.tearAtribuido === tearSelecionado);
     const resultado = programacaoInteligente(ordensAguardando, tearInfo, ordensEmProducaoTear);
@@ -321,22 +344,32 @@ export default function ProgramacaoDiaria() {
                 )}
               </div>
               
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
-                {teares.map((tear) => (
-                  <button
-                    key={tear.id}
-                    onClick={() => setTearSelecionado(tear.id)}
-                    className={`px-3 py-3 md:px-4 md:py-4 rounded-lg font-mono font-bold text-sm md:text-base transition-all duration-200 border-2 cursor-pointer ${
-                        tearSelecionado === tear.id
-                          ? 'bg-blue-600 text-white border-blue-700 shadow-lg scale-105 hover:bg-blue-700'
-                          : 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200 hover:border-gray-400'
-                      }`}
-                    title={tear.id}
-                  >
-                    {tear.id.replace('TEAR-', '')}
-                  </button>
-                ))}
-              </div>
+              {carregandoMaquinas ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                  {maquinas?.map((maq) => {
+                    const maqId = `TEAR-${String(maq.id).padStart(2, '0')}`;
+                    return (
+                      <button
+                        key={maq.id}
+                        onClick={() => setTearSelecionado(maqId)}
+                        className={`px-2 py-2 sm:px-3 sm:py-3 rounded-lg font-mono font-bold text-xs sm:text-sm transition-all duration-200 border-2 cursor-pointer flex flex-col items-center gap-1 ${
+                          tearSelecionado === maqId
+                            ? 'bg-blue-600 text-white border-blue-700 shadow-lg scale-105 hover:bg-blue-700'
+                            : 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200 hover:border-gray-400'
+                        }`}
+                        title={`${maq.tipo} ${maq.id} - ${maq.nome}`}
+                      >
+                        <span className="text-[10px] sm:text-xs opacity-80">{maq.tipo}</span>
+                        <span className="text-sm sm:text-base font-bold">{String(maq.id).padStart(2, '0')}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

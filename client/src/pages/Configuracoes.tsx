@@ -30,7 +30,7 @@ export default function Configuracoes() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8 p-8 max-w-5xl mx-auto animate-in fade-in duration-500">
+      <div className="space-y-6 sm:space-y-8 p-4 sm:p-6 md:p-8 max-w-5xl mx-auto animate-in fade-in duration-500">
         {/* Header */}
         <div>
           <h1 className="text-4xl font-mono font-bold tracking-tight mb-2">Configurações</h1>
@@ -38,12 +38,12 @@ export default function Configuracoes() {
         </div>
 
         {/* Abas de Navegação */}
-        <div className="flex flex-wrap gap-2 border-b-2 border-border pb-4">
+        <div className="flex flex-wrap gap-1 sm:gap-2 border-b-2 border-border pb-3 sm:pb-4 overflow-x-auto">
           {abas.map((aba) => (
             <button
               key={aba.id}
               onClick={() => setAbaAtiva(aba.id)}
-              className={`px-4 py-2 font-mono font-bold transition-colors ${
+              className={`px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 text-xs sm:text-sm md:text-base font-mono font-bold transition-colors whitespace-nowrap ${
                 abaAtiva === aba.id
                   ? aba.destructive
                     ? 'text-destructive border-b-2 border-destructive -mb-4 pb-4'

@@ -569,23 +569,24 @@ export default function Relatorio() {
               </div>
               
               <div className="w-full">
-                <div className="flex flex-wrap gap-2">
-                {teares.map((tear) => (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                {teares.map((maq) => (
                   <button
-                    key={tear.id}
-                    onClick={() => toggleTear(tear.id)}
+                    key={maq.id}
+                    onClick={() => toggleTear(maq.id)}
                     className={`
-                      px-3 py-3 md:px-4 md:py-4 rounded-lg font-mono font-bold text-sm md:text-base
-                      transition-all duration-200 border-2 cursor-pointer
+                      px-2 py-2 sm:px-3 sm:py-3 rounded-lg font-mono font-bold text-xs sm:text-sm
+                      transition-all duration-200 border-2 cursor-pointer flex flex-col items-center gap-1
                       ${
-                        tearsSelecionados.includes(tear.id)
+                        tearsSelecionados.includes(maq.id)
                           ? 'bg-blue-600 text-white border-blue-700 shadow-lg scale-105 hover:bg-blue-700'
                           : 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200 hover:border-gray-400'
                       }
                     `}
-                    title={String(tear.id)}
+                    title={`${maq.tipo} ${maq.id} - ${maq.nome}`}
                   >
-                    {String(tear.id).replace('TEAR-', '')}
+                    <span className="text-[10px] sm:text-xs opacity-80">{maq.tipo}</span>
+                    <span className="text-sm sm:text-base font-bold">{String(maq.id).padStart(2, '0')}</span>
                   </button>
                 ))}
                 </div>

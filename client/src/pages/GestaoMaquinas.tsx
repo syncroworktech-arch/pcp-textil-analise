@@ -19,7 +19,7 @@ interface MaquinaForm {
 
 const formVazio: MaquinaForm = {
   nome: "",
-  tipo: "CHINESA",
+  tipo: "TEAR",
   bocas: 8,
   larguraMaxima: 55,
   alimentador: "COM",
@@ -114,7 +114,7 @@ export default function GestaoMaquinas() {
   const renderFormulario = (onSalvar: () => void, onCancelar: () => void) => (
     <Card className="brutalist-card border-primary/30 bg-primary/5">
       <CardContent className="pt-6 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {/* Nome */}
           <div>
             <label className="text-xs font-mono font-bold text-muted-foreground block mb-1">NOME *</label>
@@ -128,14 +128,18 @@ export default function GestaoMaquinas() {
 
           {/* Tipo */}
           <div>
-            <label className="text-xs font-mono font-bold text-muted-foreground block mb-1">TIPO</label>
+            <label className="text-xs font-mono font-bold text-muted-foreground block mb-1">TIPO DE MÁQUINA</label>
             <select
               value={form.tipo}
               onChange={(e) => setForm({ ...form, tipo: e.target.value })}
               className="w-full h-9 px-3 font-mono border-2 border-border rounded-md bg-background text-sm"
             >
-              <option value="CHINESA">CHINESA</option>
-              <option value="IVASA">IVASA</option>
+              <option value="TEAR">TEAR</option>
+              <option value="RAMA">RAMA</option>
+              <option value="URDIDEIRA">URDIDEIRA</option>
+              <option value="REVISADEIRA">REVISADEIRA</option>
+              <option value="CIRCULAR">CIRCULAR</option>
+              <option value="OUTROS">OUTROS</option>
             </select>
           </div>
 
@@ -180,16 +184,7 @@ export default function GestaoMaquinas() {
             </select>
           </div>
 
-          {/* Velocidade Média */}
-          <div>
-            <label className="text-xs font-mono font-bold text-muted-foreground block mb-1">VELOCIDADE (m/h)</label>
-            <Input
-              type="number"
-              value={form.velocidadeMedia}
-              onChange={(e) => setForm({ ...form, velocidadeMedia: Number(e.target.value) })}
-              className="font-mono border-2 border-border"
-            />
-          </div>
+
         </div>
 
         {/* Produtos Compatíveis */}
@@ -286,16 +281,16 @@ export default function GestaoMaquinas() {
                   {editandoId === maq.id ? (
                     renderFormulario(handleSalvarEdicao, () => setEditandoId(null))
                   ) : (
-                    <div className="flex items-center justify-between p-4 border-2 border-border rounded-lg hover:bg-secondary/30 transition-colors">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 border-2 border-border rounded-lg hover:bg-secondary/30 transition-colors gap-3">
                       <div className="flex items-center gap-4 flex-1">
                         <div className="w-12 h-12 border-2 border-border bg-primary/10 flex items-center justify-center rounded-lg">
                           <span className="font-mono font-bold text-primary text-sm">
                             {maq.bocas || "?"}B
                           </span>
                         </div>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3">
-                            <h4 className="font-mono font-bold text-lg">{maq.nome}</h4>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-mono font-bold text-base sm:text-lg mb-2">{maq.nome}</h4>
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="px-2 py-0.5 bg-secondary text-xs font-mono font-bold rounded">
                               {maq.tipo || "—"}
                             </span>
@@ -320,7 +315,7 @@ export default function GestaoMaquinas() {
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
                         <Button
                           variant="outline"
                           size="sm"

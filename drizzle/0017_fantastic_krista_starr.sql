@@ -1,0 +1,1 @@
+ALTER TABLE `maquinas` MODIFY COLUMN `tipo` varchar(50) DEFAULT 'TEAR';
