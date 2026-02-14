@@ -621,12 +621,11 @@ export default function Relatorio() {
               
               {/* Configurações da Máquina */}
               <div className="text-[9px] mb-2 border-2 border-black p-2 bg-gray-50">
-                <div className="grid grid-cols-5 gap-2 font-mono">
+                <div className="grid grid-cols-4 gap-2 font-mono">
                   <div><strong>TIPO:</strong> {maquina?.tipo || 'N/A'}</div>
                   <div><strong>BOCAS:</strong> {maquina?.bocas || 'N/A'}</div>
                   <div><strong>LARGURA MÁX:</strong> {maquina?.larguraMaxima ? `${maquina.larguraMaxima}mm` : 'N/A'}</div>
                   <div><strong>ALIMENTADOR:</strong> {maquina?.alimentador || 'N/A'}</div>
-                  <div><strong>VELOCIDADE:</strong> {maquina?.velocidadeMedia ? `${maquina.velocidadeMedia}m/h` : 'N/A'}</div>
                 </div>
                 {!maquina && (
                   <div className="text-[8px] text-red-600 mt-1">
@@ -636,14 +635,14 @@ export default function Relatorio() {
               </div>
               
               <p className="text-[10px]">
-                Última alteração: {ordens.length > 0 ? (() => {
-                  const maxDate = ordens.reduce((max, o) => {
+                Última alteração: {ordensDoTear.length > 0 ? (() => {
+                  const maxDate = ordensDoTear.reduce((max, o) => {
                     if (!o.dataUltimaAlteracao) return max;
                     const date = new Date(o.dataUltimaAlteracao);
                     return !max || date > max ? date : max;
                   }, null as Date | null);
-                  return maxDate ? `${maxDate.getDate().toString().padStart(2, '0')}/${(maxDate.getMonth() + 1).toString().padStart(2, '0')} ${maxDate.getHours().toString().padStart(2, '0')}:${maxDate.getMinutes().toString().padStart(2, '0')}` : '';
-                })() : ''}
+                  return maxDate ? `${maxDate.getDate().toString().padStart(2, '0')}/${(maxDate.getMonth() + 1).toString().padStart(2, '0')} ${maxDate.getHours().toString().padStart(2, '0')}:${maxDate.getMinutes().toString().padStart(2, '0')}` : 'N/A';
+                })() : 'N/A'}
               </p>
               <p className="text-[10px]">
                 {ordensDoTear.length} ORDEM(NS) | {totalMetros}m TOTAL | Impresso em: {new Date().toLocaleString('pt-BR')}

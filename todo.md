@@ -1125,3 +1125,11 @@
 - [x] Ajustar padding e gap para melhor espaçamento
 - [x] Layout responsivo funciona bem em mobile
 - [x] 205 testes passando, TypeScript OK
+
+## Corrigir Folha Impressa do Relatório Diário (Concluído)
+- [x] Data da última alteração já existia mas estava buscando de todas as ordens
+- [x] Corrigido para buscar apenas das ordens do tear específico (ordensDoTear)
+- [x] Removida informação de velocidade da máquina da folha impressa
+- [x] Grid de configurações ajustado de 5 para 4 colunas
+- [x] Formato da data mantido: DD/MM HH:MM
+- [x] 205 testes passando, TypeScript OK
