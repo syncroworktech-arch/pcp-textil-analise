@@ -321,6 +321,33 @@ export default function NovaOrdem() {
         ? parseFloat(formData.metros) - (metrosPorBoca * (bocasDistribuidas.length - 1))
         : metrosPorBoca);
       
+      // CÁLCULO DE SEQUÊNCIA INTELIGENTE
+      // Para REPOSIÇÃO: intercalar boca por boca (M→R→M→R)
+      // Para MONTAGEM: sequência normal
+      let sequenciaOrdem: number;
+      
+      if (tipoProducao === 'REPOSICAO' && !usarAgrupamento) {
+        // Buscar última ordem na mesma boca da mesma máquina
+        const ordensNaBoca = ordens.filter(
+          o => o.tearAtribuido === tearEditado && o.numeroBoca === boca
+        );
+        
+        if (ordensNaBoca.length > 0) {
+          // Encontrar a maior sequência nesta boca
+          const maxSequencia = Math.max(...ordensNaBoca.map(o => o.sequencia));
+          // Inserir logo após a última ordem (incremento de 0.1 para intercalar)
+          sequenciaOrdem = maxSequencia + 0.1;
+          console.log(`[REPOSIÇÃO] Boca ${boca}: inserindo após sequência ${maxSequencia} → nova sequência ${sequenciaOrdem}`);
+        } else {
+          // Nenhuma ordem nesta boca ainda, usar sequência base
+          sequenciaOrdem = sequenciaBase + index;
+          console.log(`[REPOSIÇÃO] Boca ${boca}: primeira ordem → sequência ${sequenciaOrdem}`);
+        }
+      } else {
+        // MONTAGEM ou agrupamento: usar sequência normal
+        sequenciaOrdem = sequenciaBase + index;
+      }
+      
       const novaOrdem = {
         op: editData.op || formData.op,
         cliente: editData.cliente || formData.cliente,
@@ -336,7 +363,7 @@ export default function NovaOrdem() {
         status: 'AGUARDANDO' as const,
         observacoes: '', // Campo vazio para anotações manuais
         instrucoesProgramacao: formData.observacoes, // Instruções apenas para IA
-        sequencia: sequenciaBase + index,
+        sequencia: sequenciaOrdem,
         dataEntrada: formData.dataEntrada,
         dataSaida: dataSaidaCalculada,
         numeroBoca: boca,

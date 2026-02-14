@@ -1089,3 +1089,11 @@
 - [x] Garantir que campo Anotações nas planilhas fique vazio (observacoes: '')
 - [x] Criar 3 testes automatizados (instrucoes-vs-anotacoes.test.ts)
 - [x] Todos os 201 testes passando
+
+## Corrigir Sequenciamento de Reposições Boca por Boca (Concluído)
+- [x] Identificar onde sequência de reposições é calculada em NovaOrdem.tsx - linha 339
+- [x] Analisar lógica atual de sequenciamento (agrupa todas reposições no final) - confirmado
+- [x] Implementar intercalação: Boca 1 atual → Boca 1 reposição → Boca 2 atual → Boca 2 reposição
+- [x] Garantir que sequência respeita ordem de bocas (1, 2, 3... 10)
+- [x] Lógica implementada: buscar maxSequencia em cada boca e inserir +0.1
+- [x] Todos os 201 testes passando, TypeScript OK
