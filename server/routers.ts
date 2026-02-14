@@ -52,6 +52,7 @@ export const appRouter = router({
         tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]).optional(),
         sequencia: z.number().optional(),
         observacoes: z.string().optional(),
+        instrucoesProgramacao: z.string().optional(),
       }))
       .mutation(({ ctx, input }) => {
         // Converter strings de data para Date
@@ -85,6 +86,7 @@ export const appRouter = router({
         tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]).optional(),
         sequencia: z.number().optional(),
         observacoes: z.string().optional(),
+        instrucoesProgramacao: z.string().optional(),
       }))
       .mutation(({ input }) => {
         const { id, ...data } = input;

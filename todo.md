@@ -1078,3 +1078,14 @@
 - [x] Suportar formatos: "boca X a Y", "bocas X-Y", "deixar bocas X-Y livres", "bocas centrais", "bocas das pontas"
 - [x] Criar 15 testes automatizados (instrucoes-bocas-parser.test.ts)
 - [x] Todos os 198 testes passando
+
+## Separar Instruções de Programação de Anotações (Concluído)
+- [x] Identificar onde campo "observacoes" é salvo ao criar ordem - linha 337 NovaOrdem.tsx
+- [x] Verificar se "Instruções de Programação" está sendo salvo em "anotacoes" - SIM, problema confirmado
+- [x] Criar campo separado no banco: "instrucoesProgramacao" (apenas IA) vs "anotacoes" (manual)
+- [x] Executar migração do banco (0016_slippery_salo.sql)
+- [x] Atualizar schema tRPC em routers.ts (criar e atualizar)
+- [x] Atualizar NovaOrdem.tsx para salvar instruções em campo separado
+- [x] Garantir que campo Anotações nas planilhas fique vazio (observacoes: '')
+- [x] Criar 3 testes automatizados (instrucoes-vs-anotacoes.test.ts)
+- [x] Todos os 201 testes passando

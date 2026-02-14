@@ -62,6 +62,7 @@ export const ordensProducao = mysqlTable("ordensProducao", {
   tipoProducao: mysqlEnum("tipoProducao", ["REPOSICAO", "MONTAGEM"]).default("REPOSICAO").notNull(),
   sequencia: int("sequencia").default(0),
   observacoes: text("observacoes"),
+  instrucoesProgramacao: text("instrucoesProgramacao"), // Instruções para IA controlar bocas
   deletedAt: timestamp("deletedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

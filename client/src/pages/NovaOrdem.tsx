@@ -334,7 +334,8 @@ export default function NovaOrdem() {
         bocasUtilizadas: 1,
         tempoProducaoMinutos: calcularTempoProducao(metrosPorBoca, formData.referencia, 1),
         status: 'AGUARDANDO' as const,
-        observacoes: formData.observacoes,
+        observacoes: '', // Campo vazio para anotações manuais
+        instrucoesProgramacao: formData.observacoes, // Instruções apenas para IA
         sequencia: sequenciaBase + index,
         dataEntrada: formData.dataEntrada,
         dataSaida: dataSaidaCalculada,
