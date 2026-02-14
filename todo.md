@@ -1133,3 +1133,11 @@
 - [x] Grid de configurações ajustado de 5 para 4 colunas
 - [x] Formato da data mantido: DD/MM HH:MM
 - [x] 205 testes passando, TypeScript OK
+
+## Corrigir Formatação da Data da Última Alteração (Concluído)
+- [x] Problema identificado: tentativa de formatar Date inválida causava NaN
+- [x] Corrigido para trabalhar com string primeiro, depois converter para Date
+- [x] Adicionada validação isNaN(date.getTime()) antes de formatar
+- [x] Usando toLocaleString('pt-BR') com formato DD/MM HH:MM
+- [x] Retorna 'N/A' se data inválida ou ausente
+- [x] 205 testes passando, TypeScript OK

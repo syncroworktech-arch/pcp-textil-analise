@@ -636,12 +636,15 @@ export default function Relatorio() {
               
               <p className="text-[10px]">
                 Última alteração: {ordensDoTear.length > 0 ? (() => {
-                  const maxDate = ordensDoTear.reduce((max, o) => {
+                  const maxDateStr = ordensDoTear.reduce((max, o) => {
                     if (!o.dataUltimaAlteracao) return max;
-                    const date = new Date(o.dataUltimaAlteracao);
-                    return !max || date > max ? date : max;
-                  }, null as Date | null);
-                  return maxDate ? `${maxDate.getDate().toString().padStart(2, '0')}/${(maxDate.getMonth() + 1).toString().padStart(2, '0')} ${maxDate.getHours().toString().padStart(2, '0')}:${maxDate.getMinutes().toString().padStart(2, '0')}` : 'N/A';
+                    if (!max) return o.dataUltimaAlteracao;
+                    return new Date(o.dataUltimaAlteracao) > new Date(max) ? o.dataUltimaAlteracao : max;
+                  }, null as string | null);
+                  if (!maxDateStr) return 'N/A';
+                  const date = new Date(maxDateStr);
+                  if (isNaN(date.getTime())) return 'N/A';
+                  return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
                 })() : 'N/A'}
               </p>
               <p className="text-[10px]">
