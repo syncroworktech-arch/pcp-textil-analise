@@ -1116,3 +1116,12 @@
 - [x] Adicionar opção TRANÇADEIRA no formulário de criação de máquinas
 - [x] Migração aplicada (sem alterações necessárias - campo varchar já suporta)
 - [x] 205 testes passando, TypeScript OK
+
+## Ajustar Layout dos Botões de Máquinas - Tipo Acima do Número (Concluído)
+- [x] Modificar botões em Programação Diária para mostrar tipo em linha separada acima
+- [x] Modificar botões em Relatório Diário para mostrar tipo em linha separada acima
+- [x] Aumentar tamanho do texto: tipo (xs/sm), número (lg/xl)
+- [x] Remover opacidade do tipo (100% visível)
+- [x] Ajustar padding e gap para melhor espaçamento
+- [x] Layout responsivo funciona bem em mobile
+- [x] 205 testes passando, TypeScript OK

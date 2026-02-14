@@ -575,8 +575,8 @@ export default function Relatorio() {
                     key={maq.id}
                     onClick={() => toggleTear(maq.id)}
                     className={`
-                      px-2 py-2 sm:px-3 sm:py-3 rounded-lg font-mono font-bold text-xs sm:text-sm
-                      transition-all duration-200 border-2 cursor-pointer flex flex-col items-center gap-1
+                      px-2 py-3 sm:px-3 sm:py-4 rounded-lg font-mono font-bold
+                      transition-all duration-200 border-2 cursor-pointer flex flex-col items-center justify-center gap-0.5
                       ${
                         tearsSelecionados.includes(maq.id)
                           ? 'bg-blue-600 text-white border-blue-700 shadow-lg scale-105 hover:bg-blue-700'
@@ -585,8 +585,8 @@ export default function Relatorio() {
                     `}
                     title={`${maq.tipo} ${maq.id} - ${maq.nome}`}
                   >
-                    <span className="text-[10px] sm:text-xs opacity-80">{maq.tipo}</span>
-                    <span className="text-sm sm:text-base font-bold">{String(maq.id).padStart(2, '0')}</span>
+                    <span className="text-xs sm:text-sm font-bold uppercase">{maq.tipo}</span>
+                    <span className="text-lg sm:text-xl font-bold">{String(maq.id).padStart(2, '0')}</span>
                   </button>
                 ))}
                 </div>
