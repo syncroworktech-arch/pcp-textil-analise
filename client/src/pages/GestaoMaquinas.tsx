@@ -139,6 +139,7 @@ export default function GestaoMaquinas() {
               <option value="URDIDEIRA">URDIDEIRA</option>
               <option value="REVISADEIRA">REVISADEIRA</option>
               <option value="CIRCULAR">CIRCULAR</option>
+              <option value="TRANÇADEIRA">TRANÇADEIRA</option>
               <option value="OUTROS">OUTROS</option>
             </select>
           </div>

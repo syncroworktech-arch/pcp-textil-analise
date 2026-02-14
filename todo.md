@@ -1110,3 +1110,9 @@
 - [x] Otimizar design mobile do Relatório Diário - grid responsivo
 - [x] Integrar com banco de dados via tRPC - Programação e Relatório usam trpc.maquinas.listar
 - [x] 205 testes passando, TypeScript OK
+
+## Adicionar TRANÇADEIRA como Tipo de Máquina (Concluído)
+- [x] Atualizar comentário no schema para incluir TRANÇADEIRA
+- [x] Adicionar opção TRANÇADEIRA no formulário de criação de máquinas
+- [x] Migração aplicada (sem alterações necessárias - campo varchar já suporta)
+- [x] 205 testes passando, TypeScript OK
