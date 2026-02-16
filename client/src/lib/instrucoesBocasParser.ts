@@ -105,11 +105,13 @@ export function aplicarInstrucoesBocas(
     return bocasDisponiveis.slice(0, bocasRecomendadas);
   }
 
-  // Se há bocas específicas, usar apenas essas
+  // Se há bocas específicas, usar TODAS elas (ignorar bocasRecomendadas)
+  // Quando usuário especifica "bocas 6 a 10", deve usar TODAS as 5 bocas
   if (instrucoes.bocasEspecificas && instrucoes.bocasEspecificas.length > 0) {
     // Filtrar apenas bocas que estão disponíveis
     const bocasValidas = instrucoes.bocasEspecificas.filter(b => bocasDisponiveis.includes(b));
-    return bocasValidas.slice(0, bocasRecomendadas);
+    // Retornar TODAS as bocas especificadas, não limitar por bocasRecomendadas
+    return bocasValidas;
   }
 
   // Se há bocas para evitar, remover da lista

@@ -1141,3 +1141,12 @@
 - [x] Usando toLocaleString('pt-BR') com formato DD/MM HH:MM
 - [x] Retorna 'N/A' se data inválida ou ausente
 - [x] 205 testes passando, TypeScript OK
+
+## Corrigir IA de Interpretação de Instruções de Programação (Concluído)
+- [x] Código identificado em client/src/lib/instrucoesBocasParser.ts
+- [x] Problema: linha 112 limitava resultado com .slice(0, bocasRecomendadas)
+- [x] Correção: quando usuário especifica bocas explicitamente, usar TODAS elas
+- [x] Intervalos já eram inclusivos (gerarRange usa i <= fim)
+- [x] Testado com "bocas 6 a 10" → agora retorna [6, 7, 8, 9, 10]
+- [x] Criados 13 testes automatizados validando parsing e aplicação
+- [x] 218 testes passando (13 novos + 205 anteriores), TypeScript OK

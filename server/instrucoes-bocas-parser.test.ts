@@ -111,8 +111,9 @@ describe('Parser de Instruções de Bocas', () => {
         bocasEvitar: [5, 6]
       };
       const resultado = aplicarInstrucoesBocas(bocasDisponiveis, 4, instrucoes, 10);
-      // Bocas específicas têm prioridade, mas se houver evitar, não aplica
-      expect(resultado).toEqual([1, 2, 3, 4]);
+      // Bocas específicas têm prioridade total - usa TODAS as 6 bocas especificadas
+      // bocasEvitar é ignorado quando há bocasEspecificas
+      expect(resultado).toEqual([1, 2, 3, 4, 5, 6]);
     });
   });
 });
