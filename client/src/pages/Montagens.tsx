@@ -62,31 +62,39 @@ export default function Montagens() {
   // Formatar data de ISO para DD/MM/YYYY
   const formatarData = (data: string | Date | null | undefined): string => {
     if (!data) return "";
+    
     try {
+      // Se for string vazia ou apenas espaços
+      if (typeof data === "string" && !data.trim()) return "";
+      
+      // Se já está no formato DD/MM/YYYY, retornar direto
+      if (typeof data === "string" && /^\d{2}\/\d{2}\/\d{4}$/.test(data)) {
+        return data;
+      }
+      
+      // Se for string no formato YYYY-MM-DD (ISO)
       if (typeof data === "string") {
-        // String YYYY-MM-DD: extrair diretamente sem converter para Date
         const match = data.match(/^(\d{4})-(\d{2})-(\d{2})/);
         if (match) {
           const [, ano, mes, dia] = match;
           return `${dia}/${mes}/${ano}`;
         }
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(data)) {
-          return data;
-        }
       }
-      // Para Date objects do banco, usar UTC para preservar a data original
-      let date: Date;
-      if (data instanceof Date) {
-        date = data;
-      } else {
-        date = new Date(data);
-      }
+      
+      // Se for Date object ou qualquer outro formato, tentar converter
+      const date = data instanceof Date ? data : new Date(data as string);
+      
+      // Verificar se é data válida
       if (isNaN(date.getTime())) return "";
+      
+      // Usar UTC para preservar a data original sem ajustes de timezone
       const dia = String(date.getUTCDate()).padStart(2, '0');
       const mes = String(date.getUTCMonth() + 1).padStart(2, '0');
       const ano = date.getUTCFullYear();
+      
       return `${dia}/${mes}/${ano}`;
-    } catch {
+    } catch (error) {
+      console.error('Erro ao formatar data:', data, error);
       return "";
     }
   };

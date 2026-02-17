@@ -1197,3 +1197,15 @@
 - [x] Cores: URGENTE (vermelho), ALTA (laranja), MÉDIA (amarelo), NORMAL (verde)
 - [x] Legenda visível apenas na impressão (hidden print-header)
 - [x] 222 testes passando, TypeScript OK
+
+## Corrigir Datas na Planilha de Montagem (Concluído)
+- [x] Verificado código da Planilha de Montagem (Montagens.tsx)
+- [x] Identificado problema: função formatarData não tratava todos os formatos
+- [x] Melhorada função formatarData para lidar com:
+  - Strings vazias ou null
+  - Formato YYYY-MM-DD (ISO do MySQL)
+  - Formato DD/MM/YYYY (já formatado)
+  - Date objects
+  - Validação de datas inválidas
+- [x] Adicionado console.error para debug de erros
+- [x] 222 testes passando, TypeScript OK
