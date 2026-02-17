@@ -341,6 +341,26 @@ export default function Prioridades() {
           <div className="data-alteracao">
             Última Alteração: {ultimaAlteracao}
           </div>
+          
+          {/* Legenda de Cores */}
+          <div className="legenda-cores">
+            <div className="legenda-item">
+              <div className="legenda-box urgente"></div>
+              <span>URGENTE</span>
+            </div>
+            <div className="legenda-item">
+              <div className="legenda-box alta"></div>
+              <span>ALTA</span>
+            </div>
+            <div className="legenda-item">
+              <div className="legenda-box media"></div>
+              <span>MÉDIA</span>
+            </div>
+            <div className="legenda-item">
+              <div className="legenda-box normal"></div>
+              <span>NORMAL</span>
+            </div>
+          </div>
         </div>
 
         {/* Header */}
@@ -494,6 +514,51 @@ export default function Prioridades() {
             font-size: 14px;
             color: #666;
             font-weight: 600;
+            margin-bottom: 15px;
+          }
+          
+          /* Legenda de cores */
+          .legenda-cores {
+            display: flex !important;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+          }
+          
+          .legenda-item {
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+          }
+          
+          .legenda-box {
+            width: 30px;
+            height: 20px;
+            border: 2px solid #000;
+            border-radius: 4px;
+          }
+          
+          .legenda-box.urgente {
+            background-color: #ef4444;
+          }
+          
+          .legenda-box.alta {
+            background-color: #f97316;
+          }
+          
+          .legenda-box.media {
+            background-color: #eab308;
+          }
+          
+          .legenda-box.normal {
+            background-color: #22c55e;
+          }
+          
+          .legenda-item span {
+            font-size: 12px;
+            font-weight: bold;
+            color: #000;
           }
           
           /* Reduzir tamanho do número da máquina na impressão */

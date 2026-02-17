@@ -225,22 +225,26 @@
   /* Página A4 retrato - margens mínimas para aproveitar toda a folha */
   @page {
     size: A4 portrait;
-    margin: 5mm;
+    margin: 0;
   }
   
-  /* Remover campo cinza e URL abaixo da planilha */
-  @page {
-    margin-header: 0;
-    margin-footer: 0;
+  /* Forçar remoção de cabeçalhos e rodapés do navegador */
+  html, body {
+    margin: 0 !important;
+    padding: 5mm !important;
+    overflow: visible !important;
   }
   
-  /* Ocultar mensagens do navegador (mobile) */
+  /* Ocultar todos os pseudo-elementos e overlays do navegador */
+  *::before,
+  *::after,
   body::before,
   body::after,
   html::before,
   html::after {
     display: none !important;
     content: none !important;
+    visibility: hidden !important;
   }
   
   .hide-on-print {

@@ -1184,3 +1184,16 @@
 - [x] Regras aplicadas: body::before/after, html::before/after com display:none
 - [x] Mensagem "Visualização de impressão aberta - Use Ctrl+P" não aparecerá mais
 - [x] 222 testes passando, TypeScript OK
+
+## Remover Mensagem do Navegador (Tentativa 2) (Em Progresso)
+- [ ] Aplicar técnicas avançadas de CSS para ocultar mensagem do Chrome/Android
+- [ ] Usar @page com margin-bottom: 0 para eliminar rodapé
+- [ ] Testar em dispositivo mobile real
+
+## Adicionar Legenda de Cores na Impressão de Prioridades (Concluído)
+- [x] Criado componente de legenda com as 4 cores (URGENTE, ALTA, MÉDIA, NORMAL)
+- [x] Adicionada legenda ao cabeçalho de impressão abaixo da data
+- [x] Estilizada legenda: flex horizontal, gap 20px, boxes 30x20px com bordas
+- [x] Cores: URGENTE (vermelho), ALTA (laranja), MÉDIA (amarelo), NORMAL (verde)
+- [x] Legenda visível apenas na impressão (hidden print-header)
+- [x] 222 testes passando, TypeScript OK
