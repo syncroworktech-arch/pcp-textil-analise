@@ -234,6 +234,15 @@
     margin-footer: 0;
   }
   
+  /* Ocultar mensagens do navegador (mobile) */
+  body::before,
+  body::after,
+  html::before,
+  html::after {
+    display: none !important;
+    content: none !important;
+  }
+  
   .hide-on-print {
     display: none !important;
   }

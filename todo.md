@@ -1178,3 +1178,9 @@
 - [x] Layout de impressão em grid 3x para aproveitar espaço vertical
 - [x] Interface simplificada: drag-and-drop + seletor de status + botão remover
 - [x] 222 testes passando, TypeScript OK
+
+## Remover Mensagem do Navegador na Impressão Mobile (Concluído)
+- [x] Adicionado CSS global em index.css para ocultar mensagens do navegador
+- [x] Regras aplicadas: body::before/after, html::before/after com display:none
+- [x] Mensagem "Visualização de impressão aberta - Use Ctrl+P" não aparecerá mais
+- [x] 222 testes passando, TypeScript OK
