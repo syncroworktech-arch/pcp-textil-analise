@@ -134,16 +134,16 @@ function SortableCardPrioridade({
       ref={setNodeRef}
       style={style}
       className={`
-        relative flex flex-col sm:flex-row items-stretch gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border-4 transition-all shadow-xl
+        relative flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border-4 transition-all shadow-xl
         ${config.border} ${config.printClass}
         ${isDragging ? 'shadow-2xl ring-4 ring-white' : ''}
-        print:flex-row print:items-center print:justify-center print:gap-0 print:border-4 print:p-0 print:bg-white print:w-full print:rounded-xl
+        print:flex print:items-center print:justify-center print:gap-0 print:border-4 print:p-0 print:bg-white print:w-auto print:rounded-xl print:h-32
       `}
     >
       {/* Card Colorido com Número da Máquina */}
       <div className={`
-        flex items-center gap-3 sm:gap-4 ${config.bg} p-4 rounded-lg
-        print:w-full print:justify-center print:rounded-xl print:p-8
+        flex items-center gap-3 sm:gap-4 ${config.bg} p-4 rounded-lg flex-1
+        print:w-auto print:justify-center print:rounded-xl print:p-4 print:min-w-[200px]
       `}>
         {/* Grip para arrastar - oculto na impressão */}
         <div 
@@ -181,16 +181,7 @@ function SortableCardPrioridade({
         </Button>
       </div>
 
-      {/* Campo de Observações - Oculto na impressão */}
-      <div className="flex-1 min-w-0 print:hidden">
-        <div className="text-xs font-mono text-gray-700 uppercase font-bold mb-2">Observações</div>
-        <Textarea
-          value={prioridade.observacoes}
-          onChange={(e) => atualizarObservacoes(e.target.value)}
-          placeholder="Digite observações sobre esta máquina..."
-          className="w-full min-h-[100px] bg-white border-2 border-gray-300 text-gray-900 font-mono text-base resize-none"
-        />
-      </div>
+
     </div>
   );
 }
@@ -474,9 +465,12 @@ export default function Prioridades() {
             color: white !important;
           }
 
-          /* Ocultar observações na impressão */
-          textarea {
-            display: none !important;
+          /* Layout em grid para cards menores */
+          .space-y-4 {
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 15px !important;
+            margin-top: 20px !important;
           }
           
           /* Cabeçalho de impressão */
@@ -500,6 +494,11 @@ export default function Prioridades() {
             font-size: 14px;
             color: #666;
             font-weight: 600;
+          }
+          
+          /* Reduzir tamanho do número da máquina na impressão */
+          .print\\:min-w-\\[200px\\] .font-black {
+            font-size: 2.5rem !important;
           }
         }
       `}</style>

@@ -1170,3 +1170,11 @@
 - [x] Adicionada data da última alteração no cabeçalho (variável ultimaAlteracao)
 - [x] Cards mantidos com cores e bordas na impressão (print-color-adjust: exact)
 - [x] 222 testes passando, TypeScript OK
+
+## Simplificar Página Prioridades (Concluído)
+- [x] Reduzido tamanho dos cards na impressão (grid 3 colunas, altura 32, fonte 2.5rem)
+- [x] Removido campo de observações completamente da interface
+- [x] Cards agora são compactos e mostram apenas número da máquina
+- [x] Layout de impressão em grid 3x para aproveitar espaço vertical
+- [x] Interface simplificada: drag-and-drop + seletor de status + botão remover
+- [x] 222 testes passando, TypeScript OK
