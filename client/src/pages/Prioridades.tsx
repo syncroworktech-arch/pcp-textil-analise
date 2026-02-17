@@ -137,13 +137,13 @@ function SortableCardPrioridade({
         relative flex flex-col sm:flex-row items-stretch gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border-4 transition-all shadow-xl
         ${config.border} ${config.printClass}
         ${isDragging ? 'shadow-2xl ring-4 ring-white' : ''}
-        print:flex-row print:items-center print:gap-4 print:border-2 print:p-0 print:bg-white
+        print:flex-row print:items-center print:justify-center print:gap-0 print:border-4 print:p-0 print:bg-white print:w-full print:rounded-xl
       `}
     >
       {/* Card Colorido com Número da Máquina */}
       <div className={`
         flex items-center gap-3 sm:gap-4 ${config.bg} p-4 rounded-lg
-        print:w-32 print:flex-shrink-0 print:rounded-l-lg print:rounded-r-none print:p-3
+        print:w-full print:justify-center print:rounded-xl print:p-8
       `}>
         {/* Grip para arrastar - oculto na impressão */}
         <div 
@@ -181,14 +181,14 @@ function SortableCardPrioridade({
         </Button>
       </div>
 
-      {/* Campo de Observações */}
-      <div className="flex-1 min-w-0 print:bg-white print:p-3">
-        <div className="text-xs font-mono text-gray-700 uppercase font-bold mb-2 print:hidden">Observações</div>
+      {/* Campo de Observações - Oculto na impressão */}
+      <div className="flex-1 min-w-0 print:hidden">
+        <div className="text-xs font-mono text-gray-700 uppercase font-bold mb-2">Observações</div>
         <Textarea
           value={prioridade.observacoes}
           onChange={(e) => atualizarObservacoes(e.target.value)}
           placeholder="Digite observações sobre esta máquina..."
-          className="w-full min-h-[100px] bg-white border-2 border-gray-300 text-gray-900 font-mono text-base resize-none print:border-0 print:p-0 print:min-h-[80px] print:bg-white print:text-black"
+          className="w-full min-h-[100px] bg-white border-2 border-gray-300 text-gray-900 font-mono text-base resize-none"
         />
       </div>
     </div>
@@ -344,6 +344,14 @@ export default function Prioridades() {
   return (
     <DashboardLayout>
       <div className="space-y-6 print:space-y-4">
+        {/* Cabeçalho de Impressão - Visível apenas na impressão */}
+        <div className="hidden print-header">
+          <h1>PRIORIDADES DA PRODUÇÃO</h1>
+          <div className="data-alteracao">
+            Última Alteração: {ultimaAlteracao}
+          </div>
+        </div>
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 print:hidden">
           <div>
@@ -428,8 +436,8 @@ export default function Prioridades() {
       <style>{`
         @media print {
           @page {
-            size: A4 landscape;
-            margin: 10mm;
+            size: A4 portrait;
+            margin: 15mm;
           }
 
           body {
@@ -466,9 +474,32 @@ export default function Prioridades() {
             color: white !important;
           }
 
-          /* Observações em preto */
+          /* Ocultar observações na impressão */
           textarea {
-            color: black !important;
+            display: none !important;
+          }
+          
+          /* Cabeçalho de impressão */
+          .print-header {
+            display: block !important;
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #000;
+          }
+          
+          .print-header h1 {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+          }
+          
+          .print-header .data-alteracao {
+            font-size: 14px;
+            color: #666;
+            font-weight: 600;
           }
         }
       `}</style>

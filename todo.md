@@ -1161,3 +1161,12 @@
 - [x] Testado: EL373 na máquina 3 → nova ordem recomenda máquina 3
 - [x] Criados 4 testes automatizados validando detecção de ordens manuais
 - [x] 222 testes passando (4 novos + 218 anteriores), TypeScript OK
+
+## Modificar Folha de Impressão da Página Prioridades (Concluído)
+- [x] Alterada orientação da folha de impressão para vertical (portrait A4)
+- [x] Removido campo de observações da impressão (print:hidden)
+- [x] Cards das máquinas agora ocupam largura total na impressão (print:w-full)
+- [x] Adicionado título "PRIORIDADES DA PRODUÇÃO" no cabeçalho de impressão
+- [x] Adicionada data da última alteração no cabeçalho (variável ultimaAlteracao)
+- [x] Cards mantidos com cores e bordas na impressão (print-color-adjust: exact)
+- [x] 222 testes passando, TypeScript OK
