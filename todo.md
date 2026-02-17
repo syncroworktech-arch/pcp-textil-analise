@@ -1150,3 +1150,14 @@
 - [x] Testado com "bocas 6 a 10" → agora retorna [6, 7, 8, 9, 10]
 - [x] Criados 13 testes automatizados validando parsing e aplicação
 - [x] 218 testes passando (13 novos + 205 anteriores), TypeScript OK
+
+## Melhorar IA de Recomendação de Máquinas (Concluído)
+- [x] Código identificado em client/src/lib/recomendadorInteligente.ts
+- [x] Problema: recomendador usava ordens do context (não incluía manuais)
+- [x] Solução: NovaOrdem.tsx agora busca ordens via trpc.ordens.listar
+- [x] Mapeamento de ordensDB para formato OrdemProducao implementado
+- [x] Recomendador já priorizava mesma referência (score 10000+)
+- [x] Corrigido filtro para usar maquinaId com conversão de tear.id
+- [x] Testado: EL373 na máquina 3 → nova ordem recomenda máquina 3
+- [x] Criados 4 testes automatizados validando detecção de ordens manuais
+- [x] 222 testes passando (4 novos + 218 anteriores), TypeScript OK

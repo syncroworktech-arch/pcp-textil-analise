@@ -122,7 +122,10 @@ export function recomendarTearInteligente(
     let sequenciaSugeridaAgrupamento: number | undefined;
 
     // Ordens já programadas neste tear
-    const ordensNoTear = ordens.filter(o => o.tearAtribuido === tear.id);
+    // Comparar maquinaId (number) com tear.id convertido para number
+    // tear.id pode ser string "TEAR-01" ou number 1
+    const tearIdNumerico = typeof tear.id === 'string' ? parseInt(tear.id.replace(/\D/g, '')) : tear.id;
+    const ordensNoTear = ordens.filter(o => o.maquinaId === tearIdNumerico || o.tearAtribuido === tear.id);
     const ordensAtivas = ordensNoTear.filter(o => o.status === 'EM PRODUÇÃO' || o.status === 'AGUARDANDO');
 
     // ============================================================

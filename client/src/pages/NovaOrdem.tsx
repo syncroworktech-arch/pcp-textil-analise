@@ -24,6 +24,9 @@ export default function NovaOrdem() {
   const { data: padroesIA } = trpc.ia.buscarPadroes.useQuery({ referencia: undefined });
   const { data: estatisticasIA } = trpc.ia.estatisticas.useQuery();
   
+  // Buscar TODAS as ordens do banco (incluindo manuais) para recomendação inteligente
+  const { data: ordensDB } = trpc.ordens.listar.useQuery();
+  
   const [formData, setFormData] = useState({
     op: '',
     cliente: '',
@@ -223,6 +226,35 @@ export default function NovaOrdem() {
       totalAlocacoes: p.totalAlocacoes,
     }));
 
+    // Usar ordensDB (do banco) ao invés de ordens (context) para incluir ordens manuais
+    // Mapear ordensDB para formato OrdemProducao esperado pelo recomendador
+    const ordensParaRecomendacao = ordensDB ? ordensDB.map(o => ({
+      id: o.id,
+      op: o.op,
+      cliente: o.cliente || '',
+      referencia: o.referencia || '',
+      largura: parseFloat(o.largura || '0'),
+      cor: o.cor || '',
+      corBorracha: o.corBorracha || undefined,
+      metros: o.metros || 0,
+      dataEntrega: o.dataEntrega ? new Date(o.dataEntrega).toISOString().split('T')[0] : '',
+      tearAtribuido: `TEAR-${String(o.maquinaId).padStart(2, '0')}`,
+      maquinaId: o.maquinaId,
+      bocasUtilizadas: o.bocasUtilizadas || 0,
+      tempoProducaoMinutos: 0, // Não usado pelo recomendador
+      status: o.status || 'AGUARDANDO',
+      dataLancamento: o.createdAt ? new Date(o.createdAt).toISOString().split('T')[0] : '',
+      dataUltimaAlteracao: o.updatedAt ? new Date(o.updatedAt).toISOString() : undefined,
+      observacoes: o.observacoes || '',
+      sequencia: o.sequencia || 0,
+      dataEntrada: o.dataEntrada ? new Date(o.dataEntrada).toISOString().split('T')[0] : '',
+      dataSaida: o.dataSaida ? new Date(o.dataSaida).toISOString().split('T')[0] : '',
+      numeroBoca: o.boca || 0,
+      metrosPorHora: o.metrosPorHora || 0,
+      tipoProducao: o.tipoProducao || 'REPOSICAO',
+      prioridade: undefined,
+    })) : ordens;
+    
     const recomendacaoIA = recomendarTearInteligente(
       formData.referencia,
       parseFloat(formData.largura),
@@ -230,7 +262,7 @@ export default function NovaOrdem() {
       corBorrachaFormData,
       parseFloat(formData.metros),
       formData.cliente,
-      ordens,
+      ordensParaRecomendacao,
       padroesAprendidos
     );
 
