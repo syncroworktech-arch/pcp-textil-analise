@@ -1209,3 +1209,12 @@
   - Validação de datas inválidas
 - [x] Adicionado console.error para debug de erros
 - [x] 222 testes passando, TypeScript OK
+
+## Corrigir Datas na Folha de Impressão da Planilha (Concluído)
+- [x] Verificado CSS de impressão em index.css
+- [x] Identificado problema: regras CSS ocultavam conteúdo das células de data
+- [x] Problema: linhas 401-405 usavam display:none em spans de data
+- [x] Problema: linhas 395-399 tentavam substituir com ::after mas não funcionava
+- [x] Solução: removidas regras CSS problemáticas
+- [x] Datas agora serão exibidas normalmente via renderCelula
+- [x] 222 testes passando, TypeScript OK

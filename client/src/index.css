@@ -391,18 +391,7 @@
     display: none !important;
   }
 
-  /* Formatar datas como DD/MM (sem ano) na impressão */
-  .montagens-print-container td[data-field="entrada"]::after,
-  .montagens-print-container td[data-field="saida"]::after,
-  .montagens-print-container td[data-field="entrega"]::after {
-    content: attr(data-short-date);
-  }
-
-  .montagens-print-container td[data-field="entrada"] span,
-  .montagens-print-container td[data-field="saida"] span,
-  .montagens-print-container td[data-field="entrega"] span {
-    display: none;
-  }
+  /* Datas serão exibidas normalmente via renderCelula */
 
   /* Evitar quebra de linha entre páginas */
   .montagens-print-container tr {
