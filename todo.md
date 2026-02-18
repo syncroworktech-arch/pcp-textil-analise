@@ -1218,3 +1218,10 @@
 - [x] Solução: removidas regras CSS problemáticas
 - [x] Datas agora serão exibidas normalmente via renderCelula
 - [x] 222 testes passando, TypeScript OK
+
+## Adicionar Unidades de Medida na Planilha de Montagem (Concluído)
+- [x] Adicionado "mm" ao lado das larguras na interface (linha 519-521)
+- [x] Adicionado "m" ao lado da quantidade de metros na interface (linha 522-525)
+- [x] Unidades aparecem automaticamente na impressão via renderCelula
+- [x] Lógica implementada em Montagens.tsx na função renderCelula
+- [x] 222 testes passando, TypeScript OK

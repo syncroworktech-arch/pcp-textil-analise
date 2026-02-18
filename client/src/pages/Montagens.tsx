@@ -515,6 +515,14 @@ export default function Montagens() {
         </div>
       );
     }
+    // Para largura, adicionar "mm"
+    if (campo === "largura" && valor) {
+      displayValue = `${valor} mm`;
+    }
+    // Para metros, adicionar "m"
+    if (campo === "metros" && valor) {
+      displayValue = `${valor} m`;
+    }
     // Para maquinaId, exibir o ID do tear
     if (campo === "maquinaId") {
       displayValue = valor || "";
