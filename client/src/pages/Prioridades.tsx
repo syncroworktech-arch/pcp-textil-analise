@@ -25,7 +25,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-type StatusPrioridade = "urgente" | "alta" | "media" | "normal";
+type StatusPrioridade = "urgente" | "prioridade";
 
 interface Prioridade {
   id?: number;
@@ -45,9 +45,7 @@ function SeletorStatus({
 }) {
   const statusConfig = {
     urgente: { label: "URGENTE", bg: "bg-red-600", hover: "hover:bg-red-700" },
-    alta: { label: "ALTA", bg: "bg-orange-500", hover: "hover:bg-orange-600" },
-    media: { label: "MÉDIA", bg: "bg-yellow-500", hover: "hover:bg-yellow-600" },
-    normal: { label: "NORMAL", bg: "bg-green-500", hover: "hover:bg-green-600" },
+    prioridade: { label: "PRIORIDADE", bg: "bg-yellow-500", hover: "hover:bg-yellow-600" },
   };
 
   const config = statusConfig[status];
@@ -59,9 +57,7 @@ function SeletorStatus({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="urgente" className="font-mono font-bold text-red-600">URGENTE</SelectItem>
-        <SelectItem value="alta" className="font-mono font-bold text-orange-600">ALTA</SelectItem>
-        <SelectItem value="media" className="font-mono font-bold text-yellow-600">MÉDIA</SelectItem>
-        <SelectItem value="normal" className="font-mono font-bold text-green-600">NORMAL</SelectItem>
+        <SelectItem value="prioridade" className="font-mono font-bold text-yellow-600">PRIORIDADE</SelectItem>
       </SelectContent>
     </Select>
   );
@@ -107,23 +103,11 @@ function SortableCardPrioridade({
       text: 'text-white',
       printClass: 'prioridade-card-urgente'
     },
-    alta: { 
-      border: 'border-orange-500', 
-      bg: 'bg-gradient-to-r from-orange-600 to-orange-500',
-      text: 'text-white',
-      printClass: 'prioridade-card-alta'
-    },
-    media: { 
+    prioridade: { 
       border: 'border-yellow-500', 
       bg: 'bg-gradient-to-r from-yellow-600 to-yellow-500',
       text: 'text-white',
-      printClass: 'prioridade-card-media'
-    },
-    normal: { 
-      border: 'border-green-500', 
-      bg: 'bg-gradient-to-r from-green-600 to-green-500',
-      text: 'text-white',
-      printClass: 'prioridade-card-normal'
+      printClass: 'prioridade-card-prioridade'
     },
   };
 
@@ -257,14 +241,14 @@ export default function Prioridades() {
       tearId,
       observacoes: "",
       ordem: prioridades.length + 1,
-      status: "normal",
+      status: "prioridade",
     };
 
     criarMutation.mutate({
       tearId,
       observacoes: "",
       ordem: novaPrioridade.ordem,
-      status: "normal",
+      status: "prioridade",
       data: (() => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`; })(),
     });
 
@@ -349,16 +333,8 @@ export default function Prioridades() {
               <span>URGENTE</span>
             </div>
             <div className="legenda-item">
-              <div className="legenda-box alta"></div>
-              <span>ALTA</span>
-            </div>
-            <div className="legenda-item">
-              <div className="legenda-box media"></div>
-              <span>MÉDIA</span>
-            </div>
-            <div className="legenda-item">
-              <div className="legenda-box normal"></div>
-              <span>NORMAL</span>
+              <div className="legenda-box prioridade"></div>
+              <span>PRIORIDADE</span>
             </div>
           </div>
         </div>
@@ -543,16 +519,8 @@ export default function Prioridades() {
             background-color: #ef4444;
           }
           
-          .legenda-box.alta {
-            background-color: #f97316;
-          }
-          
-          .legenda-box.media {
+          .legenda-box.prioridade {
             background-color: #eab308;
-          }
-          
-          .legenda-box.normal {
-            background-color: #22c55e;
           }
           
           .legenda-item span {

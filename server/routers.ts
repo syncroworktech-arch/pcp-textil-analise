@@ -276,7 +276,7 @@ export const appRouter = router({
         cor: z.string().optional(),
         observacoes: z.string().optional(),
         ordem: z.number().optional(),
-        status: z.enum(["urgente", "alta", "media", "normal"]).optional(),
+        status: z.enum(["urgente", "prioridade"]).optional(),
         data: z.string(),
       }))
       .mutation(({ ctx, input }) =>
@@ -288,7 +288,7 @@ export const appRouter = router({
           cor: input.cor || null,
           observacoes: input.observacoes || null,
           ordem: input.ordem || 1,
-          status: input.status || "normal",
+          status: input.status || "prioridade",
           data: new Date(input.data),
         })
       ),
@@ -301,7 +301,7 @@ export const appRouter = router({
         cor: z.string().optional(),
         observacoes: z.string().optional(),
         ordem: z.number().optional(),
-        status: z.enum(["urgente", "alta", "media", "normal"]).optional(),
+        status: z.enum(["urgente", "prioridade"]).optional(),
         data: z.string().optional(),
       }))
       .mutation(({ input }) => atualizarPrioridade(input.id, input)),

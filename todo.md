@@ -1225,3 +1225,13 @@
 - [x] Unidades aparecem automaticamente na impressão via renderCelula
 - [x] Lógica implementada em Montagens.tsx na função renderCelula
 - [x] 222 testes passando, TypeScript OK
+
+## Simplificar Níveis de Prioridade (Concluído)
+- [x] Atualizado schema do banco: apenas URGENTE e PRIORIDADE
+- [x] Migração aplicada em 4 etapas (criar coluna temporária, converter dados, remover antiga, renomear)
+- [x] Modificada página Prioridades.tsx: removidos ALTA, MÉDIA, NORMAL
+- [x] Atualizado statusConfig: URGENTE (vermelho), PRIORIDADE (amarelo)
+- [x] Atualizado corConfig: cores de borda e gradiente
+- [x] Atualizada legenda de impressão: apenas 2 cores
+- [x] Atualizado server/routers.ts: schemas zod com novos valores
+- [x] 222 testes passando, TypeScript OK

@@ -1,0 +1,1 @@
+ALTER TABLE `prioridades` MODIFY COLUMN `status` enum('urgente','prioridade') NOT NULL DEFAULT 'prioridade';

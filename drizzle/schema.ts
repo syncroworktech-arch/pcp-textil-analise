@@ -150,7 +150,7 @@ export const prioridades = mysqlTable("prioridades", {
   cor: varchar("cor", { length: 100 }),
   observacoes: text("observacoes"),
   ordem: int("ordem").default(1).notNull(),
-  status: mysqlEnum("status", ["urgente", "alta", "media", "normal"]).default("normal").notNull(),
+  status: mysqlEnum("status", ["urgente", "prioridade"]).default("prioridade").notNull(),
   data: date("data").notNull(),
   deletedAt: timestamp("deletedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
