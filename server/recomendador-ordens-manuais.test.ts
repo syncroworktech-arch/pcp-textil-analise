@@ -3,6 +3,46 @@ import { recomendarTearInteligente } from '../client/src/lib/recomendadorIntelig
 import { OrdemProducao } from '../client/src/contexts/OrdensContext';
 
 describe('Recomendador Inteligente - Ordens Manuais', () => {
+  // Mock de teares para todos os testes
+  const tearesMock = [
+    {
+      id: 3,
+      numero: 3,
+      tipo: 'TEAR',
+      bocas: 8,
+      larguraMaxima: 35,
+      alimentador: 'SEM' as const,
+      produtosCompatíveis: ['EL373'],
+      velocidadeMedia: 28,
+      status: 'ATIVO' as const,
+      descricao: 'Tear 8 bocas'
+    },
+    {
+      id: 4,
+      numero: 4,
+      tipo: 'TEAR',
+      bocas: 6,
+      larguraMaxima: 45,
+      alimentador: 'COM' as const,
+      produtosCompatíveis: ['EL373'],
+      velocidadeMedia: 26,
+      status: 'ATIVO' as const,
+      descricao: 'Tear 6 bocas'
+    },
+    {
+      id: 5,
+      numero: 5,
+      tipo: 'TEAR',
+      bocas: 8,
+      larguraMaxima: 35,
+      alimentador: 'SEM' as const,
+      produtosCompatíveis: ['EL373'],
+      velocidadeMedia: 27,
+      status: 'ATIVO' as const,
+      descricao: 'Tear 8 bocas'
+    }
+  ];
+
   it('deve detectar produto EL373 já em produção na máquina 3 (ordem manual)', () => {
     // Simular ordem manual criada na Programação Diária
     const ordensExistentes: OrdemProducao[] = [
@@ -40,7 +80,9 @@ describe('Recomendador Inteligente - Ordens Manuais', () => {
       'preto',
       2000,
       'hoffles',
-      ordensExistentes
+      ordensExistentes,
+      undefined,
+      tearesMock
     );
 
     expect(recomendacao).not.toBeNull();
@@ -93,7 +135,9 @@ describe('Recomendador Inteligente - Ordens Manuais', () => {
       'preto',
       2000,
       'hoffles',
-      ordensExistentes
+      ordensExistentes,
+      undefined,
+      tearesMock
     );
 
     expect(recomendacao).not.toBeNull();
@@ -144,7 +188,9 @@ describe('Recomendador Inteligente - Ordens Manuais', () => {
       'preto',
       2000,
       'hoffles',
-      ordensExistentes
+      ordensExistentes,
+      undefined,
+      tearesMock
     );
 
     expect(recomendacao).not.toBeNull();
@@ -186,7 +232,9 @@ describe('Recomendador Inteligente - Ordens Manuais', () => {
       'preto',
       2000,
       'hoffles',
-      ordensExistentes
+      ordensExistentes,
+      undefined,
+      tearesMock
     );
 
     expect(recomendacao).not.toBeNull();

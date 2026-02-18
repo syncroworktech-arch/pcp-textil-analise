@@ -105,9 +105,11 @@ export function recomendarTearInteligente(
   metros: number,
   cliente: string,
   ordens: OrdemProducao[],
-  padroesAprendidos?: PadroesAprendidos[]
+  padroesAprendidos?: PadroesAprendidos[],
+  tearesFornecidos?: any[] // Teares fornecidos externamente (do banco de dados)
 ): RecomendacaoInteligente | null {
-  const teares = getTodosTeares();
+  // Usar teares fornecidos ou buscar do arquivo legado (para compatibilidade)
+  const teares = tearesFornecidos || getTodosTeares();
   const recomendacoes: RecomendacaoInteligente[] = [];
 
   for (const tear of teares) {
@@ -374,9 +376,11 @@ export function obterTopRecomendacoes(
   cliente: string,
   ordens: OrdemProducao[],
   padroesAprendidos?: PadroesAprendidos[],
-  topN: number = 3
+  topN: number = 3,
+  tearesFornecidos?: any[] // Teares fornecidos externamente (do banco de dados)
 ): RecomendacaoInteligente[] {
-  const teares = getTodosTeares();
+  // Usar teares fornecidos ou buscar do arquivo legado (para compatibilidade)
+  const teares = tearesFornecidos || getTodosTeares();
   const recomendacoes: RecomendacaoInteligente[] = [];
 
   for (const tear of teares) {

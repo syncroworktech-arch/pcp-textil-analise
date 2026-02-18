@@ -230,7 +230,7 @@ export default function ProgramacaoDiaria() {
     const tearInfo = {
       id: tearSelecionado,
       numero: maqInfo.id,
-      tipo: maqInfo.tipo as 'CHINESA' | 'IVASA',
+      tipo: maqInfo.tipo || 'TEAR',
       bocas: maqInfo.bocas || 8,
       larguraMaxima: maqInfo.larguraMaxima || 55,
       alimentador: (maqInfo.alimentador || 'COM') as 'COM' | 'SEM',

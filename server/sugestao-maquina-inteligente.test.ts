@@ -3,6 +3,46 @@ import { recomendarTearInteligente } from '../client/src/lib/recomendadorIntelig
 import type { OrdemProducao } from '../shared/types';
 
 describe('Sugestão Inteligente de Máquina', () => {
+  // Mock de teares para todos os testes
+  const tearesMock = [
+    {
+      id: 1,
+      numero: 1,
+      tipo: 'TEAR',
+      bocas: 6,
+      larguraMaxima: 55,
+      alimentador: 'COM' as const,
+      produtosCompatíveis: ['EL160', 'EL300'],
+      velocidadeMedia: 25,
+      status: 'ATIVO' as const,
+      descricao: 'Tear 6 bocas'
+    },
+    {
+      id: 2,
+      numero: 2,
+      tipo: 'TEAR',
+      bocas: 8,
+      larguraMaxima: 45,
+      alimentador: 'COM' as const,
+      produtosCompatíveis: ['EL239', 'EL160'],
+      velocidadeMedia: 30,
+      status: 'ATIVO' as const,
+      descricao: 'Tear 8 bocas'
+    },
+    {
+      id: 3,
+      numero: 3,
+      tipo: 'TEAR',
+      bocas: 8,
+      larguraMaxima: 35,
+      alimentador: 'SEM' as const,
+      produtosCompatíveis: ['EL150', 'EL300'],
+      velocidadeMedia: 28,
+      status: 'ATIVO' as const,
+      descricao: 'Tear 8 bocas'
+    }
+  ];
+
   it('deve priorizar máquina vazia ao invés de máquina com mesma cor de borracha', () => {
     const ordens: OrdemProducao[] = [
       {
@@ -35,7 +75,9 @@ describe('Sugestão Inteligente de Máquina', () => {
       'BRANCA', // Mesma cor de borracha que a ordem na máquina 2
       500,
       'Cliente B',
-      ordens
+      ordens,
+      undefined,
+      tearesMock
     );
 
     expect(recomendacao).not.toBeNull();
@@ -47,7 +89,7 @@ describe('Sugestão Inteligente de Máquina', () => {
     });
     
     // Deve sugerir máquina vazia (TEAR-01, TEAR-03, etc) ao invés de TEAR-02
-    expect(recomendacao!.tear.id).not.toBe('TEAR-02');
+    expect(recomendacao!.tear.id).not.toBe(2);
     
     // Deve ter score de máquina vazia (15000)
     expect(recomendacao!.score).toBeGreaterThanOrEqual(15000);
@@ -108,14 +150,16 @@ describe('Sugestão Inteligente de Máquina', () => {
       'BRANCA', // Mesma cor de borracha que TEAR-2
       500,
       'Cliente D',
-      ordens
+      ordens,
+      undefined,
+      tearesMock
     );
 
     expect(recomendacao).not.toBeNull();
     
     // Deve sugerir máquina vazia (score 15000) ao invés de TEAR-02 ou TEAR-03 (com produção)
-    expect(recomendacao!.tear.id).not.toBe('TEAR-02');
-    expect(recomendacao!.tear.id).not.toBe('TEAR-03');
+    expect(recomendacao!.tear.id).not.toBe(2);
+    expect(recomendacao!.tear.id).not.toBe(3);
     
     // Deve ter score de máquina vazia (15000)
     expect(recomendacao!.score).toBeGreaterThanOrEqual(15000);
@@ -174,14 +218,16 @@ describe('Sugestão Inteligente de Máquina', () => {
       'BRANCA', // Mesma cor que TEAR-2
       500,
       'Cliente C',
-      ordens
+      ordens,
+      undefined,
+      tearesMock
     );
 
     expect(recomendacao).not.toBeNull();
     
     // Deve priorizar máquina vazia (15000) ao invés de máquinas ocupadas mesmo com mesma cor
-    expect(recomendacao!.tear.id).not.toBe('TEAR-02');
-    expect(recomendacao!.tear.id).not.toBe('TEAR-03');
+    expect(recomendacao!.tear.id).not.toBe(2);
+    expect(recomendacao!.tear.id).not.toBe(3);
     expect(recomendacao!.score).toBeGreaterThanOrEqual(15000);
     expect(recomendacao!.motivosDetalhados[0]).toContain('MÁQUINA VAZIA');
   });

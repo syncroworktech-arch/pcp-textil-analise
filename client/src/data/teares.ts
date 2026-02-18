@@ -6,7 +6,7 @@
 export interface Tear {
   id: string;
   numero: number;
-  tipo: 'CHINESA' | 'IVASA';
+  tipo: string; // TEAR, RAMA, URDIDEIRA, REVISADEIRA, CIRCULAR, TRANÇADEIRA, OUTROS
   bocas: number;
   larguraMaxima: number;
   alimentador: 'COM' | 'SEM';
@@ -26,7 +26,14 @@ export interface Produto {
   clientes: string[];
 }
 
-// Banco de dados de teares
+// ============================================================
+// DADOS LEGADOS - DESATIVADOS
+// Sistema agora usa banco de dados via tRPC (maquinas.listar)
+// Mantido apenas para referência histórica
+// ============================================================
+
+/*
+// Banco de dados de teares (LEGADO - NÃO USADO)
 export const teares: Record<string, Tear> = {
   'TEAR-01': {
     id: 'TEAR-01',
@@ -221,6 +228,7 @@ export const teares: Record<string, Tear> = {
     descricao: 'Ivasa 2 bocas até 190mm com alimentador de borracha',
   },
 };
+*/
 
 // Banco de dados de produtos
 export const produtos: Record<string, Produto> = {
@@ -316,8 +324,10 @@ export const produtos: Record<string, Produto> = {
   },
 };
 
+// Funções legadas - agora retornam vazios pois dados vêm do banco via tRPC
 export function getTearById(id: string): Tear | undefined {
-  return teares[id];
+  // Dados agora vêm do banco de dados via tRPC (maquinas.listar)
+  return undefined;
 }
 
 export function getProdutoByRef(ref: string): Produto | undefined {
@@ -325,7 +335,8 @@ export function getProdutoByRef(ref: string): Produto | undefined {
 }
 
 export function getTodosTeares(): Tear[] {
-  return Object.values(teares).sort((a, b) => a.numero - b.numero);
+  // Dados agora vêm do banco de dados via tRPC (maquinas.listar)
+  return [];
 }
 
 export function getTearesCompatíveis(

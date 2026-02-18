@@ -81,7 +81,7 @@ export default function GestaoMaquinas() {
     setEditandoId(maq.id);
     setForm({
       nome: maq.nome || "",
-      tipo: maq.tipo || "CHINESA",
+      tipo: maq.tipo || "TEAR",
       bocas: maq.bocas || 8,
       larguraMaxima: maq.larguraMaxima || 55,
       alimentador: maq.alimentador || "COM",

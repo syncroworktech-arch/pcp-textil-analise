@@ -1235,3 +1235,14 @@
 - [x] Atualizada legenda de impressão: apenas 2 cores
 - [x] Atualizado server/routers.ts: schemas zod com novos valores
 - [x] 222 testes passando, TypeScript OK
+
+## Remover Categoria CHINESA e Corrigir Exibição de Tipo (Concluído)
+- [x] Remover categoria CHINESA do sistema (não é necessária)
+- [x] Investigar por que tipo está mostrando CHINESA ao invés do tipo escolhido
+- [x] Corrigir exibição de tipo em Configurações de Máquinas (GestaoMaquinas.tsx linha 84)
+- [x] Corrigir exibição de tipo em ProgramacaoDiaria.tsx (linha 233)
+- [x] Atualizar interface Tear em teares.ts para aceitar tipos genéricos (TEAR, RAMA, etc)
+- [x] Comentar dados hardcoded legados em teares.ts
+- [x] Adicionar parâmetro tearesFornecidos em recomendadorInteligente.ts
+- [x] Corrigir testes para usar mocks de teares
+- [x] 222 testes passando, TypeScript OK

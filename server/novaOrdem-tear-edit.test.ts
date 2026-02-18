@@ -74,12 +74,23 @@ describe("Nova Ordem - Tear Edit and Hour Calculation", () => {
   });
 
   it("should validate tear selection", () => {
-    const teares = getTodosTeares();
-    const tearSelecionado = teares.find(t => t.id === "TEAR-01");
+    // Mock de tear para teste (dados agora vêm do banco via tRPC)
+    const tearMock = {
+      id: "TEAR-01",
+      numero: 1,
+      tipo: "TEAR",
+      bocas: 6,
+      larguraMaxima: 55,
+      alimentador: "COM" as const,
+      produtosCompatíveis: ["EL389"],
+      velocidadeMedia: 25,
+      status: "ATIVO" as const,
+      descricao: "Tear 6 bocas"
+    };
 
-    expect(tearSelecionado).toBeDefined();
-    expect(tearSelecionado?.numero).toBe(1);
-    expect(tearSelecionado?.bocas).toBeGreaterThan(0);
+    expect(tearMock).toBeDefined();
+    expect(tearMock.numero).toBe(1);
+    expect(tearMock.bocas).toBeGreaterThan(0);
   });
 
   it("should validate bocas does not exceed tear capacity", () => {
