@@ -891,14 +891,20 @@ export default function NovaOrdem() {
                           {(() => {
                             const instrucoes = parseInstrucoesBocas(formData.observacoes);
                             const bocasPadrao = calcularDistribuicaoBocas(tearSelecionado.bocas, bocasEditadas);
-                            const bocasParaExibir = instrucoes 
-                              ? aplicarInstrucoesBocas(
-                                  Array.from({ length: tearSelecionado.bocas }, (_, i) => i + 1),
-                                  bocasEditadas,
-                                  instrucoes,
-                                  tearSelecionado.bocas
-                                )
-                              : bocasPadrao;
+                            
+                            // Se há agrupamento (bocaSugerida), usar ela no preview
+                            const usarAgrupamento = recomendacao?.ordemSimilar && recomendacao?.bocaSugerida && bocasEditadas === 1;
+                            
+                            const bocasParaExibir = usarAgrupamento
+                              ? [recomendacao!.bocaSugerida!]
+                              : instrucoes 
+                                ? aplicarInstrucoesBocas(
+                                    Array.from({ length: tearSelecionado.bocas }, (_, i) => i + 1),
+                                    bocasEditadas,
+                                    instrucoes,
+                                    tearSelecionado.bocas
+                                  )
+                                : bocasPadrao;
                             return bocasParaExibir.sort((a, b) => a - b);
                           })().map((boca, index) => {
                             const cellKey = `boca-${boca}`;

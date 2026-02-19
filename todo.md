@@ -1274,3 +1274,7 @@
 - [x] Relatório Diário: campo cor borracha aparece acima ao editar cor
 - [x] Programação Diária: campo cor borracha aparece acima ao editar cor
 - [x] Ambos salvam corBorracha junto com cor automaticamente
+
+## Corrigir Preview Boca (Concluído)
+- [x] Preview agora usa bocaSugerida quando há agrupamento
+- [x] Preview mostra boca 4 quando recomendador sugere boca 4
