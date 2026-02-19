@@ -197,6 +197,15 @@ export default function Relatorio() {
         atualizacao[campo] = estadoEdicao.valor.trim();
       }
       
+      // Se editando cor, salvar também cor de borracha se foi informada
+      if (campo === 'cor') {
+        const corBorrachaChave = `${ordemId}-corBorracha`;
+        const corBorrachaEstado = edicaoMap.get(corBorrachaChave);
+        if (corBorrachaEstado && corBorrachaEstado.valor.trim()) {
+          atualizacao['corBorracha'] = corBorrachaEstado.valor.trim();
+        }
+      }
+      
       atualizarOrdem(ordemId, atualizacao);
       
       // Registrar edição manual na IA para aprendizado
@@ -379,7 +388,23 @@ export default function Relatorio() {
         onClick={() => iniciarEdicaoCelula(ordem.id, campo, valor)}
       >
         {isEditando ? (
-          <div className="flex gap-1 items-center" onClick={(e) => e.stopPropagation()}>
+          <div className="flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
+            {/* Campo cor borracha (apenas quando editando cor) */}
+            {campo === 'cor' && (
+              <div className="flex gap-1 items-center">
+                <Input
+                  type="text"
+                  placeholder="Cor borracha"
+                  value={edicaoMap.get(`${ordem.id}-corBorracha`)?.valor ?? ordem.corBorracha ?? ''}
+                  onChange={(e) => atualizarValorEdicao(ordem.id, 'corBorracha', e.target.value)}
+                  className="h-6 text-xs px-2 py-1 bg-gray-50 dark:bg-slate-800 border border-gray-300 rounded"
+                  onClick={(e) => e.stopPropagation()}
+                />
+                <span className="text-xs text-gray-500 whitespace-nowrap">borracha</span>
+              </div>
+            )}
+            {/* Campo principal */}
+            <div className="flex gap-1 items-center">
             {campo === 'status' ? (
               <Select value={valorEdicao} onValueChange={(novoStatus) => {
                 atualizarValorEdicao(ordem.id, campo, novoStatus);
@@ -436,6 +461,7 @@ export default function Relatorio() {
                 </Button>
               </>
             )}
+            </div>
           </div>
         ) : (
           <span>{valorExibicao}</span>

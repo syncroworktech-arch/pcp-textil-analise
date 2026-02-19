@@ -1269,3 +1269,8 @@
 - [x] Sistema agora usa máquinas do banco de dados (trpc.maquinas.listar) ao invés de dados hardcoded
 - [x] Atualizar testes do recomendador - 252 testes passando
 - [x] Novos testes: cores-similares.test.ts (24 testes), recomendador-cores-sinonimas.test.ts
+
+## Campo Cor Borracha ao Editar Cor (Concluído)
+- [x] Relatório Diário: campo cor borracha aparece acima ao editar cor
+- [x] Programação Diária: campo cor borracha aparece acima ao editar cor
+- [x] Ambos salvam corBorracha junto com cor automaticamente

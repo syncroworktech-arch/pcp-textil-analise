@@ -149,6 +149,16 @@ export default function ProgramacaoDiaria() {
       } else {
         // Outros campos (texto)
         atualizacao[campo] = estadoEdicao.valor.trim();
+        
+        // Se editando cor, salvar também cor de borracha se foi informada
+        if (campo === 'cor') {
+          const corBorrachaChave = `${ordemId}-corBorracha`;
+          const corBorrachaEstado = edicaoMap.get(corBorrachaChave);
+          if (corBorrachaEstado && corBorrachaEstado.valor.trim()) {
+            atualizacao['corBorracha'] = corBorrachaEstado.valor.trim();
+          }
+        }
+        
         atualizarOrdem(ordemId, atualizacao);
         sucesso = true;
       }
@@ -588,17 +598,25 @@ export default function ProgramacaoDiaria() {
                             className="p-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
                           >
                             {edicaoMap.get(`${ordem.id}-cor`)?.editando ? (
-                              <Input
-                                value={edicaoMap.get(`${ordem.id}-cor`)?.valor || ''}
-                                onChange={(e) => atualizarValorEdicao(ordem.id, 'cor', e.target.value)}
-                                className="h-6 text-xs p-1"
-                                autoFocus
-                                onBlur={() => salvarEdicaoCelula(ordem.id, 'cor')}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'cor');
-                                  if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'cor');
-                                }}
-                              />
+                              <div className="space-y-1">
+                                <Input
+                                  placeholder="Cor borracha"
+                                  value={edicaoMap.get(`${ordem.id}-corBorracha`)?.valor ?? ordem.corBorracha ?? ''}
+                                  onChange={(e) => atualizarValorEdicao(ordem.id, 'corBorracha', e.target.value)}
+                                  className="h-6 text-xs p-1 bg-gray-50 dark:bg-slate-800"
+                                />
+                                <Input
+                                  value={edicaoMap.get(`${ordem.id}-cor`)?.valor || ''}
+                                  onChange={(e) => atualizarValorEdicao(ordem.id, 'cor', e.target.value)}
+                                  className="h-6 text-xs p-1"
+                                  autoFocus
+                                  onBlur={() => salvarEdicaoCelula(ordem.id, 'cor')}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') salvarEdicaoCelula(ordem.id, 'cor');
+                                    if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, 'cor');
+                                  }}
+                                />
+                              </div>
                             ) : (
                               <p className="text-xs font-mono font-semibold truncate">{ordem.cor}</p>
                             )}
