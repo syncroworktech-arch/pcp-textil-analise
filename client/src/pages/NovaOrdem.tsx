@@ -27,6 +27,9 @@ export default function NovaOrdem() {
   // Buscar TODAS as ordens do banco (incluindo manuais) para recomendação inteligente
   const { data: ordensDB } = trpc.ordens.listar.useQuery();
   
+  // Buscar máquinas do banco de dados (fonte de verdade)
+  const { data: maquinasDB } = trpc.maquinas.listar.useQuery();
+  
   const [formData, setFormData] = useState({
     op: '',
     cliente: '',
@@ -68,7 +71,22 @@ export default function NovaOrdem() {
   const [previewEdicao, setPreviewEdicao] = useState<Map<string, any>>(new Map());
   const [previewEditando, setPreviewEditando] = useState<string | null>(null);
 
-  const todasTeares = getTodosTeares();
+  // Usar máquinas do banco de dados, convertidas para formato Tear
+  const todasTeares = useMemo(() => {
+    if (!maquinasDB || maquinasDB.length === 0) return getTodosTeares();
+    return maquinasDB.map((m: any) => ({
+      id: `TEAR-${String(m.id).padStart(2, '0')}`,
+      numero: m.id,
+      tipo: m.tipo || 'TEAR',
+      bocas: m.bocas || 8,
+      larguraMaxima: m.larguraMaxima || 55,
+      alimentador: m.alimentador || 'COM',
+      produtosCompatíveis: m.produtosCompativeis ? m.produtosCompativeis.split(',').map((p: string) => p.trim()) : [],
+      velocidadeMedia: m.velocidadeMedia || 25,
+      status: 'ATIVO' as const,
+      descricao: m.descricao || `Máquina ${m.id}`,
+    }));
+  }, [maquinasDB]);
   const produtoSelecionado = produtos[formData.referencia];
 
   // Filtrar produtos pela pesquisa
@@ -263,11 +281,32 @@ export default function NovaOrdem() {
       parseFloat(formData.metros),
       formData.cliente,
       ordensParaRecomendacao,
-      padroesAprendidos
+      padroesAprendidos,
+      todasTeares // Passar máquinas do banco ao recomendador
     );
 
     if (!recomendacaoIA) {
-      setErro('Nenhum tear compatível encontrado para este produto');
+      // Fallback: se mesmo assim não encontrou, usar primeira máquina disponível
+      if (todasTeares.length > 0) {
+        const tearFallback = todasTeares[0];
+        setRecomendacao({
+          tear: tearFallback,
+          bocas: 1,
+          score: 1,
+          motivo: `Melhor opção disponível (${tearFallback.tipo} ${tearFallback.numero})`,
+          motivosDetalhados: ['Sistema escolheu a melhor máquina disponível'],
+          filaProducao: false,
+          bocasRecomendadas: [1],
+          confianca: 10,
+        });
+        setTearEditado(tearFallback.id);
+        setBocasEditadas(1);
+        setErro('');
+        toast.info('Sistema escolheu a melhor máquina disponível');
+        calcularDataSaidaComBocas(1);
+        return;
+      }
+      setErro('Nenhuma máquina cadastrada no sistema. Cadastre máquinas em Configurações.');
       return;
     }
 

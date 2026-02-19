@@ -1259,3 +1259,13 @@
 - [x] Corrigir Relatorio.tsx: toda a linha <tr> fica verde quando status CONCLUÍDO
 - [x] Aplicado text-green-700 dark:text-green-400 em toda linha/card
 - [x] 222 testes passando, TypeScript OK
+
+## Aprimorar Inteligência do Recomendador de Máquinas (Concluído)
+- [x] Implementar mapeamento de cores similares/sinônimos (baunilha=vanilla, etc) - coresSimilares.ts
+- [x] Remover mensagem "Nenhum tear compatível encontrado" - sistema SEMPRE recomenda
+- [x] Aprimorar algoritmo para analisar bocas existentes e encaixar reposição na boca perfeita
+- [x] Priorizar bocas que já tenham mesma referência + largura + cor similar
+- [x] Fallback inteligente: se não há match perfeito, escolher melhor opção disponível
+- [x] Sistema agora usa máquinas do banco de dados (trpc.maquinas.listar) ao invés de dados hardcoded
+- [x] Atualizar testes do recomendador - 252 testes passando
+- [x] Novos testes: cores-similares.test.ts (24 testes), recomendador-cores-sinonimas.test.ts

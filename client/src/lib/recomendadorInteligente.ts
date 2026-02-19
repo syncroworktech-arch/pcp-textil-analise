@@ -1,6 +1,7 @@
 import { OrdemProducao } from "@/contexts/OrdensContext";
 import { getTodosTeares } from "@/data/teares";
 import { gerarSequenciaMeioParaFora, calcularBocasDisponiveis } from "./bocasDistribution";
+import { calcularSimilaridadeCor, coresCompativeis, normalizarCor } from "./coresSimilares";
 
 export interface RecomendacaoInteligente {
   tear: any;
@@ -79,23 +80,27 @@ function calcularScoreLargura(larguraProduto: number, larguraMaximaMaquina: numb
 }
 
 /**
- * RECOMENDADOR INTELIGENTE DE TEAR - VERSÃO 2.0
+ * RECOMENDADOR INTELIGENTE DE TEAR - VERSÃO 3.0
  * 
- * Analisa todas as máquinas disponíveis e recomenda a melhor opção
- * para uma nova produção, considerando:
+ * MELHORIAS V3:
+ * - Reconhecimento de cores sinônimas (baunilha=vanilla, etc)
+ * - SEMPRE recomenda uma máquina (nunca retorna null)
+ * - Análise profunda de cada boca para encaixar reposição perfeita
+ * - Fallback inteligente quando não há match perfeito
  * 
  * CRITÉRIOS DE REPOSIÇÃO (por prioridade):
- * 1. REFERÊNCIA: Mesma referência já em produção = mesma máquina
- * 2. COR DE BORRACHA: Mesma cor = sem troca de material
- * 3. LARGURA: Mesma largura = menos ajuste de máquina
- * 4. METRAGEM: Volumes similares = produção balanceada
+ * 1. REFERÊNCIA + COR SIMILAR + LARGURA: Match perfeito de reposição
+ * 2. REFERÊNCIA + COR DE BORRACHA: Mesma ref e borracha = reposição
+ * 3. REFERÊNCIA + LARGURA: Mesma ref e largura = boa reposição
+ * 4. REFERÊNCIA (qualquer config): Mesma ref = reposição possível
+ * 5. COR DE BORRACHA: Sem troca de material
+ * 6. LARGURA: Menos ajuste de máquina
+ * 7. DISPONIBILIDADE: Máquina com menos carga
  * 
  * PROGRAMAÇÃO DE BOCAS:
- * - Sempre do MEIO PARA FORA (4→5→3→6→2→7→1→8)
  * - Reposições vão na mesma boca da produção similar
  * - Novas produções usam próxima boca disponível do centro
- * 
- * @param padroesAprendidos - Padrões aprendidos pela IA (opcional)
+ * - Sempre do MEIO PARA FORA (4→5→3→6→2→7→1→8)
  */
 export function recomendarTearInteligente(
   referencia: string,
@@ -110,43 +115,47 @@ export function recomendarTearInteligente(
 ): RecomendacaoInteligente | null {
   // Usar teares fornecidos ou buscar do arquivo legado (para compatibilidade)
   const teares = tearesFornecidos || getTodosTeares();
+  
+  // Se não há teares disponíveis, retornar null
+  if (!teares || teares.length === 0) return null;
+  
   const recomendacoes: RecomendacaoInteligente[] = [];
 
   for (const tear of teares) {
-    // Verificar compatibilidade básica de largura
-    if (!verificarCompatibilidadeLargura(largura, tear.larguraMaxima)) continue;
-
     let score = 0;
     const motivosDetalhados: string[] = [];
     let sequenciaRecomendada = "";
     let ordemSimilarEncontrada: OrdemProducao | undefined;
     let bocaSugeridaAgrupamento: number | undefined;
     let sequenciaSugeridaAgrupamento: number | undefined;
+    
+    // Verificar compatibilidade de largura - NÃO pular, apenas penalizar
+    const larguraCompativel = verificarCompatibilidadeLargura(largura, tear.larguraMaxima);
+    if (!larguraCompativel) {
+      // Penalizar fortemente mas NÃO excluir - pode ser a única opção
+      score -= 50000;
+      motivosDetalhados.push(`ATENÇÃO: Largura ${largura}mm excede máximo da máquina (${tear.larguraMaxima}mm)`);
+    }
 
     // Ordens já programadas neste tear
-    // Comparar maquinaId (number) com tear.id convertido para number
-    // tear.id pode ser string "TEAR-01" ou number 1
     const tearIdNumerico = typeof tear.id === 'string' ? parseInt(tear.id.replace(/\D/g, '')) : tear.id;
     const ordensNoTear = ordens.filter(o => o.maquinaId === tearIdNumerico || o.tearAtribuido === tear.id);
     const ordensAtivas = ordensNoTear.filter(o => o.status === 'EM PRODUÇÃO' || o.status === 'AGUARDANDO');
 
     // ============================================================
     // CRITÉRIO 0: MÁQUINA VAZIA (MÁXIMA PRIORIDADE)
-    // Máquinas sem nenhuma produção programada recebem score altíssimo
     // ============================================================
     const maquinaVazia = ordensAtivas.length === 0;
-    if (maquinaVazia) {
+    if (maquinaVazia && larguraCompativel) {
       score += 15000;
       motivosDetalhados.push(`MÁQUINA VAZIA - Sem nenhuma produção programada`);
       sequenciaRecomendada = `Primeira produção nesta máquina`;
     }
 
     // ============================================================
-    // CRITÉRIO 0.5: DATA DE ENTREGA PRÓXIMA (ALTA PRIORIDADE)
-    // Máquinas com produção finalizando em breve (data de entrega próxima)
+    // CRITÉRIO 0.5: DATA DE ENTREGA PRÓXIMA
     // ============================================================
     if (!maquinaVazia && ordensAtivas.length > 0) {
-      // Encontrar ordem com data de entrega mais próxima
       const hoje = new Date();
       hoje.setHours(0, 0, 0, 0);
       
@@ -166,81 +175,102 @@ export function recomendarTearInteligente(
       if (menorDataEntrega && ordemMaisProxima) {
         const diasAteEntrega = Math.ceil((menorDataEntrega.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
         
-        // Score inversamente proporcional aos dias até entrega
-        // Quanto mais próxima a entrega, maior o score
         if (diasAteEntrega <= 3) {
-          score += 12000; // Entrega em até 3 dias
+          score += 12000;
           motivosDetalhados.push(`LIBERANDO EM BREVE: Produção atual finaliza em ${diasAteEntrega} dia(s) - OP ${ordemMaisProxima.op}`);
         } else if (diasAteEntrega <= 7) {
-          score += 9000; // Entrega em até 7 dias
+          score += 9000;
           motivosDetalhados.push(`Produção atual finaliza em ${diasAteEntrega} dias - OP ${ordemMaisProxima.op}`);
         } else if (diasAteEntrega <= 14) {
-          score += 5000; // Entrega em até 14 dias
+          score += 5000;
           motivosDetalhados.push(`Produção atual finaliza em ${diasAteEntrega} dias`);
         }
       }
     }
 
     // ============================================================
-    // CRITÉRIO 1: REFERÊNCIA + COR DE BORRACHA (MÁXIMA PRIORIDADE)
-    // Se encontrar mesma referência E cor de borracha = reposição perfeita
+    // CRITÉRIO 1: REFERÊNCIA + COR SIMILAR + LARGURA (REPOSIÇÃO PERFEITA)
+    // Analisa CADA BOCA para encontrar match perfeito de reposição
+    // Reconhece cores sinônimas: baunilha=vanilla, camomila=chamomile, etc
     // ============================================================
-    const ordemMesmaRefBorracha = ordensAtivas.find(
-      o => o.referencia?.toLowerCase() === referencia.toLowerCase() &&
-           (corBorracha ? o.corBorracha?.toLowerCase() === corBorracha.toLowerCase() : true)
-    );
+    let melhorMatchBoca: OrdemProducao | undefined;
+    let melhorMatchScore = 0;
     
-    if (ordemMesmaRefBorracha) {
-      score += 10000;
-      motivosDetalhados.push(`REPOSIÇÃO PERFEITA: Mesma referência (${referencia}) e cor de borracha (${corBorracha || 'N/A'})`);
-      sequenciaRecomendada = `Colocar LOGO APÓS OP ${ordemMesmaRefBorracha.op} na mesma boca`;
-      ordemSimilarEncontrada = ordemMesmaRefBorracha;
-      bocaSugeridaAgrupamento = ordemMesmaRefBorracha.numeroBoca;
-      sequenciaSugeridaAgrupamento = (ordemMesmaRefBorracha.sequencia || 0) + 1;
-    }
-
-    // ============================================================
-    // CRITÉRIO 2: MESMA REFERÊNCIA + MESMA LARGURA
-    // ============================================================
-    if (score < 10000) {
-      const ordemMesmaRefLargura = ordensAtivas.find(
-        o => o.referencia === referencia && o.largura === largura
-      );
-      if (ordemMesmaRefLargura) {
-        score += 8000;
-        motivosDetalhados.push(`Mesma referência (${referencia}) e largura (${largura}mm)`);
-        sequenciaRecomendada = `Sequência após OP ${ordemMesmaRefLargura.op}`;
-        if (!ordemSimilarEncontrada) {
-          ordemSimilarEncontrada = ordemMesmaRefLargura;
-          bocaSugeridaAgrupamento = ordemMesmaRefLargura.numeroBoca;
-          sequenciaSugeridaAgrupamento = (ordemMesmaRefLargura.sequencia || 0) + 1;
+    for (const ordemAtiva of ordensAtivas) {
+      if (!ordemAtiva.referencia) continue;
+      
+      // Verificar mesma referência (case insensitive)
+      const mesmaRef = ordemAtiva.referencia.toLowerCase() === referencia.toLowerCase();
+      if (!mesmaRef) continue;
+      
+      let matchScore = 0;
+      const matchMotivos: string[] = [];
+      
+      // Mesma referência = base
+      matchScore += 5000;
+      
+      // Verificar cor similar usando módulo de similaridade
+      const similaridadeCor = calcularSimilaridadeCor(cor, ordemAtiva.cor || '');
+      if (similaridadeCor >= 90) {
+        // Cores idênticas ou sinônimas (baunilha=vanilla)
+        matchScore += 5000;
+        matchMotivos.push(`Cor compatível: "${cor}" ≈ "${ordemAtiva.cor}" (${similaridadeCor}%)`);
+      } else if (similaridadeCor >= 75) {
+        // Cores muito similares
+        matchScore += 3000;
+        matchMotivos.push(`Cor similar: "${cor}" ~ "${ordemAtiva.cor}" (${similaridadeCor}%)`);
+      } else if (similaridadeCor >= 50) {
+        // Cores com alguma similaridade
+        matchScore += 1000;
+        matchMotivos.push(`Cor parcialmente similar: "${cor}" / "${ordemAtiva.cor}"`);
+      }
+      
+      // Verificar mesma largura
+      if (ordemAtiva.largura === largura) {
+        matchScore += 3000;
+        matchMotivos.push(`Mesma largura (${largura}mm)`);
+      }
+      
+      // Verificar cor de borracha
+      if (corBorracha && ordemAtiva.corBorracha) {
+        const simBorracha = calcularSimilaridadeCor(corBorracha, ordemAtiva.corBorracha);
+        if (simBorracha >= 75) {
+          matchScore += 2000;
+          matchMotivos.push(`Mesma cor de borracha (${corBorracha})`);
         }
       }
-    }
-
-    // ============================================================
-    // CRITÉRIO 3: MESMA REFERÊNCIA (qualquer configuração)
-    // ============================================================
-    if (score < 8000) {
-      const ordemMesmaRef = ordensAtivas.find(o => o.referencia === referencia);
-      if (ordemMesmaRef) {
-        score += 6000;
-        motivosDetalhados.push(`Mesma referência (${referencia}) já em produção`);
-        sequenciaRecomendada = `Colocar em sequência na mesma máquina`;
-        if (!ordemSimilarEncontrada) {
-          ordemSimilarEncontrada = ordemMesmaRef;
-          bocaSugeridaAgrupamento = ordemMesmaRef.numeroBoca;
-          sequenciaSugeridaAgrupamento = (ordemMesmaRef.sequencia || 0) + 1;
-        }
+      
+      if (matchScore > melhorMatchScore) {
+        melhorMatchScore = matchScore;
+        melhorMatchBoca = ordemAtiva;
       }
     }
+    
+    // Aplicar o melhor match encontrado
+    if (melhorMatchBoca && melhorMatchScore > 0) {
+      score += melhorMatchScore;
+      
+      if (melhorMatchScore >= 10000) {
+        motivosDetalhados.push(`REPOSIÇÃO PERFEITA: ${referencia} cor "${cor}" ≈ "${melhorMatchBoca.cor}" na Boca ${melhorMatchBoca.numeroBoca}`);
+      } else if (melhorMatchScore >= 8000) {
+        motivosDetalhados.push(`REPOSIÇÃO MUITO BOA: ${referencia} na Boca ${melhorMatchBoca.numeroBoca} (cor "${melhorMatchBoca.cor}", ${melhorMatchBoca.largura}mm)`);
+      } else if (melhorMatchScore >= 5000) {
+        motivosDetalhados.push(`REPOSIÇÃO: Mesma referência ${referencia} na Boca ${melhorMatchBoca.numeroBoca}`);
+      }
+      
+      sequenciaRecomendada = `Colocar LOGO APÓS OP ${melhorMatchBoca.op} na Boca ${melhorMatchBoca.numeroBoca}`;
+      ordemSimilarEncontrada = melhorMatchBoca;
+      bocaSugeridaAgrupamento = melhorMatchBoca.numeroBoca;
+      sequenciaSugeridaAgrupamento = (melhorMatchBoca.sequencia || 0) + 1;
+    }
 
     // ============================================================
-    // CRITÉRIO 4: MESMA COR DE BORRACHA (sem troca de material)
+    // CRITÉRIO 2: COR DE BORRACHA (sem troca de material)
+    // Só aplica se não encontrou match por referência
     // ============================================================
-    if (score < 6000 && corBorracha) {
+    if (!melhorMatchBoca && corBorracha) {
       const ordemMesmaBorracha = ordensAtivas.find(
-        o => o.corBorracha?.toLowerCase() === corBorracha.toLowerCase()
+        o => o.corBorracha && calcularSimilaridadeCor(corBorracha, o.corBorracha) >= 75
       );
       if (ordemMesmaBorracha) {
         score += 4000;
@@ -249,9 +279,10 @@ export function recomendarTearInteligente(
     }
 
     // ============================================================
-    // CRITÉRIO 5: MESMA LARGURA (menos ajuste de máquina)
+    // CRITÉRIO 3: MESMA LARGURA (menos ajuste de máquina)
+    // Só aplica se não encontrou match por referência
     // ============================================================
-    if (score < 4000) {
+    if (!melhorMatchBoca) {
       const ordemMesmaLargura = ordensAtivas.find(o => o.largura === largura);
       if (ordemMesmaLargura) {
         score += 3000;
@@ -260,16 +291,18 @@ export function recomendarTearInteligente(
     }
 
     // ============================================================
-    // CRITÉRIO 6: COMPATIBILIDADE DE LARGURA DA MÁQUINA
+    // CRITÉRIO 4: COMPATIBILIDADE DE LARGURA DA MÁQUINA
     // ============================================================
-    const scoreLargura = calcularScoreLargura(largura, tear.larguraMaxima);
-    if (scoreLargura > 0) {
-      score += scoreLargura * 10;
-      motivosDetalhados.push(`Compatibilidade de largura: ${scoreLargura}%`);
+    if (larguraCompativel) {
+      const scoreLargura = calcularScoreLargura(largura, tear.larguraMaxima);
+      if (scoreLargura > 0) {
+        score += scoreLargura * 10;
+        motivosDetalhados.push(`Compatibilidade de largura: ${scoreLargura}%`);
+      }
     }
 
     // ============================================================
-    // CRITÉRIO 7: MESMO CLIENTE (conveniência logística)
+    // CRITÉRIO 5: MESMO CLIENTE (conveniência logística)
     // ============================================================
     const ordemMesmoCliente = ordensAtivas.find(o => o.cliente === cliente);
     if (ordemMesmoCliente) {
@@ -278,15 +311,14 @@ export function recomendarTearInteligente(
     }
 
     // ============================================================
-    // CRITÉRIO 8: PADRÕES APRENDIDOS PELA IA
+    // CRITÉRIO 6: PADRÕES APRENDIDOS PELA IA
     // ============================================================
     if (padroesAprendidos && padroesAprendidos.length > 0) {
-      const maquinaIdNum = parseInt(tear.id.replace('TEAR-', ''));
+      const maquinaIdNum = typeof tear.id === 'string' ? parseInt(tear.id.replace(/\D/g, '')) : tear.id;
       const padrao = padroesAprendidos.find(
         p => p.referencia === referencia && p.maquinaId === maquinaIdNum
       );
       if (padrao) {
-        // Score proporcional ao número de alocações e taxa de sucesso
         const scoreIA = Math.min(padrao.scoreTotal * 10, 3000);
         score += scoreIA;
         motivosDetalhados.push(`IA aprendeu: ${padrao.totalAlocacoes} alocações anteriores (score: ${padrao.scoreTotal})`);
@@ -294,13 +326,17 @@ export function recomendarTearInteligente(
     }
 
     // ============================================================
-    // CRITÉRIO 9: DISPONIBILIDADE (tear com menos carga)
+    // CRITÉRIO 7: DISPONIBILIDADE (tear com menos carga)
+    // Sempre aplica como bônus/penalidade
     // ============================================================
-    if (score === 0) {
-      const cargaTotal = ordensAtivas.reduce((total, o) => total + (o.metros || 0), 0);
-      const cargaNormalizada = Math.max(0, 100 - (cargaTotal / 100));
-      score = Math.round(cargaNormalizada);
-      motivosDetalhados.push(`Tear com melhor disponibilidade (carga: ${cargaTotal}m)`);
+    const cargaTotal = ordensAtivas.reduce((total, o) => total + (o.metros || 0), 0);
+    const cargaNormalizada = Math.max(0, 100 - (cargaTotal / 100));
+    score += Math.round(cargaNormalizada);
+    
+    // Se nenhum critério principal foi atingido, dar score base de disponibilidade
+    if (score <= 0 && larguraCompativel) {
+      score = Math.max(1, Math.round(cargaNormalizada)); // Garantir score > 0 para máquinas compatíveis
+      motivosDetalhados.push(`Tear disponível (carga: ${cargaTotal}m)`);
     }
 
     // Calcular bocas recomendadas
@@ -309,22 +345,17 @@ export function recomendarTearInteligente(
       if (o.numeroBoca) bocasOcupadas.add(o.numeroBoca);
     });
 
-    // Calcular número de bocas recomendado
     const bocasRecomendadas = Math.min(
       Math.max(1, Math.ceil(metros / 500)),
       tear.bocas
     );
 
-    // Obter bocas disponíveis do meio para fora
     let bocasParaUsar: number[];
     if (bocaSugeridaAgrupamento) {
-      // Se é reposição, usar mesma boca da ordem similar
       bocasParaUsar = [bocaSugeridaAgrupamento];
     } else {
-      // Caso contrário, usar próximas bocas disponíveis do meio para fora
       bocasParaUsar = calcularBocasDisponiveis(tear.bocas, bocasOcupadas, bocasRecomendadas);
       if (bocasParaUsar.length === 0) {
-        // Todas ocupadas - usar fila na boca mais central
         bocasParaUsar = gerarSequenciaMeioParaFora(tear.bocas).slice(0, bocasRecomendadas);
       }
     }
@@ -332,7 +363,7 @@ export function recomendarTearInteligente(
     const filaProducao = bocasOcupadas.size >= tear.bocas;
 
     // Calcular confiança da recomendação
-    let confianca = Math.min(100, Math.round(score / 100));
+    let confianca = Math.min(100, Math.round(Math.max(0, score) / 100));
     if (padroesAprendidos && padroesAprendidos.length > 0) {
       confianca = Math.min(100, confianca + 10);
     }
@@ -361,6 +392,7 @@ export function recomendarTearInteligente(
   // Ordenar por score (maior primeiro)
   recomendacoes.sort((a, b) => b.score - a.score);
 
+  // SEMPRE retornar uma recomendação (a melhor disponível)
   return recomendacoes.length > 0 ? recomendacoes[0] : null;
 }
 
@@ -377,18 +409,16 @@ export function obterTopRecomendacoes(
   ordens: OrdemProducao[],
   padroesAprendidos?: PadroesAprendidos[],
   topN: number = 3,
-  tearesFornecidos?: any[] // Teares fornecidos externamente (do banco de dados)
+  tearesFornecidos?: any[]
 ): RecomendacaoInteligente[] {
-  // Usar teares fornecidos ou buscar do arquivo legado (para compatibilidade)
   const teares = tearesFornecidos || getTodosTeares();
   const recomendacoes: RecomendacaoInteligente[] = [];
 
   for (const tear of teares) {
-    if (!verificarCompatibilidadeLargura(largura, tear.larguraMaxima)) continue;
-
+    // Criar um array com apenas este tear para avaliar individualmente
     const rec = recomendarTearInteligente(
       referencia, largura, cor, corBorracha, metros, cliente,
-      ordens, padroesAprendidos
+      ordens, padroesAprendidos, [tear]
     );
     if (rec) recomendacoes.push(rec);
   }
