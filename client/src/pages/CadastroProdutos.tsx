@@ -94,7 +94,7 @@ export default function CadastroProdutos() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Nome do Produto *</label>
+              <label className="text-sm font-medium">Descrição *</label>
               <Input
                 placeholder="Ex: Elástico Revestido 30mm"
                 value={novoNome}
@@ -138,14 +138,7 @@ export default function CadastroProdutos() {
                 />
               </div>
             )}
-            <div>
-              <label className="text-sm font-medium">Descrição</label>
-              <Input
-                placeholder="Descrição adicional"
-                value={novoDescricao}
-                onChange={(e) => setNovoDescricao(e.target.value)}
-              />
-            </div>
+
           </div>
           <Button onClick={handleCriarProduto} disabled={criarMutation.isPending} className="w-full">
             {criarMutation.isPending ? "Criando..." : "Criar Produto"}

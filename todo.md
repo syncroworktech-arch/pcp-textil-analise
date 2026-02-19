@@ -1283,3 +1283,11 @@
 - [x] Removido toFixed(2) do resumo que alterava metros
 - [x] Arredondamento Math.round para 2 casas ao distribuir entre bocas
 - [x] Valor digitado mantido exato (500 = 500)
+
+## Ajustar Campos Cadastro Produtos (Concluído)
+- [x] Renomeado "Nome do Produto" para "Descrição"
+- [x] Removido campo "Descrição" duplicado
+
+## Ajustar Campos Cadastro Produtos (Concluído)
+- [x] Renomeado "Nome do Produto" para "Descrição"
+- [x] Removido campo "Descrição" duplicado
