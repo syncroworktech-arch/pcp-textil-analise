@@ -366,8 +366,7 @@ export default function Relatorio() {
     
 
     
-    // Estilo especial para status CONCLUÍDO
-    const isConcluido = campo === 'status' && valor === 'CONCLUÍDO';
+    // Cor do texto vem da linha (<tr>) agora, não precisa aplicar aqui
     
     return (
       <td
@@ -375,9 +374,8 @@ export default function Relatorio() {
         className={`border border-border p-1 text-xs cursor-pointer transition-all duration-150 ${
           isEditando ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'hover:bg-yellow-50 dark:hover:bg-yellow-900/20'
         } ${
-          isConcluido ? 'text-green-700 dark:text-green-400 font-semibold' : 
-          isAzul ? 'text-blue-600 dark:text-blue-400' : 'text-black dark:text-white'
-        } ${isAzul ? 'font-normal' : isConcluido ? 'font-semibold' : 'font-bold'}`}
+          isAzul ? 'text-blue-600 dark:text-blue-400 font-normal' : 'font-bold'
+        }`}
         onClick={() => iniciarEdicaoCelula(ordem.id, campo, valor)}
       >
         {isEditando ? (
@@ -707,6 +705,7 @@ export default function Relatorio() {
                           } ${
                             isDragOver ? 'bg-green-100 dark:bg-green-900/20 border-b-4 border-green-500' : ''
                           } ${
+                            ordem.status === 'CONCLUÍDO' ? 'bg-green-50 dark:bg-green-950/10 text-green-700 dark:text-green-400' :
                             isAzul ? 'bg-blue-50 dark:bg-blue-950/10' : 'bg-white dark:bg-background'
                           } ${
                             isPrimeira && idx > 0 ? 'boca-separator' : ''

@@ -403,6 +403,8 @@ export default function ProgramacaoDiaria() {
                       className={`border-2 rounded-lg p-4 transition-all cursor-move ${
                         isDragging 
                           ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20 border-yellow-500' 
+                          : ordem.status === 'CONCLUÍDO'
+                          ? 'bg-green-50 dark:bg-green-950/10 border-green-300 hover:border-green-500 text-green-700 dark:text-green-400'
                           : isAzul
                           ? 'bg-blue-50 dark:bg-blue-950/10 border-blue-300 hover:border-blue-500'
                           : 'bg-white dark:bg-background border-gray-300 hover:border-gray-500'

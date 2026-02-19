@@ -1253,3 +1253,9 @@
 - [x] ProgramacaoDiaria.tsx: bg-green-50 text-green-700 font-semibold
 - [x] Relatorio.tsx: text-green-700 dark:text-green-400 font-semibold
 - [x] 222 testes passando, TypeScript OK
+
+## Correção: Texto Verde em Toda Linha de Programações Concluídas (Concluído)
+- [x] Corrigir ProgramacaoDiaria.tsx: todo o card fica verde quando status CONCLUÍDO
+- [x] Corrigir Relatorio.tsx: toda a linha <tr> fica verde quando status CONCLUÍDO
+- [x] Aplicado text-green-700 dark:text-green-400 em toda linha/card
+- [x] 222 testes passando, TypeScript OK
