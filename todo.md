@@ -1278,3 +1278,8 @@
 ## Corrigir Preview Boca (Concluído)
 - [x] Preview agora usa bocaSugerida quando há agrupamento
 - [x] Preview mostra boca 4 quando recomendador sugere boca 4
+
+## Corrigir Metros Nova Ordem (Concluído)
+- [x] Removido toFixed(2) do resumo que alterava metros
+- [x] Arredondamento Math.round para 2 casas ao distribuir entre bocas
+- [x] Valor digitado mantido exato (500 = 500)

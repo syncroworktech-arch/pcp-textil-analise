@@ -389,8 +389,8 @@ export default function NovaOrdem() {
       const cellKey = `boca-${boca}`;
       const editData = previewEdicao.get(cellKey) || {};
       const metrosEditados = editData.metros ? parseFloat(editData.metros) : (index === bocasDistribuidas.length - 1 
-        ? parseFloat(formData.metros) - (metrosPorBoca * (bocasDistribuidas.length - 1))
-        : metrosPorBoca);
+        ? Math.round((parseFloat(formData.metros) - (metrosPorBoca * (bocasDistribuidas.length - 1))) * 100) / 100
+        : Math.round(metrosPorBoca * 100) / 100);
       
       // CÁLCULO DE SEQUÊNCIA INTELIGENTE
       // Para REPOSIÇÃO: intercalar boca por boca (M→R→M→R)
@@ -961,7 +961,7 @@ export default function NovaOrdem() {
                     </div>
                     <div className="mt-4 p-3 bg-blue-100 border border-blue-400 rounded">
                       <p className="font-mono text-xs">
-                        <strong>RESUMO:</strong> {bocasEditadas} boca(s) | {parseFloat(formData.metros).toFixed(2)} metros | {horasProducao.toFixed(2)} horas | Saída: {dataSaidaCalculada}
+                        <strong>RESUMO:</strong> {bocasEditadas} boca(s) | {formData.metros} metros | {horasProducao.toFixed(2)} horas | Saída: {dataSaidaCalculada}
                       </p>
                     </div>
                   </CardContent>
