@@ -437,7 +437,7 @@ export default function ProgramacaoDiaria() {
                               : ordem.status === 'AGUARDANDO'
                               ? 'bg-blue-200 text-blue-800'
                               : ordem.status === 'CONCLUÍDO'
-                              ? 'bg-gray-200 text-gray-800'
+                              ? 'bg-green-50 text-green-700 font-semibold'
                               : 'bg-red-200 text-red-800'
                           }`}>
                             {ordem.status}

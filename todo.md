@@ -1246,3 +1246,10 @@
 - [x] Adicionar parâmetro tearesFornecidos em recomendadorInteligente.ts
 - [x] Corrigir testes para usar mocks de teares
 - [x] 222 testes passando, TypeScript OK
+
+## Estilo Verde para Programações Concluídas (Concluído)
+- [x] Identificar onde status de programação é exibido
+- [x] Aplicar estilo verde (texto) para programações com status CONCLUÍDO
+- [x] ProgramacaoDiaria.tsx: bg-green-50 text-green-700 font-semibold
+- [x] Relatorio.tsx: text-green-700 dark:text-green-400 font-semibold
+- [x] 222 testes passando, TypeScript OK
