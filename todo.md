@@ -1291,3 +1291,7 @@
 ## Ajustar Campos Cadastro Produtos (Concluído)
 - [x] Renomeado "Nome do Produto" para "Descrição"
 - [x] Removido campo "Descrição" duplicado
+
+## Corrigir Seleção Máquinas Prioridades (Concluído)
+- [x] Trocado getTodosTeares() por trpc.maquinas.listar
+- [x] Máquinas agora carregam do banco de dados

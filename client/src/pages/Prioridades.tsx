@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { getTodosTeares } from "@/data/teares";
+
 import {
   DndContext,
   closestCenter,
@@ -314,7 +314,8 @@ export default function Prioridades() {
     }
   };
 
-  const teares = getTodosTeares();
+  const { data: maquinasData } = trpc.maquinas.listar.useQuery();
+  const teares = maquinasData?.map(m => ({ id: m.id, numero: m.nome })) || [];
 
   return (
     <DashboardLayout>
