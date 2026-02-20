@@ -1295,3 +1295,7 @@
 ## Corrigir Seleção Máquinas Prioridades (Concluído)
 - [x] Trocado getTodosTeares() por trpc.maquinas.listar
 - [x] Máquinas agora carregam do banco de dados
+
+## Corrigir Botão Adicionar Prioridades (Concluído)
+- [x] Corrigido value do Select para usar tear.id ao invés de tear.numero
+- [x] tearSelecionado agora contém ID válido

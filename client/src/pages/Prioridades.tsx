@@ -373,10 +373,10 @@ export default function Prioridades() {
               {teares.map((tear) => (
                 <SelectItem 
                   key={tear.id} 
-                  value={tear.numero.toString()}
+                  value={tear.id.toString()}
                   className="font-mono font-bold"
                 >
-                  TEAR {tear.numero.toString().padStart(2, '0')}
+                  {tear.numero}
                 </SelectItem>
               ))}
             </SelectContent>
