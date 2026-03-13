@@ -1,0 +1,20 @@
+CREATE TABLE `montagens` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`maquinaId` int NOT NULL,
+	`op` varchar(255) NOT NULL,
+	`cliente` varchar(255),
+	`referencia` varchar(255),
+	`largura` varchar(50),
+	`cor` varchar(100),
+	`metros` varchar(50),
+	`entrada` date,
+	`saida` date,
+	`entrega` date,
+	`status` varchar(50) NOT NULL DEFAULT 'AGUARDANDO',
+	`prioridade` varchar(10) NOT NULL DEFAULT '4°',
+	`ativo` boolean NOT NULL DEFAULT true,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `montagens_id` PRIMARY KEY(`id`)
+);

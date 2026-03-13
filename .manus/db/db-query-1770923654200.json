@@ -1,0 +1,14 @@
+{
+  "query": "SELECT COUNT(*) as total, GROUP_CONCAT(boca ORDER BY boca) as bocas FROM ordensProducao WHERE op = '09863' AND maquinaId = 14;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2kiVTnp7aNKQVzy.root --database DJTzQDKVnwUSUU3ripxzJ3 --execute SELECT COUNT(*) as total, GROUP_CONCAT(boca ORDER BY boca) as bocas FROM ordensProducao WHERE op = '09863' AND maquinaId = 14;",
+  "rows": [
+    {
+      "total": "10",
+      "bocas": "1,2,3,4,5,6,7,8,9,10"
+    }
+  ],
+  "messages": [],
+  "stdout": "total\tbocas\n10\t1,2,3,4,5,6,7,8,9,10\n",
+  "stderr": "",
+  "execution_time_ms": 355
+}

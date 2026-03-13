@@ -1,0 +1,45 @@
+﻿client/src/pages/Dashboard.tsx(181,12): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(181,23): error TS7006: Parameter 'tear' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(197,36): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(282,12): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(282,23): error TS7006: Parameter 'tear' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(303,15): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(305,45): error TS7006: Parameter 'm' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(329,18): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(329,29): error TS7006: Parameter 'tear' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(361,20): error TS2552: Cannot find name 'CalendarUI'. Did you mean 'CalendarIcon'?
+client/src/pages/Dashboard.tsx(364,32): error TS7006: Parameter 'd' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(554,38): error TS7006: Parameter 'm' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(554,41): error TS7006: Parameter 'i' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(605,122): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(605,134): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(606,85): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(606,97): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(624,177): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(624,189): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(636,83): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(636,95): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(671,122): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(671,134): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(672,85): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(672,97): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(690,177): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(690,189): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(702,83): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(702,95): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(737,122): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(737,134): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(738,85): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(738,97): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(756,177): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(756,189): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(768,83): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(768,95): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(803,122): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(803,134): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(804,85): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(804,97): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(822,177): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(822,189): error TS7006: Parameter 't' implicitly has an 'any' type.
+client/src/pages/Dashboard.tsx(834,83): error TS2304: Cannot find name 'teares'.
+client/src/pages/Dashboard.tsx(834,95): error TS7006: Parameter 't' implicitly has an 'any' type.

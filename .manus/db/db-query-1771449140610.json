@@ -1,0 +1,9 @@
+{
+  "query": "UPDATE prioridades SET status_new = CASE WHEN status = 'urgente' THEN 'urgente' ELSE 'prioridade' END;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2kiVTnp7aNKQVzy.root --database DJTzQDKVnwUSUU3ripxzJ3 --execute UPDATE prioridades SET status_new = CASE WHEN status = 'urgente' THEN 'urgente' ELSE 'prioridade' END;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 60
+}

@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1771947715519,
+      "tag": "0000_nostalgic_wither",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1772053209370,
+      "tag": "0001_fast_mongoose",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1772140686453,
+      "tag": "0002_mushy_william_stryker",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1773154761426,
+      "tag": "0003_futuristic_spiral",
+      "breakpoints": true
+    }
+  ]
+}

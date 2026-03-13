@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutorial Completo - PCP TEXTIL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            border-bottom: 3px solid #000;
+            padding: 40px 0;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 900;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .toc {
+            background: white;
+            border: 2px solid #000;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 4px;
+        }
+
+        .toc h2 {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+        }
+
+        .toc ul {
+            list-style: none;
+        }
+
+        .toc li {
+            padding: 8px 0;
+        }
+
+        .toc a {
+            color: #0066cc;
+            text-decoration: none;
+            font-weight: 500;
+            border-bottom: 1px solid #0066cc;
+        }
+
+        .toc a:hover {
+            color: #0052a3;
+        }
+
+        .section {
+            background: white;
+            border: 2px solid #000;
+            padding: 30px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }
+
+        h2 {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #000;
+            padding-bottom: 15px;
+            font-weight: 900;
+        }
+
+        h3 {
+            font-size: 1.3em;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            color: #000;
+            font-weight: 700;
+        }
+
+        p {
+            margin-bottom: 15px;
+        }
+
+        ol,
+        ul {
+            margin-left: 25px;
+            margin-bottom: 15px;
+        }
+
+        li {
+            margin-bottom: 10px;
+        }
+
+        .step {
+            background: #f9f9f9;
+            padding: 15px;
+            margin: 15px 0;
+            border-left: 4px solid #000;
+            border-radius: 2px;
+        }
+
+        .tip {
+            background: #fff3cd;
+            padding: 15px;
+            margin: 15px 0;
+            border-left: 4px solid #ffc107;
+            border-radius: 2px;
+        }
+
+        .warning {
+            background: #f8d7da;
+            padding: 15px;
+            margin: 15px 0;
+            border-left: 4px solid #dc3545;
+            border-radius: 2px;
+        }
+
+        .concepts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .concept {
+            padding: 20px;
+            background: #f0f0f0;
+            border: 2px solid #000;
+            border-radius: 4px;
+        }
+
+        .concept h3 {
+            margin-top: 0;
+            font-size: 1.1em;
+        }
+
+        .concept p {
+            font-size: 0.95em;
+        }
+
+        .faq-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-left: 4px solid #000;
+            border-radius: 2px;
+        }
+
+        .faq-q {
+            font-weight: bold;
+            font-size: 1.05em;
+            margin-bottom: 10px;
+            color: #000;
+        }
+
+        .faq-a {
+            font-size: 0.95em;
+            color: #555;
+            line-height: 1.8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 2px 6px;
+            border-radius: 2px;
+        }
+
+        footer {
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 3px solid #000;
+        }
+
+        .back-to-top {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .back-to-top a {
+            color: #0066cc;
+            text-decoration: none;
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 TUTORIAL COMPLETO DO SISTEMA</h1>
+            <p class="subtitle">Guia detalhado para dominar o PCP TEXTIL</p>
+        </header>
+
+        <div class="toc">
+            <h2>📋 Índice</h2>
+            <ul>
+                <li><a href="#introducao">Introdução</a></li>
+                <li><a href="#conceitos">Conceitos Fundamentais</a></li>
+                <li><a href="#nova-ordem">Nova Ordem de Produção</a></li>
+                <li><a href="#programacao">Programação Diária</a></li>
+                <li><a href="#montagens">Montagens</a></li>
+                <li><a href="#configuracoes">Configurações</a></li>
+                <li><a href="#copiloto">🤖 Co-piloto PCP (IA)</a></li>
+                <li><a href="#dicas">Dicas de Produtividade</a></li>
+                <li><a href="#troubleshooting">Troubleshooting</a></li>
+                <li><a href="#faq">Perguntas Frequentes</a></li>
+            </ul>
+        </div>
+
+        <div class="section" id="introducao">
+            <h2>🎯 Introdução</h2>
+            <p>O <strong>PCP TEXTIL</strong> é um sistema integrado de controle de produção desenvolvido especificamente
+                para a indústria têxtil. Ele permite gerenciar ordens de produção, programar máquinas (teares),
+                controlar montagens e acompanhar o desempenho em tempo real.</p>
+
+            <h3>Objetivos Principais</h3>
+            <p>Este sistema foi desenvolvido com foco em:</p>
+            <ul>
+                <li><strong>Otimização de Produção:</strong> Distribuir ordens de forma inteligente entre teares</li>
+                <li><strong>Controle Visual:</strong> Acompanhar status de cada ordem em tempo real</li>
+                <li><strong>Rastreabilidade:</strong> Histórico completo de cada produção</li>
+                <li><strong>Inteligência Artificial:</strong> Recomendações automáticas de tear ideal</li>
+                <li><strong>Flexibilidade:</strong> Editar qualquer informação a qualquer momento</li>
+            </ul>
+
+            <h3>Tipos de Produção</h3>
+            <p>O sistema trabalha com dois tipos de produção:</p>
+            <div class="concepts">
+                <div class="concept">
+                    <h3>🏭 REPOSIÇÃO</h3>
+                    <p>Produção normal para estoque. Aparece na <strong>Programação Diária</strong> organizada por tear.
+                        Ideal para produtos de demanda contínua.</p>
+                </div>
+                <div class="concept">
+                    <h3>📦 MONTAGEM</h3>
+                    <p>Kits e conjuntos especiais. Aparece em <strong>Montagens</strong> com sistema de prioridades (1°,
+                        2°, 3°, 4°). Ideal para pedidos customizados.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="conceitos">
+            <h2>🔑 Conceitos Fundamentais</h2>
+
+            <h3>Estrutura de Máquinas</h3>
+            <p>O sistema trabalha com <strong>10 teares</strong> (TEAR-01 a TEAR-10), cada um com <strong>8
+                    bocas</strong> (posições de produção). Cada boca pode produzir simultaneamente, aumentando a
+                capacidade produtiva.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Termo</th>
+                        <th>Significado</th>
+                        <th>Exemplo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Tear</strong></td>
+                        <td>Máquina de tecelagem</td>
+                        <td>TEAR-01, TEAR-02, etc</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Boca</strong></td>
+                        <td>Posição produtiva no tear</td>
+                        <td>1, 2, 3, 4, 5, 6, 7, 8</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Sequência</strong></td>
+                        <td>Ordem de execução na máquina</td>
+                        <td>1ª ordem, 2ª ordem, etc</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Metros/Hora</strong></td>
+                        <td>Produtividade do produto</td>
+                        <td>16, 18.5, 20 m/h</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Cálculo de Produção</h3>
+            <p>O tempo de produção é calculado automaticamente pela fórmula:</p>
+            <div class="step">
+                <strong>Tempo (horas) = Metros ÷ (Metros/Hora × Bocas)</strong>
+                <br><br>
+                Exemplo: 1000 metros de um produto com 16 m/h em 2 bocas<br>
+                Tempo = 1000 ÷ (16 × 2) = 1000 ÷ 32 = <strong>31,25 horas</strong>
+            </div>
+
+            <h3>Status de Ordem</h3>
+            <p>Cada ordem passa por diferentes status durante sua vida útil:</p>
+            <ul>
+                <li><span class="highlight">AGUARDANDO</span> - Ordem criada, aguardando início de produção</li>
+                <li><span class="highlight">EM PRODUÇÃO</span> - Ordem sendo produzida no tear</li>
+                <li><span class="highlight">CONCLUÍDO</span> - Ordem finalizada com sucesso</li>
+                <li><span class="highlight">CANCELADA</span> - Ordem cancelada por qualquer motivo</li>
+            </ul>
+        </div>
+
+        <div class="section" id="nova-ordem">
+            <h2>➕ Nova Ordem de Produção</h2>
+
+            <h3>Passo a Passo Completo</h3>
+
+            <div class="step">
+                <strong>Passo 1: Acessar Nova Ordem</strong><br>
+                Clique em "Nova Ordem" no menu lateral. Você verá um formulário dividido em duas colunas: formulário à
+                esquerda e preview à direita.
+            </div>
+
+            <div class="step">
+                <strong>Passo 2: Preencher Dados Básicos</strong><br>
+                <ul>
+                    <li><strong>OP*:</strong> Número da ordem de produção (obrigatório)</li>
+                    <li><strong>Cliente*:</strong> Nome do cliente (obrigatório)</li>
+                    <li><strong>Referência*:</strong> Código do produto (obrigatório)</li>
+                    <li><strong>Metros*:</strong> Quantidade em metros (obrigatório)</li>
+                </ul>
+                <p><em>* Campos obrigatórios</em></p>
+            </div>
+
+            <div class="step">
+                <strong>Passo 3: Dados do Produto</strong><br>
+                <ul>
+                    <li><strong>Largura:</strong> Largura do tecido em cm</li>
+                    <li><strong>Cor:</strong> Cor do tecido</li>
+                    <li><strong>Cor da Borracha:</strong> (Apenas para produtos EL)</li>
+                </ul>
+                <p class="tip">💡 Se o produto não existir, clique em "Cadastro de Produtos" em Configurações para
+                    criá-lo primeiro.</p>
+            </div>
+
+            <div class="step">
+                <strong>Passo 4: Datas</strong><br>
+                <ul>
+                    <li><strong>Data Entrada:</strong> Quando a produção deve começar</li>
+                    <li><strong>Data Entrega:</strong> Prazo de entrega para o cliente</li>
+                </ul>
+                <p>O sistema calcula automaticamente a <strong>Data Saída</strong> (quando a produção termina) baseado
+                    no tempo de produção.</p>
+            </div>
+
+            <div class="step">
+                <strong>Passo 5: Tipo de Produção</strong><br>
+                Selecione entre:
+                <ul>
+                    <li><strong>REPOSIÇÃO:</strong> Produção normal para estoque</li>
+                    <li><strong>MONTAGEM:</strong> Kit ou conjunto especial</li>
+                </ul>
+            </div>
+
+            <div class="step">
+                <strong>Passo 6: Selecionar Tear</strong><br>
+                Clique em "Recomendar Tear" para deixar a IA escolher o melhor tear, ou selecione manualmente. O sistema
+                mostra:
+                <ul>
+                    <li>Bocas disponíveis no tear</li>
+                    <li>Tempo estimado de produção</li>
+                    <li>Data de saída calculada</li>
+                </ul>
+            </div>
+
+            <div class="step">
+                <strong>Passo 7: Definir Bocas</strong><br>
+                Escolha quantas bocas usar (1 a 8). Mais bocas = produção mais rápida. O sistema distribui os metros
+                entre as bocas automaticamente.
+            </div>
+
+            <div class="step">
+                <strong>Passo 8: Confirmar</strong><br>
+                Clique em "CONFIRMAR ORDEM". A ordem será criada e aparecerá na Programação Diária (se REPOSIÇÃO) ou em
+                Montagens (se MONTAGEM).
+            </div>
+
+            <div class="warning">
+                ⚠️ <strong>Importante:</strong> Se criar uma MONTAGEM, ela aparecerá em "Montagens" e será salva no
+                banco de dados. Se criar uma REPOSIÇÃO, ela aparecerá em "Programação Diária".
+            </div>
+
+            <h3>Recomendação Inteligente de Tear</h3>
+            <p>A IA analisa automaticamente:</p>
+            <ul>
+                <li>Compatibilidade do produto com cada tear</li>
+                <li>Bocas disponíveis em cada tear</li>
+                <li>Carga de trabalho atual</li>
+                <li>Histórico de produção</li>
+            </ul>
+            <p>E recomenda o tear que oferece melhor equilíbrio entre velocidade e qualidade.</p>
+        </div>
+
+        <div class="section" id="programacao">
+            <h2>📅 Programação Diária</h2>
+
+            <h3>O que é?</h3>
+            <p>A Programação Diária mostra todas as ordens de REPOSIÇÃO organizadas por tear. Você pode visualizar,
+                editar e reordenar as ordens de produção.</p>
+
+            <h3>Como Usar</h3>
+
+            <div class="step">
+                <strong>Passo 1: Selecionar Tear</strong><br>
+                No topo da página, selecione qual tear deseja visualizar (TEAR-01 a TEAR-10).
+            </div>
+
+            <div class="step">
+                <strong>Passo 2: Visualizar Ordens</strong><br>
+                A tabela mostra todas as ordens do tear selecionado com:
+                <ul>
+                    <li>OP (número da ordem)</li>
+                    <li>Cliente</li>
+                    <li>Referência do produto</li>
+                    <li>Metros</li>
+                    <li>Status (cor diferente para cada status)</li>
+                    <li>Data de saída</li>
+                </ul>
+            </div>
+
+            <div class="step">
+                <strong>Passo 3: Editar Célula</strong><br>
+                Clique em qualquer célula para editar:
+                <ul>
+                    <li>Mude o status: EM PRODUÇÃO, AGUARDANDO, CONCLUÍDO, CANCELADA</li>
+                    <li>Altere qualquer informação</li>
+                    <li>Pressione Enter para salvar ou Escape para cancelar</li>
+                </ul>
+            </div>
+
+            <div class="step">
+                <strong>Passo 4: Reordenar (Drag-and-Drop)</strong><br>
+                Arraste e solte as ordens para mudar a sequência de produção. A ordem superior será produzida primeiro.
+            </div>
+
+            <div class="tip">
+                💡 <strong>Dica:</strong> Use cores para identificar rapidamente o status:
+                <ul>
+                    <li>🟢 Verde = EM PRODUÇÃO (em andamento)</li>
+                    <li>🔵 Azul = AGUARDANDO (na fila)</li>
+                    <li>⚫ Preto = CONCLUÍDO (finalizado)</li>
+                    <li>⚪ Cinza = CANCELADA</li>
+                </ul>
+            </div>
+
+            <h3>Boas Práticas</h3>
+            <ul>
+                <li>Atualize o status regularmente para manter dados precisos</li>
+                <li>Reordene ordens se houver mudanças de prioridade</li>
+                <li>Marque como CONCLUÍDO assim que a produção terminar</li>
+                <li>Cancele ordens que não serão mais produzidas</li>
+            </ul>
+        </div>
+
+        <div class="section" id="montagens">
+            <h2>📦 Montagens</h2>
+
+            <h3>O que é?</h3>
+            <p>Montagens são ordens especiais de kits e conjuntos. Diferente da Programação Diária (que é por tear),
+                Montagens mostra TODAS as montagens da empresa em uma única tabela, com sistema de prioridades.</p>
+
+            <h3>Sistema de Prioridades</h3>
+            <p>Cada montagem pode ter uma prioridade:</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Prioridade</th>
+                        <th>Significado</th>
+                        <th>Quando Usar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>1° (Urgente)</strong></td>
+                        <td>Máxima prioridade</td>
+                        <td>Pedidos com prazo crítico</td>
+                    </tr>
+                    <tr>
+                        <td><strong>2° (Alta)</strong></td>
+                        <td>Prioridade alta</td>
+                        <td>Pedidos importantes</td>
+                    </tr>
+                    <tr>
+                        <td><strong>3° (Média)</strong></td>
+                        <td>Prioridade normal</td>
+                        <td>Pedidos padrão (padrão)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>4° (Baixa)</strong></td>
+                        <td>Prioridade baixa</td>
+                        <td>Pedidos sem pressa</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Como Usar</h3>
+
+            <div class="step">
+                <strong>Passo 1: Acessar Montagens</strong><br>
+                Clique em "Montagens" no menu. Você verá a tabela de todas as montagens ordenadas por prioridade.
+            </div>
+
+            <div class="step">
+                <strong>Passo 2: Editar Montagem</strong><br>
+                Clique em qualquer célula para editar:
+                <ul>
+                    <li>Mude a prioridade (1°, 2°, 3°, 4°)</li>
+                    <li>Altere o status (AGUARDANDO, EM MONTAGEM, CONCLUÍDO, CANCELADA)</li>
+                    <li>Edite qualquer informação</li>
+                </ul>
+            </div>
+
+            <div class="step">
+                <strong>Passo 3: Exportar</strong><br>
+                Use os botões no topo:
+                <ul>
+                    <li><strong>Download PDF:</strong> Salva a tabela em PDF para impressão</li>
+                    <li><strong>Download Excel:</strong> Salva em CSV (compatível com Excel)</li>
+                    <li><strong>Imprimir:</strong> Abre a janela de impressão</li>
+                </ul>
+            </div>
+
+            <div class="tip">
+                💡 <strong>Dica:</strong> A tabela reordena automaticamente quando você muda a prioridade. Montagens com
+                1° aparecem no topo.
+            </div>
+
+            <h3>Criar Nova Montagem</h3>
+            <p>Para criar uma montagem:</p>
+            <ol>
+                <li>Vá em "Nova Ordem"</li>
+                <li>Preencha os dados normalmente</li>
+                <li>Selecione "MONTAGEM" como tipo de produção</li>
+                <li>Confirme a ordem</li>
+                <li>A montagem aparecerá em "Montagens" com prioridade padrão 3°</li>
+            </ol>
+        </div>
+
+        <div class="section" id="configuracoes">
+            <h2>⚙️ Configurações</h2>
+
+            <h3>Cadastro de Produtos</h3>
+            <p>Antes de criar ordens, você precisa cadastrar os produtos que serão produzidos.</p>
+
+            <div class="step">
+                <strong>Passo 1: Acessar Configurações</strong><br>
+                Clique em "Configurações" no menu lateral.
+            </div>
+
+            <div class="step">
+                <strong>Passo 2: Cadastro de Produtos</strong><br>
+                Clique em "Cadastro de Produtos" para ver a lista de produtos cadastrados.
+            </div>
+
+            <div class="step">
+                <strong>Passo 3: Criar Novo Produto</strong><br>
+                Clique em "Novo Produto" e preencha:
+                <ul>
+                    <li><strong>Referência*:</strong> Código único do produto (ex: EL389)</li>
+                    <li><strong>Nome*:</strong> Nome descritivo (ex: Elastano 389)</li>
+                    <li><strong>Metros/Hora*:</strong> Velocidade de produção (ex: 16)</li>
+                    <li><strong>Largura:</strong> Largura do tecido em cm (opcional)</li>
+                    <li><strong>Cor:</strong> Cor padrão (opcional)</li>
+                    <li><strong>Cor da Borracha:</strong> (Apenas se for produto EL)</li>
+                </ul>
+            </div>
+
+            <div class="step">
+                <strong>Passo 4: Salvar</strong><br>
+                Clique em "Salvar". O produto aparecerá na lista e estará disponível ao criar novas ordens.
+            </div>
+
+            <div class="tip">
+                💡 <strong>Dica:</strong> O campo "Metros/Hora" é crucial para o cálculo correto de tempo de produção.
+                Consulte seus registros históricos para determinar a velocidade média de cada produto.
+            </div>
+
+            <h3>Editar Produto</h3>
+            <p>Clique em qualquer produto da lista para editar seus dados. Qualquer alteração será refletida em novas
+                ordens criadas com esse produto.</p>
+
+            <h3>Remover Produto</h3>
+            <p>Clique no botão "Remover" (ícone de lixeira) para desativar um produto. Produtos desativados não aparecem
+                mais nas listas de seleção.</p>
+        </div>
+
+        <div class="section" id="copiloto">
+            <h2>🤖 Co-piloto PCP (Inteligência Artificial)</h2>
+            <p>O <strong>Co-piloto PCP</strong> é um assistente virtual ultra-avançado integrado ao coração do sistema,
+                projetado para agir como um braço direito da diretoria e gerência de PCP. Ele é capaz de ler milhares de
+                dados em segundos, realizar ações precisas em massa, reprogramar prioridades logísticas e analisar
+                gargalos através de um chat de linguagem natural inteligente e rápido.</p>
+
+            <h3>Como Acessar?</h3>
+            <p>Em qualquer tela do sistema, clique no botão flutuante roxo <strong>"✨ Chat IA"</strong> localizado à
+                direita para abrir a janela de comandos do Co-piloto.</p>
+
+            <h3>1. Comandos Estratégicos e Análise 📊</h3>
+            <p>O assistente pode fazer varreduras instantâneas e te dar panoramas sem que você precise ler linha por
+                linha das planilhas.</p>
+            <div class="step">
+                <em>"Por favor, analise a produção com os dados atuais e me mostre possíveis gargalos."</em><br>
+                <em>"Me mostre de forma resumida quantas montagens eu tenho ativas agora para o cliente
+                    Dakota."</em><br>
+                <em>"Mostre a minha fila de produção atual e sugira qual máquina seria ideal para alocar um pedido de
+                    extrema urgência."</em>
+            </div>
+
+            <h3>2. Gestão Macro de Prioridades do Dia ⚡</h3>
+            <p>A IA interage nativamente com os blocos visuais de status global das máquinas no painel superior.</p>
+            <ul>
+                <li><em>"Coloque o Tear 4 como URGENTE nas prioridades do dia e jogue as montagens dele como prioridade
+                        1°."</em></li>
+                <li><em>"Adicione as máquinas 1, 2 e 5 no quadro de prioridades do dia."</em></li>
+                <li><em>"O Tear 8 quebrou, tire e exclua ele do quadro de prioridades do dia imediatamente."</em></li>
+            </ul>
+
+            <h3>3. Chão de Fábrica e OEE (Controle de Paradas) 🛑</h3>
+            <p>Acione o monitoramento de paradas de máquinas em tempo real informando ou digitando os eventos
+                rapidamente para o cálculo de eficiência.</p>
+            <ul>
+                <li><em>"Atenção, registre uma parada na Máquina 4 agora. Motivo: Falta de matéria-prima
+                        (Poliuretano)."</em></li>
+                <li><em>"Tear 2 acabou de quebrar, motivo: manutenção mecânica severa."</em></li>
+                <li><em>"Máquina 4 voltou a operar perfeitamente, registre a finalização da quebra para encerrar o log
+                        de parada."</em></li>
+            </ul>
+
+            <h3>4. Injeções e Clonagens Massivas 🧬</h3>
+            <p>Economize dezenas de cliques pedindo para a IA multiplicar ordens e montagens idênticas cruzando e
+                clonando o último projeto de um cliente ou OP base.</p>
+            <ul>
+                <li><em>"Crie 5 montagens novas 100% iguais ao último pedido do cliente Olympikus e instale/cadastre
+                        todas elas na máquina 3."</em></li>
+                <li><em>"A produção vai ser gigante. Duplique a OP 10459 exata 8 vezes e lance as cópias na máquina
+                        1."</em></li>
+            </ul>
+
+            <h3>5. Manipulação Complexa de Filas (O Poder Principal) 🏭</h3>
+            <p>A IA consegue processar filtros exigentes e realocar e cruzar ordens gigantescas pela fábrica de forma
+                atômica e simultânea (impossível para um ser humano num click).</p>
+            <ul>
+                <li><em>"Transfira TODAS as montagens cadastradas que estão na máquina 10 para a máquina 12, pois a
+                        máquina 10 entrou em manutenção agora."</em></li>
+                <li><em>"Alimentação em massa: as montagens ativas do cliente Olympikus que estão no estado '1°' devem
+                        passar para '2°' e as da Puma para '1°' em todo o sistema."</em></li>
+                <li><em>"Deu problema de carga. Pause todas as ordens de produção referentes exclusivamente ao cliente
+                        Usaflex porque ocorreu problema no fio da borracha (Passe para AGUARDANDO)."</em></li>
+                <li><em>"Encontre a OP 1492 no sistema, coloque a seguinte observação nela: 'Falta matéria-prima na cor
+                        verde' e então pause ela."</em></li>
+                <li><em>"Pegue todas as ordens que estão na máquina 2 marcadas como 'Aguardando' e mude o status de
+                        todas em lote para 'EM PRODUÇÃO'."</em></li>
+                <li><em>"Cancelaram o projeto. Faça uma varredura e apague de uma vez de forma definitiva todas as
+                        montagens pendentes da OP 10459 que estão travadas no sistema."</em></li>
+            </ul>
+
+            <h3>6. Gerenciamento Geral de Cadastros Base 📦</h3>
+            <p>Não há necessidade de ficar navegando nas lentas malhas de retaguarda de configurações para tarefas
+                rotineiras de cadastro.</p>
+            <ul>
+                <li><em>"Crie um novo produto no sistema com a referência 'Suela Sport X', cliente 'Nike' e velocidade
+                        20m/h configurado."</em></li>
+                <li><em>"Corrija a largura padrão do produto referência EL1000 para 16cm no banco de dados."</em></li>
+                <li><em>"Apague a máquina 9 cadastrada, nós acabamos de vendê-la."</em></li>
+            </ul>
+
+            <div class="tip">
+                💡 <strong>Dica de Ouro da Chefia:</strong> O robô foi treinado pesado para entender Linguagem Natural
+                confusa, sem pontuação ou com erros de português do dia-a-dia da correria (ex: "muda maq 4 pra urgentt e
+                cria 3 copia ds usaflx"). Esqueça linguagem de computador. Apenas converse e jogue a carga na IA da
+                mesma maneira que faria ao ordenar um funcionário sênior da fábrica!
+            </div>
+        </div>
+
+        <div class="section" id="dicas">
+            <h2>💡 Dicas de Produtividade</h2>
+
+            <h3>Otimização de Teares</h3>
+            <ul>
+                <li><strong>Agrupe produtos similares:</strong> Produtos com mesma largura e cor podem ser produzidos no
+                    mesmo tear, reduzindo tempo de setup</li>
+                <li><strong>Balanceie a carga:</strong> Distribua ordens entre teares para evitar gargalos</li>
+                <li><strong>Use múltiplas bocas:</strong> Para ordens grandes, use 2-3 bocas para acelerar a produção
+                </li>
+                <li><strong>Monitore a capacidade:</strong> Verifique regularmente se os teares estão sobrecarregados
+                </li>
+            </ul>
+
+            <h3>Gestão de Prioridades</h3>
+            <ul>
+                <li><strong>Reserve 1° para emergências:</strong> Use prioridade 1° apenas para pedidos com prazo
+                    crítico</li>
+                <li><strong>Mantenha 3° como padrão:</strong> A maioria dos pedidos deve estar em prioridade 3°</li>
+                <li><strong>Revise regularmente:</strong> Atualize prioridades conforme prazos se aproximam</li>
+            </ul>
+
+            <h3>Acompanhamento</h3>
+            <ul>
+                <li><strong>Atualize status diariamente:</strong> Mantenha o sistema refletindo a realidade do chão de
+                    fábrica</li>
+                <li><strong>Use relatórios:</strong> Exporte dados regularmente para análise</li>
+                <li><strong>Monitore datas:</strong> Identifique ordens com risco de atraso</li>
+                <li><strong>Comunique mudanças:</strong> Avise a equipe sobre reordenações importantes</li>
+            </ul>
+
+            <h3>Qualidade de Dados</h3>
+            <ul>
+                <li><strong>Valide metros/hora:</strong> Atualize regularmente baseado em dados reais</li>
+                <li><strong>Mantenha produtos atualizados:</strong> Remova produtos obsoletos</li>
+                <li><strong>Padronize nomes:</strong> Use convenção consistente para clientes e referências</li>
+                <li><strong>Registre observações:</strong> Adicione notas em casos especiais</li>
+            </ul>
+        </div>
+
+        <div class="section" id="troubleshooting">
+            <h2>🔧 Troubleshooting</h2>
+
+            <h3>Problema: Montagem não aparece em "Montagens"</h3>
+            <p><strong>Solução:</strong></p>
+            <ol>
+                <li>Verifique se selecionou "MONTAGEM" como tipo de produção</li>
+                <li>Confirme que a ordem foi criada com sucesso (deve aparecer uma mensagem)</li>
+                <li>Recarregue a página de Montagens (F5)</li>
+                <li>Se ainda não aparecer, verifique se há dados no banco de dados</li>
+            </ol>
+
+            <h3>Problema: Data de saída incorreta</h3>
+            <p><strong>Solução:</strong></p>
+            <ol>
+                <li>Verifique o valor de "Metros/Hora" do produto</li>
+                <li>Confirme que o número de bocas está correto</li>
+                <li>Verifique se há dias não-úteis (sábado/domingo) no cálculo</li>
+                <li>Edite manualmente a data se necessário</li>
+            </ol>
+
+            <h3>Problema: Tear não aparece na recomendação</h3>
+            <p><strong>Solução:</strong></p>
+            <ol>
+                <li>Verifique se o tear tem bocas disponíveis</li>
+                <li>Confirme se o produto é compatível com o tear</li>
+                <li>Selecione manualmente o tear desejado</li>
+            </ol>
+
+            <h3>Problema: Edição não salva</h3>
+            <p><strong>Solução:</strong></p>
+            <ol>
+                <li>Pressione Enter após editar (não apenas clique fora)</li>
+                <li>Verifique se há mensagem de erro</li>
+                <li>Recarregue a página para confirmar se foi salvo</li>
+                <li>Tente novamente se necessário</li>
+            </ol>
+
+            <h3>Problema: Produto não aparece na lista</h3>
+            <p><strong>Solução:</strong></p>
+            <ol>
+                <li>Verifique se o produto foi cadastrado em Configurações</li>
+                <li>Confirme se o produto está ativo (não removido)</li>
+                <li>Recarregue a página</li>
+                <li>Crie o produto se ainda não existir</li>
+            </ol>
+        </div>
+
+        <div class="section" id="faq">
+            <h2>❓ Perguntas Frequentes</h2>
+
+            <div class="faq-item">
+                <div class="faq-q">Como a IA recomenda o tear ideal?</div>
+                <div class="faq-a">A IA analisa a compatibilidade do produto (referência, largura, cor) com teares
+                    disponíveis, verifica quantas bocas estão livres em cada tear, e escolhe aquele que oferece melhor
+                    equilíbrio entre velocidade de produção e disponibilidade. Também considera o histórico de produção
+                    do tear.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">Como funciona o cálculo de data de saída?</div>
+                <div class="faq-a">A fórmula é: Data Saída = Data Entrada + (Metros ÷ Metros/Hora ÷ Bocas) + 1 dia útil.
+                    O sistema calcula o tempo em horas, converte para dias (dividindo por 6 horas de produção por dia),
+                    e adiciona 1 dia útil de margem. Sábados e domingos são automaticamente pulados.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">Posso editar uma ordem após confirmar?</div>
+                <div class="faq-a">Sim! Na Programação Diária ou Montagens, clique em qualquer célula para editar. Cada
+                    edição é isolada e salva automaticamente. Você pode mudar status, datas, quantidades, ou qualquer
+                    outro campo a qualquer momento.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">O que significa "AGUARDANDO" em azul?</div>
+                <div class="faq-a">AGUARDANDO significa que a ordem está na fila de espera. Será produzida após a ordem
+                    atual (em preto/EM PRODUÇÃO). Você pode reordenar com drag-and-drop para mudar a sequência.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">Como remover uma ordem?</div>
+                <div class="faq-a">Na Programação Diária ou Montagens, clique no botão "Remover" (ícone de lixeira). Ou
+                    mude o status para CANCELADA. A ordem será marcada como cancelada mas permanecerá no histórico.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">Quantas bocas devo usar para uma ordem?</div>
+                <div class="faq-a">Depende da urgência e disponibilidade. Mais bocas = produção mais rápida, mas usa
+                    mais recursos. Para ordens urgentes, use 2-3 bocas. Para ordens normais, use 1 boca. O sistema
+                    distribui os metros automaticamente entre as bocas.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">Qual é a diferença entre REPOSIÇÃO e MONTAGEM?</div>
+                <div class="faq-a">REPOSIÇÃO é produção normal para estoque, aparece em Programação Diária organizada
+                    por tear. MONTAGEM é um kit ou conjunto especial, aparece em Montagens com sistema de prioridades.
+                    Use REPOSIÇÃO para produção contínua e MONTAGEM para pedidos especiais.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">Como exportar dados para Excel?</div>
+                <div class="faq-a">Em Montagens, clique em "Download Excel". Em Programação Diária, você pode copiar a
+                    tabela e colar no Excel. Os dados também podem ser exportados como PDF para impressão.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">Posso usar o sistema em dispositivo móvel?</div>
+                <div class="faq-a">Sim, o sistema é responsivo e funciona em tablets e smartphones. No entanto, para
+                    melhor experiência e edição de dados, recomenda-se usar em desktop.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-q">Como faço backup dos dados?</div>
+                <div class="faq-a">Os dados são salvos automaticamente no banco de dados. Para backup manual, exporte
+                    regularmente as tabelas em PDF ou Excel. Recomenda-se fazer backup semanal.</div>
+            </div>
+        </div>
+
+        <div class="back-to-top">
+            <a href="#introducao">↑ Voltar ao Topo</a>
+        </div>
+
+        <footer>
+            <p><strong>Sistema PCP TEXTIL</strong> - Controle de Produção Integrado para Indústria Têxtil</p>
+            <p>Desenvolvido com foco em otimização, rastreabilidade e inteligência artificial</p>
+            <p style="margin-top: 20px; font-size: 0.85em;">Última atualização: Janeiro 2026</p>
+        </footer>
+    </div>
+</body>
+
+</html>

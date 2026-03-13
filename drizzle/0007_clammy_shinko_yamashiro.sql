@@ -1,0 +1,1 @@
+ALTER TABLE `montagens` ADD `boca` int;

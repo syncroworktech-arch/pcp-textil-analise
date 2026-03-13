@@ -1,0 +1,1 @@
+ALTER TABLE `produtos` MODIFY COLUMN `metrosPorHora` varchar(50) NOT NULL;

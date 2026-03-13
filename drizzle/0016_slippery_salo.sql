@@ -1,0 +1,1 @@
+ALTER TABLE `ordensProducao` ADD `instrucoesProgramacao` text;
