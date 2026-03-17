@@ -9,7 +9,7 @@ export default function Analise() {
 
         <div className="space-y-8">
           {/* Seção 1 */}
-          <div className="bg-[#192E40] border-2 border-border/30 p-6 rounded">
+          <div className="bg-[#192E40] border-2 border-border/15 p-6 rounded">
             <h2 className="text-xl font-bold mb-4">1. NOVA ORDEM</h2>
             <p className="mb-4">Crie uma nova ordem de produção:</p>
             <ol className="list-decimal list-inside space-y-2 ml-4">
@@ -23,7 +23,7 @@ export default function Analise() {
           </div>
 
           {/* Seção 2 */}
-          <div className="bg-[#192E40] border-2 border-border/30 p-6 rounded">
+          <div className="bg-[#192E40] border-2 border-border/15 p-6 rounded">
             <h2 className="text-xl font-bold mb-4">2. PROGRAMAÇÃO DIÁRIA</h2>
             <p className="mb-4">Gerencie a produção diária:</p>
             <ol className="list-decimal list-inside space-y-2 ml-4">
@@ -37,7 +37,7 @@ export default function Analise() {
           </div>
 
           {/* Seção 3 */}
-          <div className="bg-[#192E40] border-2 border-border/30 p-6 rounded">
+          <div className="bg-[#192E40] border-2 border-border/15 p-6 rounded">
             <h2 className="text-xl font-bold mb-4">3. MONTAGENS</h2>
             <p className="mb-4">Controle todas as montagens:</p>
             <ol className="list-decimal list-inside space-y-2 ml-4">
@@ -51,7 +51,7 @@ export default function Analise() {
           </div>
 
           {/* Seção 4 */}
-          <div className="bg-[#192E40] border-2 border-border/30 p-6 rounded">
+          <div className="bg-[#192E40] border-2 border-border/15 p-6 rounded">
             <h2 className="text-xl font-bold mb-4">4. CONFIGURAÇÕES</h2>
             <p className="mb-4">Cadastre produtos:</p>
             <ol className="list-decimal list-inside space-y-2 ml-4">
@@ -65,13 +65,13 @@ export default function Analise() {
           </div>
 
           {/* Seção 5 - Co-piloto */}
-          <div className="bg-[#192E40] border-2 border-border/30 p-6 rounded">
+          <div className="bg-[#192E40] border-2 border-border/15 p-6 rounded">
             <h2 className="text-xl font-bold mb-4 text-purple-400">🤖 5. CO-PILOTO PCP (INTELIGÊNCIA ARTIFICIAL)</h2>
             <p className="mb-4 text-sm text-foreground">O <strong>Co-piloto PCP</strong> atua como um braço direito logístico podendo realizar ações em lote no sistema. Clique no botão roxo flutuante <strong className="text-purple-400">✨ Chat IA</strong>.</p>
 
             <div className="space-y-6 text-sm text-foreground">
 
-              <div className="bg-[#0f1c26] p-4 rounded border border-border/20">
+              <div className="bg-[#0f1c26] p-4 rounded border border-border/10">
                 <h3 className="font-bold mb-2 text-yellow-500 text-base">📊 1. Consultas, Análises e Lógica</h3>
                 <p className="mb-2 text-muted-foreground">Deixe a IA varrer bancos de dados enormes instantaneamente para responder perguntas sobre o estado da fábrica.</p>
                 <ul className="list-disc list-inside space-y-2 ml-2 text-gray-300">
@@ -83,7 +83,7 @@ export default function Analise() {
                 </ul>
               </div>
 
-              <div className="bg-[#0f1c26] p-4 rounded border border-border/20">
+              <div className="bg-[#0f1c26] p-4 rounded border border-border/10">
                 <h3 className="font-bold mb-2 text-yellow-500 text-base">⚡ 2. Quadro Global (Prioridades do Dia)</h3>
                 <p className="mb-2 text-muted-foreground">O co-piloto interage diretamente com o painel central de layout visual na tela 'Prioridades'.</p>
                 <ul className="list-disc list-inside space-y-2 ml-2 text-gray-300">
@@ -94,7 +94,7 @@ export default function Analise() {
                 </ul>
               </div>
 
-              <div className="bg-[#0f1c26] p-4 rounded border border-border/20">
+              <div className="bg-[#0f1c26] p-4 rounded border border-border/10">
                 <h3 className="font-bold mb-2 text-yellow-500 text-base">🛑 3. Chão de Fábrica e OEE (Controle de Paradas)</h3>
                 <p className="mb-2 text-muted-foreground">Dispensa navegação; registre eventos através de texto ou voz no exato momento que o rádio tocar ou o operador avisar.</p>
                 <ul className="list-disc list-inside space-y-2 ml-2 text-gray-300">
@@ -105,7 +105,7 @@ export default function Analise() {
                 </ul>
               </div>
 
-              <div className="bg-[#0f1c26] p-4 rounded border border-border/20">
+              <div className="bg-[#0f1c26] p-4 rounded border border-border/10">
                 <h3 className="font-bold mb-2 text-yellow-500 text-base">🧬 4. Multiplicação e Injeção Instantânea (Clone de Lote)</h3>
                 <p className="mb-2 text-muted-foreground">Mande o robô escrever dezenas de montagens no banco de dados com 1 comando, para evitar o trabalho manual de cadastro.</p>
                 <ul className="list-disc list-inside space-y-2 ml-2 text-gray-300">
@@ -116,7 +116,7 @@ export default function Analise() {
                 </ul>
               </div>
 
-              <div className="bg-[#0f1c26] p-4 rounded border border-border/20">
+              <div className="bg-[#0f1c26] p-4 rounded border border-border/10">
                 <h3 className="font-bold mb-2 text-yellow-500 text-base">🏭 5. Deslocamentos e Cancelamentos Atômicos de Logística</h3>
                 <p className="mb-2 text-muted-foreground">O super-poder máximo da IA: transferir ou alterar dezenas de filas da fábrica usando filtros e raciocínio com 1 única sentença humana.</p>
                 <ul className="list-disc list-inside space-y-2 ml-2 text-gray-300">
@@ -130,7 +130,7 @@ export default function Analise() {
                 </ul>
               </div>
 
-              <div className="bg-[#0f1c26] p-4 rounded border border-border/20">
+              <div className="bg-[#0f1c26] p-4 rounded border border-border/10">
                 <h3 className="font-bold mb-2 text-yellow-500 text-base">📦 6. Malha Cadastral Administrativa</h3>
                 <p className="mb-2 text-muted-foreground">Ideal para ajustar o maquinário do sistema ou criar componentes pelo atalho mais rápido existente.</p>
                 <ul className="list-disc list-inside space-y-2 ml-2 text-gray-300">
@@ -145,7 +145,7 @@ export default function Analise() {
           </div>
 
           {/* Conceitos */}
-          <div className="bg-[#192E40]/50 border-2 border-border/30 p-6 rounded">
+          <div className="bg-[#192E40]/50 border-2 border-border/15 p-6 rounded">
             <h2 className="text-xl font-bold mb-4">CONCEITOS-CHAVE</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -168,7 +168,7 @@ export default function Analise() {
           </div>
 
           {/* FAQ */}
-          <div className="bg-[#192E40] border-2 border-border/30 p-6 rounded">
+          <div className="bg-[#192E40] border-2 border-border/15 p-6 rounded">
             <h2 className="text-xl font-bold mb-4">PERGUNTAS FREQUENTES</h2>
             <div className="space-y-4">
               <div>

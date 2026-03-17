@@ -534,7 +534,7 @@ export default function Montagens() {
             placeholder="DD/MM/YYYY"
             maxLength={10}
             autoFocus
-            className="w-full px-2 py-1 border border-border/30 rounded text-sm"
+            className="w-full px-2 py-1 border border-border/15 rounded text-sm"
           />
         );
       }
@@ -552,7 +552,7 @@ export default function Montagens() {
             if (e.key === "Escape") cancelarEdicao(montagem.id, campo);
           }}
           autoFocus
-          className="w-full px-2 py-1 border border-border/30 rounded text-sm"
+          className="w-full px-2 py-1 border border-border/15 rounded text-sm"
         />
       );
     }
@@ -607,7 +607,7 @@ export default function Montagens() {
     return (
       <span
         onClick={() => iniciarEdicao(montagem.id, campo, valor)}
-        className={`cursor-pointer hover:bg-accent/20 px-1 py-0.5 rounded block w-full ${cellAtrasadaClass}`}
+        className={`cursor-pointer hover:bg-accent/10 px-1 py-0.5 rounded block w-full ${cellAtrasadaClass}`}
       >
         {displayValue}
       </span>
@@ -763,7 +763,7 @@ export default function Montagens() {
           const montagensAtrasadas = montagens.filter(isMontagemAtrasada);
           if (montagensAtrasadas.length === 0) return null;
           return (
-            <div className="rounded-xl border border-red-500/50 bg-red-500/5 shadow-[0_0_15px_rgba(239,68,68,0.1)] print:hidden overflow-hidden mb-4 p-4">
+            <div className="rounded-sm border border-red-500/50 bg-red-500/5 shadow-[0_0_15px_rgba(239,68,68,0.1)] print:hidden overflow-hidden mb-4 p-4">
               <div className="bg-red-500/10 pb-3 mb-2 rounded p-2">
                 <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
                   <span className="relative flex h-3 w-3">
@@ -781,14 +781,14 @@ export default function Montagens() {
                   {montagensAtrasadas.map(mont => {
                     const maquinaNome = maquinasDb?.find(t => t.id === mont.maquinaId)?.nome || `Máquina ${mont.maquinaId}`;
                     return (
-                      <div key={`atraso-m-${mont.id}`} className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/50 rounded p-3 flex flex-col gap-1 text-sm shadow-sm transition-all hover:bg-red-50 dark:hover:bg-red-950/30">
+                      <div key={`atraso-m-${mont.id}`} className="bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 rounded p-3 flex flex-col gap-1 text-sm shadow-sm transition-all hover:bg-red-50 dark:hover:bg-red-950/15">
                         <div className="flex justify-between items-center w-full">
                           <span className="font-bold text-red-600 truncate">{maquinaNome} - Boca {mont.boca || 1}</span>
                           <span className="text-xs font-mono px-2 py-0.5 bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 rounded-full font-bold">{mont.entrega ? formatarData(mont.entrega) : '-'}</span>
                         </div>
                         <div className="flex justify-between items-center mt-1">
-                          <span className="font-mono text-slate-700 dark:text-slate-300 truncate w-[70%]" title={mont.cliente || ''}>CLI: {mont.cliente || '-'}</span>
-                          <span className="font-mono text-slate-700 dark:text-slate-300">OP: {mont.op}</span>
+                          <span className="font-mono text-zinc-700 dark:text-zinc-300 truncate w-[70%]" title={mont.cliente || ''}>CLI: {mont.cliente || '-'}</span>
+                          <span className="font-mono text-zinc-700 dark:text-zinc-300">OP: {mont.op}</span>
                         </div>
                       </div>
                     )
@@ -880,10 +880,10 @@ export default function Montagens() {
                     return (
                       <Fragment key={montagem.id + "-wrap"}>
                         {isPrimeiroDoTear && (
-                          <tr className="bg-slate-200 border-b-2 border-slate-300 print:hidden shadow-inner">
+                          <tr className="bg-zinc-200 border-b-2 border-zinc-300 print:hidden shadow-inner">
                             <td colSpan={15} className="py-2 px-3 text-sm text-left align-middle font-mono font-bold">
                               <div className="flex items-center gap-4">
-                                <span className="text-slate-800 text-base uppercase">
+                                <span className="text-zinc-800 text-base uppercase">
                                   {maquinasDb?.find(m => m.id === mId)?.nome || `Tear ${mId}`}
                                 </span>
                                 
@@ -891,10 +891,10 @@ export default function Montagens() {
                                   {!montagemAtivaDesseTear ? (
                                     <>
                                       <Select value={opSelecionado} onValueChange={(val) => setOperadoresSelecionados(prev => ({...prev, [mId]: val}))}>
-                                        <SelectTrigger className="w-48 h-8 text-xs bg-white border-slate-300 text-slate-800">
+                                        <SelectTrigger className="w-48 h-8 text-xs bg-white border-zinc-300 text-zinc-800">
                                           <SelectValue placeholder="Selecionar Montador" />
                                         </SelectTrigger>
-                                        <SelectContent className="bg-white border-slate-300 text-slate-800">
+                                        <SelectContent className="bg-white border-zinc-300 text-zinc-800">
                                           {operadores.length === 0 ? (
                                             <SelectItem value="none" disabled>Nenhum cadastrado</SelectItem>
                                           ) : (
@@ -913,9 +913,9 @@ export default function Montagens() {
                                     </>
                                   ) : (
                                     <>
-                                      <div className="flex items-center gap-1.5 bg-slate-900 px-3 py-1 rounded text-xs border border-slate-700">
+                                      <div className="flex items-center gap-1.5 bg-zinc-900 px-3 py-1 rounded text-xs border border-zinc-700">
                                         <Clock className={`w-4 h-4 ${montagemAtivaDesseTear.status === "EM_ANDAMENTO" ? "text-emerald-500 animate-pulse" : "text-amber-500"}`} />
-                                        <span className="text-slate-300 font-semibold mr-1 px-1 border-r border-slate-700 truncate max-w-[120px]" title={operadores.find(op => op.id === montagemAtivaDesseTear.operadorId)?.nome || "Operador"}>
+                                        <span className="text-zinc-300 font-semibold mr-1 px-1 border-r border-zinc-700 truncate max-w-[120px]" title={operadores.find(op => op.id === montagemAtivaDesseTear.operadorId)?.nome || "Operador"}>
                                           {operadores.find(op => op.id === montagemAtivaDesseTear.operadorId)?.nome || "Operador"}
                                         </span>
                                         <span className={`font-mono font-bold text-sm tracking-widest ${montagemAtivaDesseTear.status === "EM_ANDAMENTO" ? "text-emerald-400" : "text-amber-400"}`}>
@@ -958,7 +958,7 @@ export default function Montagens() {
                             }
                             : { scale: 1, backgroundColor: "#ffffff" }
                         }
-                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/30' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300`}
+                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300`}
                       >
                         <td className="border border-black px-2 py-1 sm:py-2 text-center no-print">
                           <input

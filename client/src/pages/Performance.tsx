@@ -25,10 +25,6 @@ export default function Performance() {
   const timeSeriesData = getTimeSeriesData();
   const machineData = getDataByMachine();
 
-  const handleDateChange = (field: 'startDate' | 'endDate', value: string) => {
-    updateFilters({ [field]: value });
-  };
-
   return (
     <DashboardLayout>
       <div className="space-y-8 animate-in fade-in duration-500">
@@ -48,7 +44,7 @@ export default function Performance() {
               onMachineToggle={toggleMachine}
               onSelectAll={selectAllMachines}
               onClearAll={clearMachines}
-              onDateChange={handleDateChange}
+              onFilterUpdate={updateFilters}
             />
           </div>
 
@@ -210,19 +206,19 @@ export default function Performance() {
                       </CardHeader>
                       <CardContent>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                          <div className="border border-border p-3 bg-secondary/20">
+                          <div className="border border-border p-3 bg-secondary/10">
                             <div className="text-xs font-mono text-muted-foreground">OEE</div>
                             <div className="text-2xl font-mono font-bold">{machineStats.avgOEE.toFixed(1)}%</div>
                           </div>
-                          <div className="border border-border p-3 bg-secondary/20">
+                          <div className="border border-border p-3 bg-secondary/10">
                             <div className="text-xs font-mono text-muted-foreground">EFICIÊNCIA</div>
                             <div className="text-2xl font-mono font-bold">{machineStats.avgEfficiency.toFixed(1)}%</div>
                           </div>
-                          <div className="border border-border p-3 bg-secondary/20">
+                          <div className="border border-border p-3 bg-secondary/10">
                             <div className="text-xs font-mono text-muted-foreground">DEFEITOS</div>
                             <div className="text-2xl font-mono font-bold">{machineStats.avgDefectRate.toFixed(2)}%</div>
                           </div>
-                          <div className="border border-border p-3 bg-secondary/20">
+                          <div className="border border-border p-3 bg-secondary/10">
                             <div className="text-xs font-mono text-muted-foreground">PRODUÇÃO</div>
                             <div className="text-2xl font-mono font-bold">{(machineStats.totalProduction / 1000).toFixed(1)}k</div>
                           </div>

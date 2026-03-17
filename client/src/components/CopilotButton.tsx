@@ -116,7 +116,7 @@ export default function CopilotButton() {
             <SheetTrigger asChild>
                 <Button
                     variant="default"
-                    className={`group relative overflow-hidden bg-white hover:bg-slate-200 text-slate-900 font-sans font-semibold h-13 px-6 rounded-full shadow-xl shadow-white/5 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 ${open ? 'hidden' : 'flex'}`}
+                    className={`group relative overflow-hidden bg-white hover:bg-zinc-200 text-zinc-900 font-sans font-semibold h-13 px-6 rounded-full shadow-sm shadow-white/5 hover:shadow-sm hover:-translate-y-1 transition-all duration-300 ${open ? 'hidden' : 'flex'}`}
                     onClick={() => {
                         if (messages.length === 0) {
                             // Envia um gatilho escondido pro assistente saudar a primeira vez
@@ -125,18 +125,18 @@ export default function CopilotButton() {
                     }}
                 >
                     <div className="absolute inset-0 bg-black/5 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-in-out" />
-                    <Sparkles className="relative z-10 w-4 h-4 mr-2.5 group-hover:animate-pulse text-slate-700" />
+                    <Sparkles className="relative z-10 w-4 h-4 mr-2.5 group-hover:animate-pulse text-zinc-700" />
                     <span className="relative z-10 tracking-wide font-bold text-[13px] uppercase">Co-piloto</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent hideOverlay={true} onInteractOutside={(e) => e.preventDefault()} side="right" className="sm:max-w-md w-full top-0 mt-0 h-full border-l border-slate-800/60 bg-[#050505] shadow-2xl flex flex-col p-0 z-50 selection:bg-slate-700/50">
-                <SheetHeader className="border-b bg-[#050505] border-slate-800/60 p-5 shrink-0 flex flex-row items-center justify-between">
+            <SheetContent hideOverlay={true} onInteractOutside={(e) => e.preventDefault()} side="right" className="sm:max-w-md w-full top-0 mt-0 h-full border-l border-zinc-800/60 bg-[#050505] shadow-sm flex flex-col p-0 z-50 selection:bg-zinc-700/50">
+                <SheetHeader className="border-b bg-[#050505] border-zinc-800/60 p-5 shrink-0 flex flex-row items-center justify-between">
                     <SheetTitle className="font-sans text-[16px] flex items-center gap-3 text-white font-bold tracking-tight">
-                        <Sparkles className="w-5 h-5 text-slate-400" />
+                        <Sparkles className="w-5 h-5 text-zinc-400" />
                         Co-piloto PCP
                     </SheetTitle>
-                    <Button variant="ghost" size="icon" onClick={clearChat} title="Resetar Conexão" className="hover:bg-slate-900/50">
-                        <Trash2 className="w-4 h-4 text-slate-500 hover:text-red-400 transition-colors" />
+                    <Button variant="ghost" size="icon" onClick={clearChat} title="Resetar Conexão" className="hover:bg-zinc-900/50">
+                        <Trash2 className="w-4 h-4 text-zinc-500 hover:text-red-400 transition-colors" />
                     </Button>
                 </SheetHeader>
 
@@ -145,8 +145,8 @@ export default function CopilotButton() {
                     className="flex-1 overflow-y-auto p-5 flex flex-col gap-6 font-sans text-[14px] bg-[#050505]"
                 >
                     {visibleMessages.length === 0 && !chatMutation.isPending && (
-                        <div className="flex-1 flex flex-col items-center justify-center text-slate-500 text-center gap-4">
-                            <Bot className="w-10 h-10 opacity-30 text-slate-400" />
+                        <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 text-center gap-4">
+                            <Bot className="w-10 h-10 opacity-30 text-zinc-400" />
                             <p className="max-w-[250px] leading-relaxed text-sm">O Padrão de Excelência Syncrowork em Operações. Como posso ajudar?</p>
                         </div>
                     )}
@@ -154,10 +154,10 @@ export default function CopilotButton() {
                     {visibleMessages.map((msg, i) => (
                         <div key={i} className={`flex flex-col shrink-0 w-full gap-1 ${msg.role === "user" ? "items-end" : "items-start"}`}>
                             <div className="flex items-center gap-2 mb-1 px-1">
-                                {msg.role === "assistant" && <Bot className="w-4 h-4 text-slate-500" />}
-                                <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">{msg.role === "user" ? "Você" : "Co-piloto"}</span>
+                                {msg.role === "assistant" && <Bot className="w-4 h-4 text-zinc-500" />}
+                                <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">{msg.role === "user" ? "Você" : "Co-piloto"}</span>
                             </div>
-                            <div className={`p-3.5 max-w-[90%] whitespace-pre-wrap leading-relaxed text-[14px] shadow-sm ${msg.role === "user" ? "bg-slate-800 text-slate-200 rounded-2xl rounded-tr-sm" : "bg-[#0A0A0B] text-slate-300 border border-slate-800/80 rounded-2xl rounded-tl-sm"
+                            <div className={`p-3.5 max-w-[90%] whitespace-pre-wrap leading-relaxed text-[14px] shadow-sm ${msg.role === "user" ? "bg-zinc-800 text-zinc-200 rounded-sm rounded-tr-sm" : "bg-background text-zinc-300 border border-zinc-800/80 rounded-sm rounded-tl-sm"
                                 }`} dangerouslySetInnerHTML={{ __html: msg.content.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>') }}>
                             </div>
                         </div>
@@ -166,18 +166,18 @@ export default function CopilotButton() {
                     {chatMutation.isPending && (
                         <div className="flex flex-col items-start shrink-0 w-full gap-1">
                             <div className="flex items-center gap-2 mb-1 px-1">
-                                <Bot className="w-4 h-4 text-slate-500" />
-                                <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">Co-piloto</span>
+                                <Bot className="w-4 h-4 text-zinc-500" />
+                                <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">Co-piloto</span>
                             </div>
-                            <div className="p-3.5 bg-[#0A0A0B] text-slate-400 border border-slate-800/80 rounded-2xl rounded-tl-sm shadow-sm flex items-center gap-3">
-                                <Loader2 className="w-4 h-4 animate-spin text-slate-500" />
+                            <div className="p-3.5 bg-background text-zinc-400 border border-zinc-800/80 rounded-sm rounded-tl-sm shadow-sm flex items-center gap-3">
+                                <Loader2 className="w-4 h-4 animate-spin text-zinc-500" />
                                 <span className="animate-pulse text-sm">Processando dados...</span>
                             </div>
                         </div>
                     )}
                 </div>
 
-                <div className="shrink-0 bg-[#050505] border-t border-slate-800/60 p-4">
+                <div className="shrink-0 bg-[#050505] border-t border-zinc-800/60 p-4">
                     {/* Suggested Commands Box */}
                     <div className="flex gap-2 pb-3 overflow-x-auto scrollbar-hide">
                         {SUGGESTED_COMMANDS.map((cmd) => (
@@ -185,7 +185,7 @@ export default function CopilotButton() {
                                 key={cmd}
                                 onClick={() => handleSend(undefined, cmd)}
                                 disabled={chatMutation.isPending}
-                                className="shrink-0 text-[12px] font-medium whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#0A0A0B] border border-slate-800/80 text-slate-400 hover:text-white hover:border-slate-600 transition-all flex items-center gap-1.5"
+                                className="shrink-0 text-[12px] font-medium whitespace-nowrap px-3.5 py-1.5 rounded-full bg-background border border-zinc-800/80 text-zinc-400 hover:text-white hover:border-zinc-600 transition-all flex items-center gap-1.5"
                             >
                                 <ChevronRight className="w-3.5 h-3.5 opacity-50" />
                                 {cmd}
@@ -198,7 +198,7 @@ export default function CopilotButton() {
                             value={inputStr}
                             onChange={e => setInputStr(e.target.value)}
                             placeholder="Comande sua fábrica aqui..."
-                            className="font-sans text-[14px] bg-[#0A0A0B] text-slate-200 border border-slate-800/80 focus-visible:ring-1 focus-visible:ring-slate-600 disabled:opacity-50 placeholder:text-slate-600 rounded-lg h-12"
+                            className="font-sans text-[14px] bg-background text-zinc-200 border border-zinc-800/80 focus-visible:ring-1 focus-visible:ring-zinc-600 disabled:opacity-50 placeholder:text-zinc-600 rounded-sm h-12"
                             disabled={chatMutation.isPending}
                         />
                         <Button
@@ -206,7 +206,7 @@ export default function CopilotButton() {
                             onClick={handleSpeech}
                             disabled={chatMutation.isPending}
                             title="Comando de Voz (Push-to-Talk)"
-                            className={`shrink-0 h-12 w-12 rounded-lg transition-all ${isListening ? 'bg-red-500/20 text-red-500 hover:bg-red-500/30 border border-red-500/50 animate-pulse' : 'bg-[#0A0A0B] border border-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-800'}`}
+                            className={`shrink-0 h-12 w-12 rounded-sm transition-all ${isListening ? 'bg-red-500/10 text-red-500 hover:bg-red-500/15 border border-red-500/50 animate-pulse' : 'bg-background border border-zinc-800/80 text-zinc-400 hover:text-white hover:bg-zinc-800'}`}
                             size="icon"
                         >
                             <Mic className="w-4 h-4" />
@@ -214,7 +214,7 @@ export default function CopilotButton() {
                         <Button
                             type="submit"
                             disabled={!inputStr.trim() || chatMutation.isPending}
-                            className="bg-white text-slate-900 hover:bg-slate-200 font-semibold shrink-0 h-12 w-12 rounded-lg"
+                            className="bg-white text-zinc-900 hover:bg-zinc-200 font-semibold shrink-0 h-12 w-12 rounded-sm"
                             size="icon"
                             title="Enviar Comando"
                         >

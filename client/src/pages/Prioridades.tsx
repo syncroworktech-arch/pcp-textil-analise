@@ -51,7 +51,7 @@ function SeletorStatus({
 
   return (
     <Select value={status} onValueChange={(v) => onChange(v as StatusPrioridade)}>
-      <SelectTrigger className={`w-32 ${config.bg} ${config.hover} border-0 text-white font-mono font-bold text-sm h-10 shadow-lg`}>
+      <SelectTrigger className={`w-32 ${config.bg} ${config.hover} border-0 text-white font-mono font-bold text-sm h-10 shadow-sm`}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -119,16 +119,16 @@ function SortableCardPrioridade({
       ref={setNodeRef}
       style={style}
       className={`
-        relative flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border-4 transition-all shadow-xl
+        relative flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-sm border-4 transition-all shadow-sm
         ${config.border} ${config.printClass}
-        ${isDragging ? 'shadow-2xl ring-4 ring-white' : ''}
-        print:flex print:items-center print:justify-center print:gap-0 print:border-4 print:p-0 print:bg-[#192E40] print:w-auto print:rounded-xl print:h-32
+        ${isDragging ? 'shadow-sm ring-4 ring-white' : ''}
+        print:flex print:items-center print:justify-center print:gap-0 print:border-4 print:p-0 print:bg-[#192E40] print:w-auto print:rounded-sm print:h-32
       `}
     >
       {/* Card Colorido com Número da Máquina */}
       <div className={`
-        flex items-center gap-3 sm:gap-4 ${config.bg} p-4 rounded-lg flex-1
-        print:w-auto print:justify-center print:rounded-xl print:p-4 print:min-w-[200px]
+        flex items-center gap-3 sm:gap-4 ${config.bg} p-4 rounded-sm flex-1
+        print:w-auto print:justify-center print:rounded-sm print:p-4 print:min-w-[200px]
       `}>
         {/* Grip para arrastar - oculto na impressão */}
         <div
@@ -150,7 +150,7 @@ function SortableCardPrioridade({
         {/* NÚMERO DA MÁQUINA */}
         <div className="flex-1 text-center">
           <div className="text-xs font-mono text-white/80 uppercase font-bold">Máquina</div>
-          <div className="font-mono font-black text-5xl sm:text-6xl lg:text-7xl text-white drop-shadow-lg">
+          <div className="font-mono font-black text-5xl sm:text-6xl lg:text-7xl text-white drop-shadow-sm">
             {tearNome}
           </div>
         </div>
@@ -160,7 +160,7 @@ function SortableCardPrioridade({
           variant="ghost"
           size="icon"
           onClick={onRemover}
-          className="flex-shrink-0 text-white/70 hover:text-white hover:bg-[#192E40]/20 h-10 w-10 sm:h-12 sm:w-12 print:hidden"
+          className="flex-shrink-0 text-white/70 hover:text-white hover:bg-[#192E40]/10 h-10 w-10 sm:h-12 sm:w-12 print:hidden"
         >
           <Trash2 className="w-5 h-5 sm:w-6 sm:h-6" />
         </Button>
@@ -356,7 +356,7 @@ export default function Prioridades() {
 
           <Button
             onClick={() => window.print()}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-mono font-bold h-12 px-6 shadow-lg"
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-mono font-bold h-12 px-6 shadow-sm"
           >
             <Printer className="w-5 h-5" />
             IMPRIMIR
@@ -364,9 +364,9 @@ export default function Prioridades() {
         </div>
 
         {/* Adicionar Nova Prioridade */}
-        <div className="flex flex-col sm:flex-row gap-3 p-4 bg-[#192E40]/50 rounded-lg border-2 border-border/30 print:hidden">
+        <div className="flex flex-col sm:flex-row gap-3 p-4 bg-[#192E40]/50 rounded-sm border-2 border-border/15 print:hidden">
           <Select value={tearSelecionado} onValueChange={setTearSelecionado}>
-            <SelectTrigger className="w-full sm:w-64 bg-[#192E40] border-2 border-border/30 font-mono font-bold">
+            <SelectTrigger className="w-full sm:w-64 bg-[#192E40] border-2 border-border/15 font-mono font-bold">
               <SelectValue placeholder="Selecione uma máquina" />
             </SelectTrigger>
             <SelectContent>

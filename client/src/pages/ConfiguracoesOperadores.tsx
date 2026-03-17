@@ -65,12 +65,12 @@ export default function ConfiguracoesOperadores() {
       </CardHeader>
       <CardContent className="space-y-6">
         
-        <div className="space-y-3 p-4 bg-[#0D0D0D]/50 border-2 border-border/50 rounded-xl">
-          <h3 className="text-sm font-bold text-slate-200">Registrar Novo Operador</h3>
+        <div className="space-y-3 p-4 bg-[#0D0D0D]/50 border-2 border-border/50 rounded-sm">
+          <h3 className="text-sm font-bold text-zinc-200">Registrar Novo Operador</h3>
           <div className="flex gap-2">
             <Input 
               placeholder="Nome do operador..." 
-              className="bg-slate-950/50 border-slate-700/50 text-sm max-w-sm" 
+              className="bg-zinc-950/50 border-zinc-700/50 text-sm max-w-sm" 
               value={novoOperador} 
               onChange={e => setNovoOperador(e.target.value)} 
             />
@@ -85,34 +85,34 @@ export default function ConfiguracoesOperadores() {
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-1">Equipe de Montagem Registrada</h3>
+          <h3 className="text-sm font-bold text-zinc-400 uppercase tracking-widest px-1">Equipe de Montagem Registrada</h3>
           {operadores.length === 0 ? (
-            <div className="text-center text-slate-500 py-6 italic text-sm border-2 border-dashed border-slate-800 rounded-xl">
+            <div className="text-center text-zinc-500 py-6 italic text-sm border-2 border-dashed border-zinc-800 rounded-sm">
               Nenhum operador registrado no momento.
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {operadores.map(op => (
-                <div key={op.id} className="bg-[#192E40]/20 border border-[#11AEBF]/30 p-3.5 rounded-xl flex items-center justify-between shadow-sm group">
+                <div key={op.id} className="bg-[#192E40]/10 border border-[#11AEBF]/15 p-3.5 rounded-sm flex items-center justify-between shadow-sm group">
                   {editingId === op.id ? (
                     <div className="flex items-center gap-2 w-full">
                       <Input
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="h-8 text-sm bg-slate-950/50 border-slate-700/50"
+                        className="h-8 text-sm bg-zinc-950/50 border-zinc-700/50"
                         autoFocus
                       />
                       <Button size="icon" variant="ghost" className="h-8 w-8 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10" onClick={() => saveEdit(op.id)} disabled={atualizarOperador.isPending}>
                         <Check className="h-4 w-4" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-400 hover:text-slate-300 hover:bg-slate-800" onClick={cancelEdit}>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-zinc-400 hover:text-zinc-300 hover:bg-zinc-800" onClick={cancelEdit}>
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
                   ) : (
                     <>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-200 ml-1">{op.nome}</span>
+                        <span className="font-bold text-zinc-200 ml-1">{op.nome}</span>
                         <span className="text-[10px] uppercase font-bold tracking-widest text-[#05F2DB] bg-[#05F2DB]/10 px-2 py-1 rounded">Ativo</span>
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

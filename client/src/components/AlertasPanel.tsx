@@ -10,7 +10,7 @@ interface AlertasPanelProps {
 export default function AlertasPanel({ alertas, titulo = "ALERTAS E AVISOS" }: AlertasPanelProps) {
   if (alertas.length === 0) {
     return (
-      <Card className="brutalist-card border-green-300 bg-green-50 dark:bg-green-900/20">
+      <Card className="brutalist-card border-green-300 bg-green-50 dark:bg-green-900/10">
         <CardHeader className="pb-2">
           <CardTitle className="font-mono text-sm flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-green-600" />

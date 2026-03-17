@@ -1,0 +1,8 @@
+client/src/pages/Dashboard.tsx(720,41): error TS2322: Type 'unknown' is not assignable to type 'Key | null | undefined'.
+client/src/pages/Dashboard_utf8.tsx(198,65): error TS2367: This comparison appears to be unintentional because the types '"EM PRODU????O" | "AGUARDANDO" | "CONCLU??DO" | "CANCELADA" | "FINALIZADO" | "PAUSADO"' and '"CONCLU????DO"' have no overlap.
+client/src/pages/Dashboard_utf8.tsx(204,52): error TS2367: This comparison appears to be unintentional because the types '"EM PRODU????O" | "AGUARDANDO" | "CONCLU??DO" | "CANCELADA" | "FINALIZADO" | "PAUSADO"' and '"EM PRODU?????????O"' have no overlap.
+client/src/pages/Dashboard_utf8.tsx(248,56): error TS2367: This comparison appears to be unintentional because the types '"EM PRODU????O" | "AGUARDANDO" | "CONCLU??DO" | "CANCELADA" | "FINALIZADO" | "PAUSADO"' and '"EM PRODU?????????O"' have no overlap.
+client/src/pages/Dashboard_utf8.tsx(293,65): error TS2367: This comparison appears to be unintentional because the types '"EM PRODU????O" | "AGUARDANDO" | "CONCLU??DO" | "CANCELADA" | "FINALIZADO" | "PAUSADO"' and '"EM PRODU?????????O"' have no overlap.
+client/src/pages/Dashboard_utf8.tsx(347,49): error TS2367: This comparison appears to be unintentional because the types '"EM PRODU????O" | "AGUARDANDO" | "CONCLU??DO" | "CANCELADA" | "FINALIZADO" | "PAUSADO"' and '"EM PRODU?????????O"' have no overlap.
+client/src/pages/Dashboard_utf8.tsx(348,51): error TS2367: This comparison appears to be unintentional because the types '"EM PRODU????O" | "AGUARDANDO" | "CONCLU??DO" | "CANCELADA" | "FINALIZADO" | "PAUSADO"' and '"EM PRODU?????????O"' have no overlap.
+client/src/pages/Dashboard_utf8.tsx(720,41): error TS2322: Type 'unknown' is not assignable to type 'Key | null | undefined'.

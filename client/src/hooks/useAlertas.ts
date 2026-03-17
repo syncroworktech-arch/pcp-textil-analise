@@ -111,13 +111,13 @@ export function useAlertas(ordens: OrdemProducao[], tearId?: string) {
 export function getCorAlerta(severidade: string): string {
   switch (severidade) {
     case "critico":
-      return "bg-red-100 dark:bg-red-900/30 border-red-300 text-red-800 dark:text-red-200";
+      return "bg-red-100 dark:bg-red-900/15 border-red-300 text-red-800 dark:text-red-200";
     case "erro":
-      return "bg-orange-100 dark:bg-orange-900/30 border-orange-300 text-orange-800 dark:text-orange-200";
+      return "bg-orange-100 dark:bg-orange-900/15 border-orange-300 text-orange-800 dark:text-orange-200";
     case "aviso":
-      return "bg-yellow-100 dark:bg-yellow-900/30 border-yellow-300 text-yellow-800 dark:text-yellow-200";
+      return "bg-yellow-100 dark:bg-yellow-900/15 border-yellow-300 text-yellow-800 dark:text-yellow-200";
     default:
-      return "bg-blue-100 dark:bg-blue-900/30 border-blue-300 text-blue-800 dark:text-blue-200";
+      return "bg-blue-100 dark:bg-blue-900/15 border-blue-300 text-blue-800 dark:text-blue-200";
   }
 }
 

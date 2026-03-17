@@ -57,8 +57,13 @@ export function NotificacoesBadge() {
   // Ordens a 1 dia da entrega (Entrega == Amanhã)
   const ordensEntregaAmanha = ordensAtivas.filter(o => {
     if (!o.dataEntrega) return false;
-    const entrega = startOfDay(parseISO(o.dataEntrega.split('T')[0]));
-    return isSameDay(entrega, amanha);
+    try {
+      const d = typeof o.dataEntrega === 'string' ? parseISO(o.dataEntrega) : new Date(o.dataEntrega);
+      const entrega = startOfDay(d);
+      return isSameDay(entrega, amanha);
+    } catch (e) {
+      return false;
+    }
   });
 
   // Checagem pro Big Alert
@@ -98,21 +103,22 @@ export function NotificacoesBadge() {
       if (!o.metros || Number(o.metros) <= 0) return;
       if (o.maquinaId && !maquinas.some(m => m.id === o.maquinaId)) return; // Exclui ordens de máquinas deletadas
       
-      const entrega = startOfDay(parseISO(o.dataEntrega.split('T')[0]));
+      const d = typeof o.dataEntrega === 'string' ? parseISO(o.dataEntrega) : new Date(o.dataEntrega);
+      const entrega = startOfDay(d);
       const isConcluido = o.status === 'CONCLUÍDO' || o.status === 'FINALIZADO' || o.status === 'CANCELADA';
 
       if (mode === 'dia') {
         if (isConcluido && searchDate > entrega) return;
 
         if (isSameDay(entrega, searchDate)) {
-          list.push({ id: o.id + '-hoje', tipo: 'HOJE', knd: 'ORDEM', titulo: `Prazo de Entrega: Hoje!`, ordem: o, cor: 'text-rose-500', bg: 'bg-rose-500/10 border-rose-500/20', ts: entrega.getTime() });
+          list.push({ id: o.id + '-hoje', tipo: 'HOJE', knd: 'ORDEM', titulo: `Prazo de Entrega: Hoje!`, ordem: o, cor: 'text-rose-500', bg: 'bg-rose-500/10 border-rose-500/10', ts: entrega.getTime() });
         }
         const umDiaAntes = addDays(searchDate, 1);
         if (isSameDay(entrega, umDiaAntes)) {
-          list.push({ id: o.id + '-1dia', tipo: '1_DIA', knd: 'ORDEM', titulo: `Atenção: Entrega amanhã`, ordem: o, cor: 'text-amber-500', bg: 'bg-amber-500/10 border-amber-500/20', ts: entrega.getTime() });
+          list.push({ id: o.id + '-1dia', tipo: '1_DIA', knd: 'ORDEM', titulo: `Atenção: Entrega amanhã`, ordem: o, cor: 'text-amber-500', bg: 'bg-amber-500/10 border-amber-500/10', ts: entrega.getTime() });
         }
         if (entrega < searchDate && !isConcluido) {
-          list.push({ id: o.id + '-atraso', tipo: 'ATRASO', knd: 'ORDEM', titulo: `Ordem Atrasada`, ordem: o, cor: 'text-red-500', bg: 'bg-red-500/10 border-red-500/20', ts: entrega.getTime() });
+          list.push({ id: o.id + '-atraso', tipo: 'ATRASO', knd: 'ORDEM', titulo: `Ordem Atrasada`, ordem: o, cor: 'text-red-500', bg: 'bg-red-500/10 border-red-500/10', ts: entrega.getTime() });
         }
       } else {
         const isEntregaNoPeriodo = entrega >= startInt && entrega <= endInt;
@@ -120,18 +126,18 @@ export function NotificacoesBadge() {
         
         if (isEntregaNoPeriodo) {
           if (isConcluido) {
-             list.push({ id: o.id + '-concluido', tipo: 'OK', knd: 'ORDEM', titulo: `Concluída (${format(entrega, 'dd/MM/yy')})`, ordem: o, cor: 'text-emerald-500', bg: 'bg-emerald-500/10 border-emerald-500/20', ts: entrega.getTime() });
+             list.push({ id: o.id + '-concluido', tipo: 'OK', knd: 'ORDEM', titulo: `Concluída (${format(entrega, 'dd/MM/yy')})`, ordem: o, cor: 'text-emerald-500', bg: 'bg-emerald-500/10 border-emerald-500/10', ts: entrega.getTime() });
           } else if (entrega < hoje) {
-             list.push({ id: o.id + '-atraso', tipo: 'ATRASO', knd: 'ORDEM', titulo: `Atrasada (${format(entrega, 'dd/MM/yy')})`, ordem: o, cor: 'text-red-500', bg: 'bg-red-500/10 border-red-500/20', ts: entrega.getTime() });
+             list.push({ id: o.id + '-atraso', tipo: 'ATRASO', knd: 'ORDEM', titulo: `Atrasada (${format(entrega, 'dd/MM/yy')})`, ordem: o, cor: 'text-red-500', bg: 'bg-red-500/10 border-red-500/10', ts: entrega.getTime() });
           } else if (isSameDay(entrega, hoje)) {
-             list.push({ id: o.id + '-hoje', tipo: 'HOJE', knd: 'ORDEM', titulo: `Entrega Hoje!`, ordem: o, cor: 'text-rose-500', bg: 'bg-rose-500/10 border-rose-500/20', ts: entrega.getTime() });
+             list.push({ id: o.id + '-hoje', tipo: 'HOJE', knd: 'ORDEM', titulo: `Entrega Hoje!`, ordem: o, cor: 'text-rose-500', bg: 'bg-rose-500/10 border-rose-500/10', ts: entrega.getTime() });
           } else if (isSameDay(entrega, amanha)) {
-             list.push({ id: o.id + '-1dia', tipo: '1_DIA', knd: 'ORDEM', titulo: `Atenção: Entrega amanhã`, ordem: o, cor: 'text-amber-500', bg: 'bg-amber-500/10 border-amber-500/20', ts: entrega.getTime() });
+             list.push({ id: o.id + '-1dia', tipo: '1_DIA', knd: 'ORDEM', titulo: `Atenção: Entrega amanhã`, ordem: o, cor: 'text-amber-500', bg: 'bg-amber-500/10 border-amber-500/10', ts: entrega.getTime() });
           } else {
-             list.push({ id: o.id + '-prevista', tipo: 'INFO', knd: 'ORDEM', titulo: `Previsão: ${format(entrega, 'dd/MM/yy')}`, ordem: o, cor: 'text-blue-500', bg: 'bg-blue-500/10 border-blue-500/20', ts: entrega.getTime() });
+             list.push({ id: o.id + '-prevista', tipo: 'INFO', knd: 'ORDEM', titulo: `Previsão: ${format(entrega, 'dd/MM/yy')}`, ordem: o, cor: 'text-blue-500', bg: 'bg-blue-500/10 border-blue-500/10', ts: entrega.getTime() });
           }
         } else if (isAtrasada) {
-           list.push({ id: o.id + '-atraso-passado', tipo: 'ATRASO', knd: 'ORDEM', titulo: `Atrasada Antiga (${format(entrega, 'dd/MM/yy')})`, ordem: o, cor: 'text-red-500', bg: 'bg-red-500/10 border-red-500/20', ts: entrega.getTime() });
+           list.push({ id: o.id + '-atraso-passado', tipo: 'ATRASO', knd: 'ORDEM', titulo: `Atrasada Antiga (${format(entrega, 'dd/MM/yy')})`, ordem: o, cor: 'text-red-500', bg: 'bg-red-500/10 border-red-500/10', ts: entrega.getTime() });
         }
       }
     });
@@ -155,7 +161,7 @@ export function NotificacoesBadge() {
             titulo: isOpen ? `Máquina Parada (${minutosPerdidos} min)` : `Produção Retomada (${minutosPerdidos} min de pausa)`,
             parada: { maquinaNome, motivo: p.motivo, inicioStr: timeStr, obs: p.observacoes || 'Sem observações' },
             cor: isOpen ? 'text-red-500' : 'text-emerald-500',
-            bg: isOpen ? 'bg-red-500/10 border-red-500/30' : 'bg-emerald-500/10 border-emerald-500/30',
+            bg: isOpen ? 'bg-red-500/10 border-red-500/15' : 'bg-emerald-500/10 border-emerald-500/15',
             ts: new Date(p.inicio).getTime()
           });
         }
@@ -169,7 +175,7 @@ export function NotificacoesBadge() {
             titulo: isOpen ? `Máquina Parada (${minutosPerdidos} min)` : `Retomada em ${format(inicio, 'dd/MM')} (${minutosPerdidos} min de pausa)`,
             parada: { maquinaNome, motivo: p.motivo, inicioStr: timeStr, obs: p.observacoes || 'Sem observações' },
             cor: isOpen ? 'text-red-500' : 'text-emerald-500',
-            bg: isOpen ? 'bg-red-500/10 border-red-500/30' : 'bg-emerald-500/10 border-emerald-500/30',
+            bg: isOpen ? 'bg-red-500/10 border-red-500/15' : 'bg-emerald-500/10 border-emerald-500/15',
             ts: new Date(p.inicio).getTime()
           });
         }
@@ -265,10 +271,14 @@ export function NotificacoesBadge() {
     if (o.maquinaId && !maquinas.some(m => m.id === o.maquinaId)) return false;
     
     // Check if it's an 'ATRASO' alert
-    if (startOfDay(parseISO(o.dataEntrega.split('T')[0])) < hoje) {
-      if (dismissedNotifs.includes(o.id + '-atraso') || dismissedNotifs.includes(o.id + '-atraso-passado')) return false;
-      return true;
-    }
+    try {
+      const d = typeof o.dataEntrega === 'string' ? parseISO(o.dataEntrega) : new Date(o.dataEntrega);
+      if (startOfDay(d) < hoje) {
+        if (dismissedNotifs.includes(o.id + '-atraso') || dismissedNotifs.includes(o.id + '-atraso-passado')) return false;
+        return true;
+      }
+    } catch (e) {}
+    return false;
     return false;
   }).length;
   
@@ -285,29 +295,29 @@ export function NotificacoesBadge() {
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <div className="relative flex items-center">
           <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="relative bg-slate-900/50 backdrop-blur-md border-slate-700/50 hover:bg-slate-800 text-slate-200">
+            <Button variant="outline" size="icon" className="relative bg-zinc-900/50 backdrop-blur-md border-zinc-700/50 hover:bg-zinc-800 text-zinc-200">
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-slate-950">
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-zinc-950">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </Button>
           </SheetTrigger>
         </div>
-        <SheetContent className="w-full sm:max-w-md bg-slate-950 border-slate-800 p-0 flex flex-col">
-          <SheetHeader className="p-6 pb-4 border-b border-slate-800 shrink-0 z-10 bg-slate-950">
-            <SheetTitle className="text-xl font-bold flex items-center justify-between text-slate-100">
+        <SheetContent className="w-full sm:max-w-md bg-zinc-950 border-zinc-800 p-0 flex flex-col">
+          <SheetHeader className="p-6 pb-4 border-b border-zinc-800 shrink-0 z-10 bg-zinc-950">
+            <SheetTitle className="text-xl font-bold flex items-center justify-between text-zinc-100">
               <span className="flex items-center gap-2">
                 <Bell className="h-5 w-5 text-indigo-400" /> Notificações do Co-Piloto
               </span>
             </SheetTitle>
               <div className="pt-4 flex flex-col items-start gap-2">
               <Select value={filterMode} onValueChange={setFilterMode}>
-                <SelectTrigger className="w-full bg-slate-900 border-slate-700 font-medium h-10">
+                <SelectTrigger className="w-full bg-zinc-900 border-zinc-700 font-medium h-10">
                   <SelectValue placeholder="Selecione um Periodo" />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-slate-700">
+                <SelectContent className="bg-zinc-900 border-zinc-700">
                   <SelectItem value="dia">Dia Específico (Calendário)</SelectItem>
                   <SelectItem value="7d">Últimos 7 Dias (Essa Semana)</SelectItem>
                   <SelectItem value="15d">Últimos 15 Dias</SelectItem>
@@ -321,12 +331,12 @@ export function NotificacoesBadge() {
                 <div className="flex items-center gap-2 w-full mt-1">
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" className="w-full justify-start text-left font-normal bg-slate-900 border-slate-700 hover:bg-slate-800">
+                      <Button variant="outline" className="w-full justify-start text-left font-normal bg-zinc-900 border-zinc-700 hover:bg-zinc-800">
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {format(selectedDate, "dd 'de' MMMM, yyyy", { locale: ptBR })}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 bg-slate-900 border-slate-800" align="start">
+                    <PopoverContent className="w-auto p-0 bg-zinc-900 border-zinc-800" align="start">
                       <CalendarUI
                         mode="single"
                         selected={selectedDate}
@@ -343,25 +353,25 @@ export function NotificacoesBadge() {
           
           <div className="flex-1 overflow-y-auto p-4 pt-6 space-y-4">
             {notificationsDoDia.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-48 text-slate-500 space-y-3">
+              <div className="flex flex-col items-center justify-center h-48 text-zinc-500 space-y-3">
                 <CheckCircle2 className="h-10 w-10 opacity-20" />
                 <p>Nenhuma notificação para esta data.</p>
               </div>
             ) : (
               <div className="space-y-4 pb-12">
                 {notificationsDoDia.map((n, i) => (
-                  <div key={n.id + '-' + i} className={`p-5 rounded-2xl border ${n.bg} transition-colors shadow-sm relative group`}>
+                  <div key={n.id + '-' + i} className={`p-5 rounded-sm border ${n.bg} transition-colors shadow-sm relative group`}>
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity text-slate-500 hover:text-rose-400 hover:bg-rose-500/10"
+                      className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10"
                       onClick={(e) => handleDismiss(n.id + '', e)}
                       title="Ocultar notificação"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                     <div className="flex items-start gap-4">
-                      <div className={`mt-0.5 ${n.cor} p-2 bg-slate-900/40 rounded-lg shadow-inner`}>
+                      <div className={`mt-0.5 ${n.cor} p-2 bg-zinc-900/40 rounded-sm shadow-inner`}>
                         {n.knd === 'ORDEM' && n.tipo === 'ATRASO' ? <AlertTriangle className="h-5 w-5" /> : 
                          n.knd === 'ORDEM' && n.tipo === '1_DIA' ? <Clock className="h-5 w-5" /> : 
                          n.knd === 'ORDEM' && n.tipo === 'OK' ? <CheckCircle2 className="h-5 w-5" /> : 
@@ -373,24 +383,24 @@ export function NotificacoesBadge() {
                       {n.knd === 'ORDEM' ? (
                         <div className="flex-1 space-y-2">
                           <p className={`text-sm font-bold tracking-wide uppercase ${n.cor}`}>{n.titulo}</p>
-                          <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-slate-300 mt-2">
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">OP</span> <span className="font-semibold text-slate-200">{n.ordem.op}</span></div>
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Máquina</span> <span className="font-semibold text-amber-400">{n.ordem.tearAtribuido?.replace('TEAR-', 'Tear ')} (Boca {n.ordem.numeroBoca})</span></div>
-                            <div className="col-span-2 bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Cliente / Destino</span> <span className="font-semibold text-slate-200">{n.ordem.cliente || 'Consumo Interno'}</span></div>
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Referência</span> <span className="font-semibold text-slate-200">{n.ordem.referencia || 'N/A'}</span></div>
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Cor</span> <span className="font-semibold flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full inline-block border border-slate-600" style={{ backgroundColor: n.ordem.cor }}></span>{n.ordem.cor || 'N/A'}</span></div>
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Volume</span> <span className="text-rose-400 font-bold">{n.ordem.metros}m</span></div>
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Prazo Data</span> <span className="font-bold text-slate-200">{n.ordem.dataEntrega?.split('T')[0]?.split('-').reverse().join('/')}</span></div>
+                          <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-zinc-300 mt-2">
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">OP</span> <span className="font-semibold text-zinc-200">{n.ordem.op}</span></div>
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Máquina</span> <span className="font-semibold text-amber-400">{n.ordem.tearAtribuido?.replace('TEAR-', 'Tear ')} (Boca {n.ordem.numeroBoca})</span></div>
+                            <div className="col-span-2 bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Cliente / Destino</span> <span className="font-semibold text-zinc-200">{n.ordem.cliente || 'Consumo Interno'}</span></div>
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Referência</span> <span className="font-semibold text-zinc-200">{n.ordem.referencia || 'N/A'}</span></div>
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Cor</span> <span className="font-semibold flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full inline-block border border-zinc-600" style={{ backgroundColor: n.ordem.cor }}></span>{n.ordem.cor || 'N/A'}</span></div>
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Volume</span> <span className="text-rose-400 font-bold">{n.ordem.metros}m</span></div>
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Prazo Data</span> <span className="font-bold text-zinc-200">{n.ordem.dataEntrega ? format(new Date(n.ordem.dataEntrega), 'dd/MM/yyyy') : 'N/A'}</span></div>
                           </div>
                         </div>
                       ) : (
                         <div className="flex-1 space-y-2">
                           <p className={`text-sm font-bold tracking-wide uppercase ${n.cor}`}>{n.titulo}</p>
-                          <div className="flex flex-col gap-2 text-xs text-slate-300 mt-2">
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Tear</span> <span className="font-semibold text-slate-200">{n.parada.maquinaNome}</span></div>
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Início da Parada</span> <span className="font-semibold text-slate-200">{n.parada.inicioStr}</span></div>
-                            <div className="bg-slate-900/40 p-2 rounded-md"><span className="text-slate-500 uppercase text-[10px] font-bold block mb-1">Causa Declarada</span> <span className="font-semibold text-slate-200">{n.parada.motivo}</span></div>
-                            <div className="bg-slate-900/30 p-2 rounded-md border-l border-slate-700 mt-1 italic text-slate-400 text-[11px] leading-relaxed">
+                          <div className="flex flex-col gap-2 text-xs text-zinc-300 mt-2">
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Tear</span> <span className="font-semibold text-zinc-200">{n.parada.maquinaNome}</span></div>
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Início da Parada</span> <span className="font-semibold text-zinc-200">{n.parada.inicioStr}</span></div>
+                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Causa Declarada</span> <span className="font-semibold text-zinc-200">{n.parada.motivo}</span></div>
+                            <div className="bg-zinc-900/15 p-2 rounded-md border-l border-zinc-700 mt-1 italic text-zinc-400 text-[11px] leading-relaxed">
                               " {n.parada.obs} "
                             </div>
                           </div>
@@ -414,7 +424,7 @@ export function NotificacoesBadge() {
             return (
               <div
                 key={n.id}
-                className="pointer-events-auto relative rounded-2xl overflow-hidden shadow-2xl border animate-in slide-in-from-bottom-4 fade-in duration-300"
+                className="pointer-events-auto relative rounded-sm overflow-hidden shadow-sm border animate-in slide-in-from-bottom-4 fade-in duration-300"
                 style={{
                   background: 'rgba(10,10,14,0.97)',
                   borderColor: isCritical ? 'rgba(239,68,68,0.35)' : 'rgba(71,85,105,0.5)',
@@ -424,7 +434,7 @@ export function NotificacoesBadge() {
                 }}
               >
                 {/* Barra de progresso */}
-                <div className="absolute top-0 left-0 h-0.5 w-full bg-slate-800">
+                <div className="absolute top-0 left-0 h-0.5 w-full bg-zinc-800">
                   <div
                     className="h-full"
                     style={{
@@ -437,17 +447,17 @@ export function NotificacoesBadge() {
                   />
                 </div>
                 <div className="flex items-start gap-3 p-4 pt-5">
-                  <div className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${n.bg}`}>
+                  <div className={`shrink-0 w-9 h-9 rounded-sm flex items-center justify-center ${n.bg}`}>
                     {n.knd === 'PARADA' || n.tipo === 'ATRASO' || n.tipo === 'HOJE'
                       ? <AlertTriangle className={`w-4 h-4 ${n.cor}`} />
                       : <Clock className={`w-4 h-4 ${n.cor}`} />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className={`text-xs font-black uppercase tracking-widest mb-0.5 ${n.cor}`}>{n.titulo}</p>
-                    <p className="text-sm font-semibold text-slate-200 truncate">
+                    <p className="text-sm font-semibold text-zinc-200 truncate">
                       {n.knd === 'PARADA' ? n.parada.maquinaNome : n.ordem?.cliente || 'Sem cliente'}
                     </p>
-                    <p className="text-xs text-slate-500 mt-0.5 truncate">
+                    <p className="text-xs text-zinc-500 mt-0.5 truncate">
                       {n.knd === 'PARADA'
                         ? `Motivo: ${n.parada.motivo}`
                         : `OP ${n.ordem?.op} · ${n.ordem?.referencia || '—'} · ${n.ordem?.metros}m`}
@@ -455,7 +465,7 @@ export function NotificacoesBadge() {
                   </div>
                   <button
                     onClick={(e) => { e.stopPropagation(); removePopup(n.id); handleDismiss(n.id, e); }}
-                    className="shrink-0 mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center text-slate-600 hover:text-white hover:bg-slate-700 transition-colors"
+                    className="shrink-0 mt-0.5 w-6 h-6 rounded-sm flex items-center justify-center text-zinc-600 hover:text-white hover:bg-zinc-700 transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -468,13 +478,13 @@ export function NotificacoesBadge() {
 
       {/* BIG NOTIFICATION MODAL EXECUTIVO */}
       <Dialog open={bigAlertOpen} onOpenChange={setBigAlertOpen}>
-        <DialogContent className="sm:max-w-3xl bg-[#0f1115] border-rose-600/30 shadow-[0_0_80px_rgba(225,29,72,0.15)] rounded-xl">
+        <DialogContent className="sm:max-w-3xl bg-[#0f1115] border-rose-600/15 shadow-[0_0_80px_rgba(225,29,72,0.15)] rounded-sm">
           <DialogHeader className="pt-2">
-            <div className="mx-auto bg-rose-500/10 border border-rose-500/20 p-4 rounded-full mb-5 w-20 h-20 flex items-center justify-center">
+            <div className="mx-auto bg-rose-500/10 border border-rose-500/10 p-4 rounded-full mb-5 w-20 h-20 flex items-center justify-center">
               <AlertTriangle className="h-10 w-10 text-rose-500 drop-shadow-md" />
             </div>
-            <DialogTitle className="text-2xl text-center font-bold text-slate-100 tracking-tight">ALERTA DEADLINE P.C.P.</DialogTitle>
-            <DialogDescription className="text-center text-slate-400 mt-2 text-base">
+            <DialogTitle className="text-2xl text-center font-bold text-zinc-100 tracking-tight">ALERTA DEADLINE P.C.P.</DialogTitle>
+            <DialogDescription className="text-center text-zinc-400 mt-2 text-base">
               Identificamos ordens de produção reais com prazo de entrega finalizando <strong className="text-rose-400 font-semibold underline">AMANHÃ</strong>.
             </DialogDescription>
           </DialogHeader>
@@ -482,58 +492,58 @@ export function NotificacoesBadge() {
           <ScrollArea className="max-h-[55vh] mt-4 p-1 px-2">
             <div className="space-y-4">
               {bigAlertOrders.map(o => (
-                <div key={o.id} className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-5 flex flex-col sm:flex-row gap-5 justify-between items-start sm:items-center hover:bg-slate-800/50 transition-colors shadow-sm">
+                <div key={o.id} className="bg-zinc-900/60 border border-zinc-800/80 rounded-sm p-5 flex flex-col sm:flex-row gap-5 justify-between items-start sm:items-center hover:bg-zinc-800/50 transition-colors shadow-sm">
                   
                   <div className="flex-1 space-y-3.5 text-sm w-full">
                     {/* Header da Card (OP + Ref) */}
                     <div className="flex items-center gap-3">
-                      <span className="bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide">OP {o.op}</span>
-                      <span className="text-slate-100 font-semibold tracking-wide flex items-center gap-1.5 border-l border-slate-700 pl-3">
-                        <Box className="w-3.5 h-3.5 text-slate-500" />
+                      <span className="bg-indigo-500/15 border border-indigo-500/15 text-indigo-400 px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide">OP {o.op}</span>
+                      <span className="text-zinc-100 font-semibold tracking-wide flex items-center gap-1.5 border-l border-zinc-700 pl-3">
+                        <Box className="w-3.5 h-3.5 text-zinc-500" />
                         Ref: {o.referencia || 'Sem Ref.'}
                       </span>
                     </div>
                     
                     {/* Infos Principais */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3 text-slate-400 pt-1">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3 text-zinc-400 pt-1">
                       <div className="col-span-2 md:col-span-2 space-y-1">
-                        <p className="flex items-center gap-1.5 text-xs uppercase tracking-wider font-bold text-slate-600">Cliente</p>
-                        <p className="flex items-center gap-1.5 text-slate-300">
-                          <Building2 className="w-3.5 h-3.5 text-slate-500" />
+                        <p className="flex items-center gap-1.5 text-xs uppercase tracking-wider font-bold text-zinc-600">Cliente</p>
+                        <p className="flex items-center gap-1.5 text-zinc-300">
+                          <Building2 className="w-3.5 h-3.5 text-zinc-500" />
                           <span className="truncate">{o.cliente || 'Consumo Interno / N/A'}</span>
                         </p>
                       </div>
 
                       <div className="space-y-1">
-                        <p className="text-xs uppercase tracking-wider font-bold text-slate-600">Cor</p>
-                        <p className="flex items-center gap-2 text-slate-300">
-                          <span className="w-3 h-3 rounded-full border border-slate-600 shrink-0" style={{ backgroundColor: o.cor }}></span>
+                        <p className="text-xs uppercase tracking-wider font-bold text-zinc-600">Cor</p>
+                        <p className="flex items-center gap-2 text-zinc-300">
+                          <span className="w-3 h-3 rounded-full border border-zinc-600 shrink-0" style={{ backgroundColor: o.cor }}></span>
                           <span className="truncate">{o.cor || 'N/I'}</span>
                         </p>
                       </div>
 
                       <div className="space-y-1">
-                        <p className="text-xs uppercase tracking-wider font-bold text-slate-600">Produção</p>
+                        <p className="text-xs uppercase tracking-wider font-bold text-zinc-600">Produção</p>
                         <p className="text-rose-400 font-semibold text-base">{o.metros} <span className="text-xs text-rose-500/70">metros</span></p>
                       </div>
 
-                      <div className="col-span-2 border-t border-slate-800/60 pt-3 flex gap-4">
-                        <p className="text-slate-300"><span className="text-slate-500">Máquina:</span> {o.tearAtribuido}</p>
-                        <p className="text-slate-300"><span className="text-slate-500">Boca:</span> {o.numeroBoca}</p>
+                      <div className="col-span-2 border-t border-zinc-800/60 pt-3 flex gap-4">
+                        <p className="text-zinc-300"><span className="text-zinc-500">Máquina:</span> {o.tearAtribuido}</p>
+                        <p className="text-zinc-300"><span className="text-zinc-500">Boca:</span> {o.numeroBoca}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Datas */}
-                  <div className="text-right whitespace-nowrap bg-[#0a0a0c] px-5 py-4 rounded-xl border border-slate-800/60 shadow-inner flex flex-col gap-3 relative overflow-hidden shrink-0 min-w-[140px]">
+                  <div className="text-right whitespace-nowrap bg-[#0a0a0c] px-5 py-4 rounded-sm border border-zinc-800/60 shadow-inner flex flex-col gap-3 relative overflow-hidden shrink-0 min-w-[140px]">
                     <div className="absolute top-0 left-0 w-1 h-full bg-rose-500/50"></div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-0.5">Data Pedido</p>
-                      <p className="text-sm text-slate-300 font-medium">{o.dataEntrada?.split('T')[0]?.split('-').reverse().join('/')}</p>
+                      <p className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold mb-0.5">Data Pedido</p>
+                      <p className="text-sm text-zinc-300 font-medium">{o.dataEntrada ? format(new Date(o.dataEntrada), 'dd/MM/yyyy') : 'N/A'}</p>
                     </div>
-                    <div className="pt-2 mt-1 border-t border-slate-800/60">
+                    <div className="pt-2 mt-1 border-t border-zinc-800/60">
                       <p className="text-[10px] uppercase tracking-widest text-rose-500 font-bold mb-0.5">Data Entrega</p>
-                      <p className="text-base font-bold text-slate-100">{o.dataEntrega?.split('T')[0]?.split('-').reverse().join('/')}</p>
+                      <p className="text-base font-bold text-zinc-100">{o.dataEntrega ? format(new Date(o.dataEntrega), 'dd/MM/yyyy') : 'N/A'}</p>
                     </div>
                   </div>
                 </div>
@@ -541,8 +551,8 @@ export function NotificacoesBadge() {
             </div>
           </ScrollArea>
           
-          <DialogFooter className="mt-6 border-t border-slate-800/60 pt-5 sm:justify-center">
-            <Button onClick={() => setBigAlertOpen(false)} size="lg" className="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-900/20 font-bold tracking-wide transition-all h-12 px-10 rounded-xl">
+          <DialogFooter className="mt-6 border-t border-zinc-800/60 pt-5 sm:justify-center">
+            <Button onClick={() => setBigAlertOpen(false)} size="lg" className="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-900/10 font-bold tracking-wide transition-all h-12 px-10 rounded-sm">
               Entendido, prosseguir com PCP
             </Button>
           </DialogFooter>

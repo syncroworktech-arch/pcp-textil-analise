@@ -205,7 +205,7 @@ export default function CadastroProdutos() {
           ) : produtos && produtos.length > 0 ? (
             <div className="space-y-2">
               {produtos.map((produto: any) => (
-                <div key={produto.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent">
+                <div key={produto.id} className="flex items-center justify-between p-3 border rounded-sm hover:bg-accent">
                   <div className="flex-1">
                     <p className="font-medium">{produto.nome}</p>
                     <p className="text-sm text-muted-foreground">

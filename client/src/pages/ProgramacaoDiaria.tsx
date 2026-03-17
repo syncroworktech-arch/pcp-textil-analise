@@ -70,6 +70,7 @@ export default function ProgramacaoDiaria() {
   const registrarEdicaoManual = useRegistrarEdicaoManual();
   const criarMontagem = trpc.montagens.criar.useMutation();
   const removerMontagemPorOp = trpc.montagens.removerPorOp.useMutation();
+  const atualizarMontagemPorOp = trpc.montagens.atualizarPorOp.useMutation();
 
   const teares = maquinas || [];
   const [tearsSelecionados, setTearsSelecionados] = useState<number[]>([teares[0]?.id || 0]);
@@ -433,7 +434,7 @@ export default function ProgramacaoDiaria() {
     return (
       <td
         key={chave}
-        className={`border border-border p-1 text-xs cursor-pointer transition-all duration-150 ${cellAtrasadaClass} ${isEditando ? 'bg-accent/10 dark:bg-yellow-900/20' : 'hover:bg-accent/10 dark:hover:bg-yellow-900/20'
+        className={`border border-border p-1 text-xs cursor-pointer transition-all duration-150 ${cellAtrasadaClass} ${isEditando ? 'bg-accent/10 dark:bg-yellow-900/10' : 'hover:bg-accent/10 dark:hover:bg-yellow-900/10'
           } ${isAzul ? 'text-blue-600 dark:text-blue-400 font-normal' : (!isAtrasada ? 'font-bold' : '')
           }`}
         onClick={() => iniciarEdicaoCelula(ordem.id, campo, valor)}
@@ -455,7 +456,7 @@ export default function ProgramacaoDiaria() {
                         cancelarEdicaoCelula(ordem.id, campo);
                       }
                     }}
-                    className="h-6 text-xs px-2 py-1 bg-[#192E40]/30 dark:bg-slate-800 border border-border/30 rounded"
+                    className="h-6 text-xs px-2 py-1 bg-[#192E40]/15 dark:bg-zinc-800 border border-border/15 rounded"
                     onClick={(e) => e.stopPropagation()}
                   />
                 <span className="text-xs text-muted-foreground whitespace-nowrap">borracha</span>
@@ -496,7 +497,7 @@ export default function ProgramacaoDiaria() {
                       cancelarEdicaoCelula(ordem.id, campo);
                     }
                   }}
-                  className="h-8 text-sm px-2 py-1 bg-[#192E40] dark:bg-slate-900 border-2 border-primary/50 rounded text-foreground dark:text-white font-semibold"
+                  className="h-8 text-sm px-2 py-1 bg-[#192E40] dark:bg-zinc-900 border-2 border-primary/50 rounded text-foreground dark:text-white font-semibold"
                   autoFocus
                   onClick={(e) => e.stopPropagation()}
                 />
@@ -543,6 +544,7 @@ export default function ProgramacaoDiaria() {
       op: `${ordem.op}-DUP`,
       sequencia: maxSequencia,
       status: 'AGUARDANDO',
+      tipoProducao: 'REPOSICAO',
       tempoProducaoMinutos: 0,
       observacoes: '',
     };
@@ -668,11 +670,11 @@ export default function ProgramacaoDiaria() {
                       key={maq.id}
                       onClick={() => toggleTear(maq.id)}
                       className={`
-                      px-2 py-3 sm:px-3 sm:py-4 rounded-lg font-mono font-bold
+                      px-2 py-3 sm:px-3 sm:py-4 rounded-sm font-mono font-bold
                       transition-all duration-200 border-2 cursor-pointer flex flex-col items-center justify-center gap-0.5
                       ${tearsSelecionados.includes(maq.id)
-                          ? 'bg-blue-600 text-white border-primary/50 shadow-lg scale-105 hover:bg-blue-700'
-                          : 'bg-[#192E40]/50 text-foreground border-border/30 hover:bg-[#11AEBF]/30 hover:border-border/40'
+                          ? 'bg-blue-600 text-white border-primary/50 shadow-sm scale-105 hover:bg-blue-700'
+                          : 'bg-[#192E40]/50 text-foreground border-border/15 hover:bg-[#11AEBF]/15 hover:border-border/40'
                         }
                     `}
                       title={`${maq.nome || (maq.tipo + ' ' + maq.id)}`}
@@ -691,7 +693,7 @@ export default function ProgramacaoDiaria() {
           const ordensAtrasadas = ordens.filter(isOrdemAtrasada);
           if (ordensAtrasadas.length === 0) return null;
           return (
-            <Card className="rounded-xl border border-red-500/50 bg-red-500/5 shadow-[0_0_15px_rgba(239,68,68,0.1)] print:hidden overflow-hidden">
+            <Card className="rounded-sm border border-red-500/50 bg-red-500/5 shadow-[0_0_15px_rgba(239,68,68,0.1)] print:hidden overflow-hidden">
               <CardHeader className="bg-red-500/10 pb-3 p-4">
                 <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
                   <span className="relative flex h-3 w-3">
@@ -709,14 +711,14 @@ export default function ProgramacaoDiaria() {
                   {ordensAtrasadas.map(ord => {
                     const maquinaNome = teares.find(t => t.id === ord.maquinaId)?.nome || `Máquina ${ord.maquinaId}`;
                     return (
-                      <div key={`atraso-${ord.id}`} className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/50 rounded p-3 flex flex-col gap-1 text-sm shadow-sm transition-all hover:bg-red-50 dark:hover:bg-red-950/30">
+                      <div key={`atraso-${ord.id}`} className="bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 rounded p-3 flex flex-col gap-1 text-sm shadow-sm transition-all hover:bg-red-50 dark:hover:bg-red-950/15">
                         <div className="flex justify-between items-center w-full">
                           <span className="font-bold text-red-600 truncate">{maquinaNome} - Boca {ord.numeroBoca || 1}</span>
                           <span className="text-xs font-mono px-2 py-0.5 bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 rounded-full font-bold">{ord.dataEntrega ? formatarData(ord.dataEntrega) : '-'}</span>
                         </div>
                         <div className="flex justify-between items-center mt-1">
-                          <span className="font-mono text-slate-700 dark:text-slate-300 truncate w-[70%]" title={ord.cliente || ''}>CLI: {ord.cliente || '-'}</span>
-                          <span className="font-mono text-slate-700 dark:text-slate-300">OP: {ord.op}</span>
+                          <span className="font-mono text-zinc-700 dark:text-zinc-300 truncate w-[70%]" title={ord.cliente || ''}>CLI: {ord.cliente || '-'}</span>
+                          <span className="font-mono text-zinc-700 dark:text-zinc-300">OP: {ord.op}</span>
                         </div>
                       </div>
                     )
@@ -752,7 +754,7 @@ export default function ProgramacaoDiaria() {
                 <h1 className="text-xl font-bold font-mono mb-2">PROGRAMAÇÃO DIÁRIA - {maquina?.nome || tearId}</h1>
 
                 {/* Configurações da Máquina */}
-                <div className="text-sm mb-3 border-2 border-border/50 p-2 bg-[#192E40]/30">
+                <div className="text-sm mb-3 border-2 border-border/50 p-2 bg-[#192E40]/15">
                   <div className="grid grid-cols-4 gap-2 font-mono">
                     <div><strong>TIPO:</strong> {maquina?.tipo || 'N/A'}</div>
                     <div><strong>BOCAS:</strong> {maquina?.bocas || 'N/A'}</div>
@@ -828,7 +830,7 @@ export default function ProgramacaoDiaria() {
                                 }
                                 : { scale: 1, backgroundColor: "#ffffff" }
                             }
-                            className={`border-b hover:bg-gray-100 transition-colors ${isDragging ? 'opacity-50 bg-yellow-100' : ''} ${isDragOver ? 'bg-green-100 border-b-4 border-green-500' : ''} ${ordem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (ordem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (ordem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((ordem.status === 'FINALIZADO' || ordem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/30' : (ordem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${isPrimeira && idx > 0 ? 'border-t-2 border-t-black' : 'border-b-gray-300'}`}
+                            className={`border-b hover:bg-gray-100 transition-colors ${isDragging ? 'opacity-50 bg-yellow-100' : ''} ${isDragOver ? 'bg-green-100 border-b-4 border-green-500' : ''} ${ordem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (ordem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (ordem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((ordem.status === 'FINALIZADO' || ordem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (ordem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${isPrimeira && idx > 0 ? 'border-t-2 border-t-black' : 'border-b-gray-300'}`}
                           >
                             <td className="border border-black p-1 text-center cursor-move hover:bg-gray-200 print:hidden">
                               <GripVertical className="h-3 w-3 mx-auto text-black" />

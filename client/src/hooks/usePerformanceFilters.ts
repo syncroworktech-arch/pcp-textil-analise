@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useOrdens } from '@/contexts/OrdensContext';
 import { getTodosTeares } from '@/data/teares';
+import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear, format } from 'date-fns';
+import { DateRange } from 'react-day-picker';
 
 export interface PerformanceData {
   id: string;
@@ -17,8 +19,8 @@ export interface PerformanceData {
 
 export interface FilterState {
   selectedMachines: string[];
-  startDate: string;
-  endDate: string;
+  periodoRaw: string;
+  dateRange: DateRange | undefined;
 }
 
 export const usePerformanceFilters = () => {
@@ -27,9 +29,43 @@ export const usePerformanceFilters = () => {
 
   const [filters, setFilters] = useState<FilterState>({
     selectedMachines: [],
-    startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    endDate: new Date().toISOString().split('T')[0],
+    periodoRaw: 'mes',
+    dateRange: {
+      from: startOfMonth(new Date()),
+      to: endOfMonth(new Date()),
+    },
   });
+
+  const intervaloDatas = useMemo(() => {
+    const hoje = new Date();
+    let dtInicio, dtFim;
+
+    if (filters.periodoRaw === 'hoje') {
+      dtInicio = startOfDay(hoje);
+      dtFim = endOfDay(hoje);
+    } else if (filters.periodoRaw === 'customizado' && filters.dateRange?.from) {
+      dtInicio = startOfDay(filters.dateRange.from);
+      dtFim = endOfDay(filters.dateRange.to || filters.dateRange.from);
+    } else if (filters.periodoRaw === 'semana') {
+      dtInicio = startOfWeek(hoje, { weekStartsOn: 1 });
+      dtFim = endOfWeek(hoje, { weekStartsOn: 1 });
+    } else if (filters.periodoRaw === 'mes') {
+      dtInicio = startOfMonth(hoje);
+      dtFim = endOfMonth(hoje);
+    } else if (filters.periodoRaw === 'mes_passado') {
+      const mesPassado = subMonths(hoje, 1);
+      dtInicio = startOfMonth(mesPassado);
+      dtFim = endOfMonth(mesPassado);
+    } else if (filters.periodoRaw === 'ano') {
+      dtInicio = startOfYear(hoje);
+      dtFim = endOfYear(hoje);
+    } else { // tudo
+      dtInicio = new Date(0);
+      dtFim = new Date(hoje.getTime() + 100 * 365 * 24 * 60 * 60 * 1000);
+    }
+
+    return { inicio: dtInicio, fim: dtFim };
+  }, [filters.periodoRaw, filters.dateRange]);
 
   // Gerar dados de performance baseado em ordens reais
   const allData = useMemo(() => {
@@ -106,8 +142,10 @@ export const usePerformanceFilters = () => {
     const machineMatch =
       filters.selectedMachines.length === 0 ||
       filters.selectedMachines.includes(item.machine);
-    const dateMatch =
-      item.date >= filters.startDate && item.date <= filters.endDate;
+    
+    const itemDate = new Date(item.date);
+    const dateMatch = itemDate >= intervaloDatas.inicio && itemDate <= intervaloDatas.fim;
+    
     return machineMatch && dateMatch;
   });
 

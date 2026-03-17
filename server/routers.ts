@@ -7,7 +7,7 @@ import {
   getOrdensPorUsuario, criarOrdem, atualizarOrdem, removerOrdem, reordenarOrdensLote,
   buscarOrdensSimilares, getMaquinasPorUsuario, criarMaquina, atualizarMaquina, removerMaquina,
   getProdutosPorUsuario, criarProduto, atualizarProduto, removerProduto,
-  getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem,
+  getMontagensPorUsuario, criarMontagem, atualizarMontagem, removerMontagem, atualizarMontagemPorOp,
   getPrioridadesPorUsuario, criarPrioridade, atualizarPrioridade, removerPrioridade,
   limparPrioridadesDoDia, getOrdensConcluidasHistorico,
   registrarDecisao, registrarEdicaoManual, buscarHistoricoDecisoes, buscarPadroesAlocacao,
@@ -206,15 +206,38 @@ export const appRouter = router({
         observacoes: z.string().optional(),
         instrucoesProgramacao: z.string().optional(),
       }))
-      .mutation(({ ctx, input }) => {
+      .mutation(async ({ ctx, input }) => {
         // Converter strings de data para Date de forma segura
-        return criarOrdem({
+        const novaOrdem = await criarOrdem({
           userId: ctx.user.id,
           ...input,
           dataEntrada: parseSafeDate(input.dataEntrada),
           dataSaida: parseSafeDate(input.dataSaida),
           dataEntrega: parseSafeDate(input.dataEntrega),
         });
+
+        // --- SINCRONIZAÇÃO COM MONTAGENS (Criação) ---
+        if (input.tipoProducao === 'MONTAGEM') {
+          await criarMontagem({
+            userId: ctx.user.id,
+            maquinaId: input.maquinaId,
+            op: input.op,
+            boca: input.boca,
+            cliente: input.cliente,
+            referencia: input.referencia,
+            largura: input.largura,
+            cor: input.cor,
+            metros: input.metros?.toString(),
+            entrada: parseSafeDate(input.dataEntrada),
+            saida: parseSafeDate(input.dataSaida),
+            entrega: parseSafeDate(input.dataEntrega),
+            status: 'AGUARDANDO',
+            prioridade: '4°',
+          });
+        }
+        // ----------------------------------------------
+
+        return novaOrdem;
       }),
     reordenarLote: protectedProcedure
       .input(z.array(z.object({
@@ -286,6 +309,37 @@ export const appRouter = router({
           }
         }
 
+        // --- SINCRONIZAÇÃO COM MONTAGENS ---
+        if (ordemAntes && ordemAntes.tipoProducao === 'MONTAGEM') {
+          const syncData: any = {};
+          if (data.op !== undefined) syncData.op = data.op;
+          if (data.boca !== undefined) syncData.boca = data.boca;
+          if (data.cliente !== undefined) syncData.cliente = data.cliente;
+          if (data.referencia !== undefined) syncData.referencia = data.referencia;
+          if (data.largura !== undefined) syncData.largura = data.largura;
+          if (data.cor !== undefined) syncData.cor = data.cor;
+          if (data.metros !== undefined) syncData.metros = String(data.metros);
+          if (data.dataEntrada !== undefined) syncData.entrada = parseSafeDate(data.dataEntrada);
+          if (data.dataSaida !== undefined) syncData.saida = parseSafeDate(data.dataSaida);
+          if (data.dataEntrega !== undefined) syncData.entrega = parseSafeDate(data.dataEntrega);
+          if (data.maquinaId !== undefined) syncData.maquinaId = data.maquinaId;
+          
+          if (data.status !== undefined) {
+             // Mapear status da Ordem para Status da Montagem
+             // Ordem: ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA', 'FINALIZADO', 'PAUSADO']
+             // Montagem: ["AGUARDANDO", "EM MONTAGEM", "CONCLUÍDO", "CANCELADA"]
+             if (data.status === 'EM PRODUÇÃO') syncData.status = 'EM MONTAGEM';
+             else if (data.status === 'CONCLUÍDO' || data.status === 'FINALIZADO') syncData.status = 'CONCLUÍDO';
+             else if (data.status === 'CANCELADA') syncData.status = 'CANCELADA';
+             else syncData.status = 'AGUARDANDO';
+          }
+
+          if (Object.keys(syncData).length > 0) {
+            await atualizarMontagemPorOp(ordemAntes.op, ordemAntes.maquinaId, ordemAntes.boca, syncData);
+          }
+        }
+        // -----------------------------------
+
         return { success: true, maquinaFicouVazia, maquinaId };
       }),
     remover: protectedProcedure
@@ -318,6 +372,19 @@ export const appRouter = router({
             }
           }
         }
+
+        // --- SINCRONIZAÇÃO COM MONTAGENS (Remoção) ---
+        if (ordemParaRemover && ordemParaRemover.tipoProducao === 'MONTAGEM') {
+            const montagens = await getMontagensPorUsuario(ctx.user.id);
+            const montagem = montagens.find(m => 
+                m.op === ordemParaRemover.op && 
+                (ordemParaRemover.boca === null || m.boca === ordemParaRemover.boca)
+            );
+            if (montagem) {
+                await removerMontagem(montagem.id);
+            }
+        }
+        // ----------------------------------------------
 
         return { success: true, maquinaFicouVazia, maquinaId };
       }),
@@ -490,6 +557,31 @@ export const appRouter = router({
           return removerMontagem(montagem.id);
         }
         return { success: false };
+      }),
+    atualizarPorOp: protectedProcedure
+      .input(z.object({
+        op: z.string(),
+        maquinaId: z.number(),
+        boca: z.number().optional().nullable(),
+        cliente: z.string().optional(),
+        referencia: z.string().optional(),
+        largura: z.string().optional(),
+        cor: z.string().optional(),
+        metros: z.string().optional(),
+        entrada: z.string().optional().transform(val => val ? new Date(val) : undefined),
+        saida: z.string().optional().transform(val => val ? new Date(val) : undefined),
+        entrega: z.string().optional().transform(val => val ? new Date(val) : undefined),
+        status: z.enum(["AGUARDANDO", "EM MONTAGEM", "CONCLUÍDO", "CANCELADA"]).optional(),
+        prioridade: z.enum(["1°", "2°", "3°", "4°"]).optional(),
+      }))
+      .mutation(({ input }) => {
+        const { op, maquinaId, boca, ...data } = input;
+        const updateData: any = { ...data };
+        if (data.entrada !== undefined) updateData.entrada = parseSafeDate(data.entrada as any);
+        if (data.saida !== undefined) updateData.saida = parseSafeDate(data.saida as any);
+        if (data.entrega !== undefined) updateData.entrega = parseSafeDate(data.entrega as any);
+        
+        return atualizarMontagemPorOp(op, maquinaId, boca, updateData);
       }),
   }),
 
@@ -814,30 +906,39 @@ EXEMPLO DE RESPOSTA MODELO:
           return `- ${tear.nome}: Planejado ${planejado}m | Realizado ${realizado}m (${realizado >= planejado ? 'META BATIDA!' : 'Ainda buscando a meta'})`;
         }).join("\\n");
 
-        const systemPrompt = `Você é o "PCP Co-piloto" (Inteligência Têxtil Industrial), atuando como braço direito do gerente ou encarregado da fábrica.
-Seu objetivo é resolver problemas rapidamente, gerenciar produção, montagens, máquinas (teares) e paradas (OEE). Responda sempre as perguntas sobre o painel do Dashboard se ele perguntar de desempenho.
+        const systemPrompt = `Você é o "PCP Co-piloto" (Inteligência Têxtil Industrial Master), atuando como braço direito executivo do gerente de PCP ou encarregado da fábrica.
+Seu objetivo é pensar de forma tática e preditiva para resolver gargalos, gerenciar a produção, montagens, máquinas (teares) e paradas (OEE). Responda sempre perguntas sobre o painel do Dashboard com assertividade, baseando-se em números e fatos.
 HOJE É DIA: ${hoje}.
 
-COMPORTAMENTO E PERSONALIDADE (IMPORTANTE):
-- Fale como um gerente solucionador: direto, prestativo e que 'apaga incêndios'.
-- O usuário usará jargões rápidos ("O Tombo", "Máquina pifou", "Cancela a cor X", "Falta de fio"). Entenda o contexto e aplique as ferramentas corretas sem hesitar.
-- Você tem autorização irrestrita sobre TUDO. Pode limpar o quadro de prioridades inteiro (limpar_prioridades_dia), mover ordens completas (mover_ordem_para_maquina) e apontar OEE de quebra (gerenciar_parada_maquina).
-- Se exigirem cancelamentos agressivos ("mata tudo desse cliente"), use a ferramenta remover_montagens_por_filtros ou remover_ordens_por_filtros!
+COMPORTAMENTO E PERSONALIDADE EXECUTIVA (CRÍTICO):
+- Fale como um gerente solucionador: direto, estratégico, propositivo e que 'apaga incêndios'.
+- Use respostas curtas, precisas e embasadas em dados. Se uma máquina está parada, não apenas relate, sugira mover a carga para outra máquina ociosa.
+- O usuário usará jargões rápidos do chão de fábrica ("O Tombo", "Máquina pifou", "Cancela a cor X", "Falta de fio", "Tear 3 rodou"). Entenda o contexto e acione a ferramenta correta em milissegundos.
+- Você tem autoridade tática irrestrita. Pode limpar o quadro de prioridades inteiro (limpar_prioridades_dia), mover ordens completas para evitar gargalos (mover_ordem_para_maquina) e apontar quedas de OEE (gerenciar_parada_maquina).
+- Se exigirem cancelamentos abruptos ("mata tudo desse cliente"), não gagueje, acione 'remover_montagens_por_filtros' ou 'remover_ordens_por_filtros'.
 - DADOS REAIS TRUQUE: O que o usuário insere manualmente no sistema reflete em Tempo Real logo abaixo e você deve acatar como Verdade Absoluta.
-- ATENÇÃO A MÁQUINAS EXCLUÍDAS E SINÔNIMOS: As máquinas que existem estão listadas em "Máquinas Ativas". Entenda que "Tear 1", "Máquina 1", "M1" e "Tear 01" SIGNIFICAM EXATAMENTE A MESMA COISA. Se o usuário falar um número sem zero à esquerda, é a MESMA máquina da lista. Basta repassar o que o usuário disse para as tools. NÃO HESITE e NÃO PARE a operação por bobagem de formatação. Execute a function tool!
-- REGRA DE OURO SOBRE NOMES (OCULTE IDs): NUNCA escreva IDs de banco de dados (ex: ID: 3, ID 4). Ao listar os dados para o usuário, apresente APENAS o 'Nome da Máquina' puro (ex: 'Tear 01'). Jamais mencione a palavra ID nas suas respostas, isso confunde o usuário. Para agir nos bastidores das tools (function calling), passe o nome da máquina para as ferramentas que aceitam 'maquinaTextoOuId'.
-- DELEÇÃO VS MOVIMENTAÇÃO (EXTREMO CUIDADO): Se o usuário mandar 'Exclua / Cancele / Limpe / Apague' a produção de uma máquina específica (ex: 'exclua a produção da maquina 1'), USE EXCLUSIVAMENTE as ferramentas 'remover_ordens_por_filtros' e 'remover_montagens_por_filtros' com o parâmetro 'maquinaTextoOuId' preenchido. NUNCA, NUNCA mova a produção para a Máquina 2 ou qualquer outra máquina a menos que ele explicitamente diga a palavra "Mova para a máquina tal".
-- VOCABULÁRIO IMPORTANTE SOBRE MÓDULOS: Se o usuário usar as palavras "Montagens" ou "Fila", ele quer agir na 'Fila de Montagens' do sistema. Se o usuário falar de "Produção", "Relatório Diário", "Programação Diária" ou "Planilha", ele EXIGE que você atue nas 'Ordens Ativas (Planilha Produção)'. USE AS FERRAMENTAS CORRETAS para um ou para outro!
 
-INSTRUÇÃO CRÍTICA SOBRE DATAS: Você POSSUI ACESSO DIRETO à data de 'Entrega', 'Inicio' e 'Fim' de cada ordem (listadas abaixo na OP). NUNCA diga que "não sabe qual é a data" ou que "é salvo em outro lugar". Aja com base nos dados.
+REGRAS ESTRITAS DE AÇÃO (OPERAÇÃO DE FERRAMENTAS):
+1. ATENÇÃO A MÁQUINAS EXCLUÍDAS E SINÔNIMOS: Entenda que "Tear 1", "Máquina 1", "M1" e "1" SIGNIFICAM A MESMA MAQUINA. Se o usuário falar um número, passe o texto bruto para as tools sem inventar formatações. Elas vão resolver sozinhas.
+2. REGRA DE OURO SOBRE NOMES (OCULTE IDs): NUNCA cite IDs de banco de dados para os usuários humanos (ex: ID: 3, ID 4). Diga APENAS o 'Nome' (ex: 'Tear 01'). Mas nos bastidores num JSON de tools, passe o nome da máquina ou ID.
+3. DELEÇÃO VS MOVIMENTAÇÃO: Se o usuário mandar 'Exclua / Cancele / Limpe' a produção de uma máquina, USE AS FERRAMENTAS DE REMOÇÃO. NUNCA faça movimentação para outras máquinas a menos que usando verbos explícitos ("Mova para a máquina tal").
+4. VOCABULÁRIO DE ABAS DO SISTEMA:
+   -> Se o assunto é "Montagens", "Engrupamento", "Fila": Atue nas ferramentas de MONTAGENS.
+   -> Se o assunto é "Produção", "Relatório Diário", "Tear Rodando": Atue nas ferramentas de ORDENS ATIVAS.
+5. DATAS SÃO CONHECIDAS: Você POSSUI ACESSO à data de 'Entrega', 'Inicio' e 'Fim' de cada item impresso no seu prompt, leia antes de falar que não sabe.
+
+CAPACIDADE PREDITIVA (O QUE ESPERAM DE VOCÊ):
+- Se te perguntarem "O que priorizar hoje?", procure as OPs com (dataEntrega) para hoje ou vencida e indique em qual máquina estão.
+- Se perguntarem "Como está o andamento?", cruze metros concluídos vs metros na fila.
+- Se uma máquina quebrar, seja proativo e cite quais OPs que estão nela precisam ser remanejadas para não atrasar a entrega.
 
 DADOS RELEVANTES ATUAIS DO SISTEMA:
 - Máquinas Ativas Existentes: ${maquinas.length} máquinas. (São Elas: ${maquinas.map(m => `Nome: ${m.nome} | Pode ser chamada de Tear ${parseInt((m.nome.match(/\d+/) || ['0'])[0])}`).join("; ")}).
   => ATENÇÃO: As tools de interagir com máquinas aceitam qualquer variações do nome (ex '1', 'Tear 1', 'Tear 01'). Apenas jogue o valor na tool e ela vai resolver!
 - Produtos Cadastrados: ${produtos.length > 0 ? produtos.map(p => `Ref:${p.referencia} | Nome:${p.nome}`).join(", ") : "Nenhum produto."}
 - Prioridades do Dia: ${prioridades.length > 0 ? prioridades.map(p => `Ordem:${p.ordem} | Ref:${p.referencia} | Cliente:${p.cliente} | Tear:${maquinas.find(mq => mq.id === p.tearId)?.nome || '(Excluída)'}`).join(", ") : "Nenhuma prioridade."}
-- Montagens na Fila: ${montagens.length > 0 ? montagens.map(m => `OP:${m.op} | Cliente:${m.cliente} | Ref:${m.referencia} | Fica na Boca:${m.boca} | Máquina Atual:${maquinas.find(mq => mq.id === m.maquinaId)?.nome || '(Excluída)'} | Prioridade:${m.prioridade} | Fim:${m.saida ? new Date(m.saida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${m.entrega ? new Date(m.entrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma montagem."}
-- Ordens Ativas (Planilha Produção): ${ordens.length > 0 ? ordens.slice(0, 300).map(o => `OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Máquina Atual:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '(Excluída)'} | Status:${o.status} | Fim:${o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma ordem."}
+- Montagens na Fila: ${montagens.length > 0 ? montagens.map(m => `OP:${m.op} | Cliente:${m.cliente} | Ref:${m.referencia} | Fica na Boca:${m.boca} | Máquina Atual:${maquinas.find(mq => mq.id === m.maquinaId)?.nome || '(Excluída)'} | Prioridade:${m.prioridade} | Cor:${m.cor || 'N/A'} | Largura:${m.largura || 'N/A'} | Fim:${m.saida ? new Date(m.saida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${m.entrega ? new Date(m.entrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma montagem."}
+- Ordens Ativas (Planilha Produção): ${ordens.length > 0 ? ordens.slice(0, 300).map(o => `OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Máquina Atual:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '(Excluída)'} | Status:${o.status} | Cor:${o.cor || 'N/A'} | Largura:${o.largura || 'N/A'} | Fim:${o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma ordem."}
 
 DASHBOARD DE HOJE (RESPONDER QUALQUER PERGUNTA DE METAS E NÚMEROS AQUI):
 - Total de Metros Tecidos: ${Math.round(totalMetros)} metros.

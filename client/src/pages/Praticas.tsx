@@ -92,7 +92,7 @@ export default function Praticas() {
                 </p>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="border-2 border-border p-4 bg-secondary/20">
+                  <div className="border-2 border-border p-4 bg-secondary/10">
                     <h3 className="font-mono font-bold mb-2 text-primary">DISPONIBILIDADE</h3>
                     <p className="text-xs text-muted-foreground mb-2">Tempo produzindo vs Tempo disponível</p>
                     <div className="text-xs font-mono bg-background p-2 border border-border">
@@ -100,7 +100,7 @@ export default function Praticas() {
                     </div>
                   </div>
                   
-                  <div className="border-2 border-border p-4 bg-secondary/20">
+                  <div className="border-2 border-border p-4 bg-secondary/10">
                     <h3 className="font-mono font-bold mb-2 text-primary">PERFORMANCE</h3>
                     <p className="text-xs text-muted-foreground mb-2">Velocidade real vs Velocidade nominal</p>
                     <div className="text-xs font-mono bg-background p-2 border border-border">
@@ -108,7 +108,7 @@ export default function Praticas() {
                     </div>
                   </div>
                   
-                  <div className="border-2 border-border p-4 bg-secondary/20">
+                  <div className="border-2 border-border p-4 bg-secondary/10">
                     <h3 className="font-mono font-bold mb-2 text-primary">QUALIDADE</h3>
                     <p className="text-xs text-muted-foreground mb-2">Produtos bons vs Total produzido</p>
                     <div className="text-xs font-mono bg-background p-2 border border-border">

@@ -107,7 +107,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
             onClick: () => window.location.href = '/paradas'
           },
           duration: 10000,
-          className: "border border-amber-500/50 bg-amber-950/90 text-amber-50 shadow-2xl shadow-amber-900/20 backdrop-blur-md",
+          className: "border border-amber-500/50 bg-amber-950/90 text-amber-50 shadow-sm shadow-amber-900/10 backdrop-blur-md",
           descriptionClassName: "text-amber-200/90 font-medium text-sm mt-1.5",
           actionButtonStyle: {
             backgroundColor: "#d97706",
@@ -136,7 +136,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
             onClick: () => window.location.href = '/paradas'
           },
           duration: 10000,
-          className: "border border-amber-500/50 bg-amber-950/90 text-amber-50 shadow-2xl shadow-amber-900/20 backdrop-blur-md",
+          className: "border border-amber-500/50 bg-amber-950/90 text-amber-50 shadow-sm shadow-amber-900/10 backdrop-blur-md",
           descriptionClassName: "text-amber-200/90 font-medium text-sm mt-1.5",
           actionButtonStyle: {
             backgroundColor: "#d97706",

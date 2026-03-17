@@ -72,7 +72,7 @@ export default function Register() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-[#0A0A0B] relative overflow-hidden py-12">
+        <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden py-12">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-3xl h-[400px] bg-sky-500/10 blur-[120px] rounded-full pointer-events-none" />
             <div className="absolute bottom-0 right-1/4 w-[500px] h-[300px] bg-indigo-500/10 blur-[100px] rounded-full pointer-events-none" />
 
@@ -82,28 +82,28 @@ export default function Register() {
                     <h1 className="text-3xl font-sans font-bold tracking-tight mb-2 text-white">
                         PCP CO-PILOTO
                     </h1>
-                    <p className="text-[15px] font-medium text-slate-400">
+                    <p className="text-[15px] font-medium text-zinc-400">
                         Crie sua conta para começar
                     </p>
                 </div>
 
-                <div className="bg-slate-950/80 backdrop-blur-xl border border-slate-800/60 rounded-2xl p-8 shadow-2xl">
+                <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/60 rounded-sm p-8 shadow-sm">
                     <div className="space-y-6">
                         <div>
-                            <h2 className="text-2xl font-sans font-bold mb-1.5 text-slate-100 mt-2">Nova Conta</h2>
-                            <p className="text-[14px] text-slate-400">
+                            <h2 className="text-2xl font-sans font-bold mb-1.5 text-zinc-100 mt-2">Nova Conta</h2>
+                            <p className="text-[14px] text-zinc-400">
                                 Preencha os dados abaixo para se cadastrar
                             </p>
                         </div>
 
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="name" className="text-slate-300">Nome</Label>
+                                <Label htmlFor="name" className="text-zinc-300">Nome</Label>
                                 <Input
                                     id="name"
                                     type="text"
                                     placeholder="Seu nome completo ou da empresa"
-                                    className="bg-slate-900/50 border-slate-700 text-slate-200 placeholder:text-slate-500 rounded-xl"
+                                    className="bg-zinc-900/50 border-zinc-700 text-zinc-200 placeholder:text-zinc-500 rounded-sm"
                                     {...form.register("name")}
                                 />
                                 {form.formState.errors.name && (
@@ -111,12 +111,12 @@ export default function Register() {
                                 )}
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="email" className="text-slate-300">E-mail</Label>
+                                <Label htmlFor="email" className="text-zinc-300">E-mail</Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     placeholder="seu@email.com"
-                                    className="bg-slate-900/50 border-slate-700 text-slate-200 placeholder:text-slate-500 rounded-xl"
+                                    className="bg-zinc-900/50 border-zinc-700 text-zinc-200 placeholder:text-zinc-500 rounded-sm"
                                     {...form.register("email")}
                                 />
                                 {form.formState.errors.email && (
@@ -124,12 +124,12 @@ export default function Register() {
                                 )}
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="password" className="text-slate-300">Senha</Label>
+                                <Label htmlFor="password" className="text-zinc-300">Senha</Label>
                                 <Input
                                     id="password"
                                     type="password"
                                     placeholder="••••••••"
-                                    className="bg-slate-900/50 border-slate-700 text-slate-200 placeholder:text-slate-500 rounded-xl"
+                                    className="bg-zinc-900/50 border-zinc-700 text-zinc-200 placeholder:text-zinc-500 rounded-sm"
                                     {...form.register("password")}
                                 />
                                 {form.formState.errors.password && (
@@ -137,12 +137,12 @@ export default function Register() {
                                 )}
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="confirmPassword" className="text-slate-300">Confirmar Senha</Label>
+                                <Label htmlFor="confirmPassword" className="text-zinc-300">Confirmar Senha</Label>
                                 <Input
                                     id="confirmPassword"
                                     type="password"
                                     placeholder="••••••••"
-                                    className="bg-slate-900/50 border-slate-700 text-slate-200 placeholder:text-slate-500 rounded-xl"
+                                    className="bg-zinc-900/50 border-zinc-700 text-zinc-200 placeholder:text-zinc-500 rounded-sm"
                                     {...form.register("confirmPassword")}
                                 />
                                 {form.formState.errors.confirmPassword && (
@@ -153,14 +153,14 @@ export default function Register() {
                             <Button
                                 type="submit"
                                 disabled={registerMutation.isPending}
-                                className="w-full h-12 mt-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl shadow-lg shadow-sky-900/50 font-semibold"
+                                className="w-full h-12 mt-2 bg-sky-600 hover:bg-sky-500 text-white rounded-sm shadow-sm shadow-sky-900/50 font-semibold"
                             >
                                 {registerMutation.isPending ? "Criando conta..." : "Criar Conta"}
                             </Button>
                         </form>
 
                         <div className="text-center mt-4">
-                            <span className="text-sm text-slate-400">
+                            <span className="text-sm text-zinc-400">
                                 Já tem uma conta?{" "}
                                 <Link href="/login">
                                     <span className="text-sky-400 hover:text-sky-300 font-medium cursor-pointer transition-colors">

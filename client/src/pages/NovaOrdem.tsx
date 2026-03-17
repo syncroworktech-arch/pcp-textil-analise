@@ -504,25 +504,6 @@ export default function NovaOrdem() {
       };
 
       await adicionarOrdem(novaOrdem);
-
-      if (tipoProducao === 'MONTAGEM') {
-        const maquinaId = parseInt(tearEditado?.replace('TEAR-', '') || '1');
-        await criarMontagemMutation.mutateAsync({
-          maquinaId,
-          op: novaOrdem.op,
-          boca: boca,
-          cliente: novaOrdem.cliente,
-          referencia: novaOrdem.referencia,
-          largura: novaOrdem.largura.toString(),
-          cor: novaOrdem.cor,
-          metros: novaOrdem.metros.toString(),
-          entrada: novaOrdem.dataEntrada || undefined,
-          saida: novaOrdem.dataSaida || undefined,
-          entrega: novaOrdem.dataEntrega || undefined,
-          status: editData.montagemStatus || 'AGUARDANDO',
-          prioridade: editData.montagemPrioridade || '3°',
-        });
-      }
     }
 
     // REGISTRAR DECISÃO NA IA para aprendizado
@@ -577,7 +558,7 @@ export default function NovaOrdem() {
                   <button
                     onClick={resetForm}
                     title="Limpar e iniciar nova programação"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold font-mono text-slate-400 hover:text-white hover:bg-slate-700/60 border border-slate-700/50 hover:border-slate-500 transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-bold font-mono text-zinc-400 hover:text-white hover:bg-zinc-700/60 border border-zinc-700/50 hover:border-zinc-500 transition-all"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     NOVA PROG.
@@ -586,7 +567,7 @@ export default function NovaOrdem() {
               </CardHeader>
               <CardContent className="pt-4 md:pt-6 space-y-5 md:space-y-6 p-4 md:p-8">
                 {/* OP e Cliente */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-sm">
                   <div>
                     <Label className="font-mono font-bold text-xs md:text-sm">OP*</Label>
                     <Input
@@ -608,10 +589,10 @@ export default function NovaOrdem() {
                 </div>
 
                 {/* Produto - Campo de pesquisa com lupa */}
-                <div className="relative my-2 p-2 bg-[#192E40]/10 rounded-lg">
+                <div className="relative my-2 p-2 bg-[#192E40]/10 rounded-sm">
                   <div className="flex items-center justify-between">
                     <Label className="font-mono font-bold text-xs">REFERÊNCIA*</Label>
-                    <Link href="/config#produtos" className="text-[10px] flex items-center gap-1 font-mono font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/20 px-2 py-1 rounded transition-colors">
+                    <Link href="/config#produtos" className="text-[10px] flex items-center gap-1 font-mono font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 hover:bg-zinc-800 border border-zinc-800 px-2 py-1 rounded transition-colors">
                       <Plus className="w-3 h-3" /> NOVO PRODUTO
                     </Link>
                   </div>
@@ -650,7 +631,7 @@ export default function NovaOrdem() {
                   {refSearchOpen && (
                     <div
                       ref={refDropdownRef}
-                      className="absolute z-50 w-full mt-1 bg-popover border-2 border-border shadow-lg max-h-60 overflow-y-auto"
+                      className="absolute z-50 w-full mt-1 bg-popover border-2 border-border shadow-sm max-h-60 overflow-y-auto"
                     >
                       {produtosFiltrados.length === 0 ? (
                         <div className="p-3 text-sm text-muted-foreground font-mono text-center">
@@ -680,7 +661,7 @@ export default function NovaOrdem() {
                 </div>
 
                 {/* Largura e Cor */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-sm">
                   <div>
                     <Label className="font-mono font-bold text-xs md:text-sm">LARGURA (MM)*</Label>
                     <Input
@@ -742,7 +723,7 @@ export default function NovaOrdem() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-sm">
                   <div>
                     <Label className="font-mono font-bold text-xs md:text-sm">DATA ENTRADA*</Label>
                     <Input
@@ -786,7 +767,7 @@ export default function NovaOrdem() {
 
                 <button
                   onClick={analisarOrdem}
-                  className="w-full px-4 py-3 md:py-2 brutalist-btn bg-amber-500 hover:bg-amber-600 text-black border-none rounded-xl py-6 flex items-center justify-center gap-2"
+                  className="w-full px-4 py-3 md:py-2 brutalist-btn bg-amber-500 hover:bg-amber-600 text-black border-none rounded-sm py-6 flex items-center justify-center gap-2"
                 >
                   <Zap className="h-5 w-5 md:h-4 md:w-4" />
                   <span>ANALISAR ORDEM</span>
@@ -800,7 +781,7 @@ export default function NovaOrdem() {
             <div className="lg:col-span-2 space-y-4">
               {/* Tear Recomendado */}
               <Card className="border-2 border-green-500 bg-[#05F2DB]/10">
-                <CardHeader className="bg-[#11AEBF]/20 border-b-2 border-[#11AEBF] p-3 md:p-4">
+                <CardHeader className="bg-[#11AEBF]/10 border-b-2 border-[#11AEBF] p-3 md:p-4">
                   <CardTitle className="font-mono text-base md:text-lg text-[#05F2DB] flex items-center gap-2">
                     <CheckCircle2 className="h-5 w-5 text-[#05F2DB]" />
                     TEAR RECOMENDADO
@@ -828,7 +809,7 @@ export default function NovaOrdem() {
                       {recomendacao.confianca !== undefined && (
                         <div className="mt-2 flex items-center gap-2">
                           <span className="font-mono text-xs text-blue-700">Confiança IA:</span>
-                          <div className="flex-1 bg-primary/30 rounded-full h-2 max-w-32">
+                          <div className="flex-1 bg-primary/15 rounded-full h-2 max-w-32">
                             <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${Math.min(100, recomendacao.confianca)}%` }} />
                           </div>
                           <span className="font-mono text-xs font-bold text-blue-900">{recomendacao.confianca}%</span>
@@ -844,7 +825,7 @@ export default function NovaOrdem() {
 
                   {/* Estatísticas da IA */}
                   {estatisticasIA && estatisticasIA.totalDecisoes > 0 && (
-                    <div className="p-4 bg-purple-900/20 border-l-4 border-purple-500 rounded-lg shadow-inner">
+                    <div className="p-4 bg-purple-900/10 border-l-4 border-purple-500 rounded-sm shadow-inner">
                       <p className="font-mono text-sm text-purple-400 font-bold flex items-center gap-2">🧠 INTELIGÊNCIA ARTIFICIAL</p>
                       <div className="grid grid-cols-3 gap-2 mt-2">
                         <div className="text-center">
@@ -905,13 +886,13 @@ export default function NovaOrdem() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="font-mono font-bold text-xs md:text-sm">HORAS DE PRODUÇÃO</Label>
-                      <p className="font-mono text-sm md:text-base bg-[#0D0D0D]/50 text-[#05F2DB] font-bold p-3 rounded-lg border border-[#11AEBF]/30 shadow-inner">
+                      <p className="font-mono text-sm md:text-base bg-[#0D0D0D]/50 text-[#05F2DB] font-bold p-3 rounded-sm border border-[#11AEBF]/15 shadow-inner">
                         {horasProducao.toFixed(2)} h
                       </p>
                     </div>
                     <div>
                       <Label className="font-mono font-bold text-xs md:text-sm">DATA SAÍDA ESTIMADA</Label>
-                      <p className="font-mono text-sm md:text-base bg-yellow-500/10 text-yellow-500 font-bold p-3 rounded-lg border border-yellow-500/30 shadow-inner">
+                      <p className="font-mono text-sm md:text-base bg-yellow-500/10 text-yellow-500 font-bold p-3 rounded-sm border border-yellow-500/15 shadow-inner">
                         {dataSaidaCalculada || 'Calculando...'}
                       </p>
                     </div>
@@ -937,7 +918,7 @@ export default function NovaOrdem() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs font-mono border-collapse bg-white text-black border-2 border-black">
                         <thead>
-                          <tr className="bg-primary/30 border-2 border-primary/50">
+                          <tr className="bg-primary/15 border-2 border-primary/50">
                             <th className="border-2 border-black bg-gray-100 font-bold p-2 text-left">BOCA</th>
                             <th className="border-2 border-black bg-gray-100 font-bold p-2 text-left">OP</th>
                             <th className="border-2 border-black bg-gray-100 font-bold p-2 text-left">CLIENTE</th>

@@ -66,7 +66,6 @@ export default function Relatorio() {
   const { ordens, adicionarOrdem, atualizarOrdem, removerOrdem } = useOrdens();
   const { data: maquinas } = trpc.maquinas.listar.useQuery();
   const utils = trpc.useUtils();
-  const salvarPlanilhaWord = trpc.planilhas.salvarComUpload.useMutation();
   const registrarEdicaoManual = useRegistrarEdicaoManual();
   const criarMontagem = trpc.montagens.criar.useMutation();
   const removerMontagemPorOp = trpc.montagens.removerPorOp.useMutation();
@@ -381,7 +380,7 @@ export default function Relatorio() {
       <td
         key={chave}
         className={`border border-border p-1 text-xs cursor-pointer transition-all duration-150 ${
-          isEditando ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'hover:bg-yellow-50 dark:hover:bg-yellow-900/20'
+          isEditando ? 'bg-yellow-50 dark:bg-yellow-900/10' : 'hover:bg-yellow-50 dark:hover:bg-yellow-900/10'
         } ${
           isAzul ? 'text-blue-600 dark:text-blue-400 font-normal' : 'font-bold'
         }`}
@@ -397,7 +396,7 @@ export default function Relatorio() {
                   placeholder="Cor borracha"
                   value={edicaoMap.get(`${ordem.id}-corBorracha`)?.valor ?? ordem.corBorracha ?? ''}
                   onChange={(e) => atualizarValorEdicao(ordem.id, 'corBorracha', e.target.value)}
-                  className="h-6 text-xs px-2 py-1 bg-gray-50 dark:bg-slate-800 border border-gray-300 rounded"
+                  className="h-6 text-xs px-2 py-1 bg-gray-50 dark:bg-zinc-800 border border-gray-300 rounded"
                   onClick={(e) => e.stopPropagation()}
                 />
                 <span className="text-xs text-gray-500 whitespace-nowrap">borracha</span>
@@ -431,7 +430,7 @@ export default function Relatorio() {
                 type={campo.includes('data') ? 'date' : campo === 'numeroBoca' || campo === 'largura' || campo === 'metros' ? 'number' : 'text'}
                 value={valorEdicao}
                 onChange={(e) => atualizarValorEdicao(ordem.id, campo, e.target.value)}
-                className="h-8 text-sm px-2 py-1 bg-white dark:bg-slate-900 border-2 border-blue-500 rounded text-black dark:text-white font-semibold"
+                className="h-8 text-sm px-2 py-1 bg-white dark:bg-zinc-900 border-2 border-blue-500 rounded text-black dark:text-white font-semibold"
                 autoFocus
                 onClick={(e) => e.stopPropagation()}
               />
@@ -603,11 +602,11 @@ export default function Relatorio() {
                     key={maq.id}
                     onClick={() => toggleTear(maq.id)}
                     className={`
-                      px-2 py-3 sm:px-3 sm:py-4 rounded-lg font-mono font-bold
+                      px-2 py-3 sm:px-3 sm:py-4 rounded-sm font-mono font-bold
                       transition-all duration-200 border-2 cursor-pointer flex flex-col items-center justify-center gap-0.5
                       ${
                         tearsSelecionados.includes(maq.id)
-                          ? 'bg-blue-600 text-white border-blue-700 shadow-lg scale-105 hover:bg-blue-700'
+                          ? 'bg-blue-600 text-white border-blue-700 shadow-sm scale-105 hover:bg-blue-700'
                           : 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200 hover:border-gray-400'
                       }
                     `}
@@ -726,10 +725,10 @@ export default function Relatorio() {
                           onDragEnd={handleDragEnd}
                           onDragOver={(e) => handleDragOver(e, ordem.id, tearId)}
                           onDrop={() => handleDrop(ordem.id, tearId)}
-                          className={`border-b border-border hover:bg-secondary/20 transition-all ${
-                            isDragging ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/20' : ''
+                          className={`border-b border-border hover:bg-secondary/10 transition-all ${
+                            isDragging ? 'opacity-50 bg-yellow-100 dark:bg-yellow-900/10' : ''
                           } ${
-                            isDragOver ? 'bg-green-100 dark:bg-green-900/20 border-b-4 border-green-500' : ''
+                            isDragOver ? 'bg-green-100 dark:bg-green-900/10 border-b-4 border-green-500' : ''
                           } ${
                             ordem.status === 'CONCLUÍDO' ? 'bg-green-50 dark:bg-green-950/10 text-green-700 dark:text-green-400' :
                             isAzul ? 'bg-blue-50 dark:bg-blue-950/10' : 'bg-white dark:bg-background'

@@ -112,7 +112,7 @@ export default function GestaoMaquinas() {
   };
 
   const renderFormulario = (onSalvar: () => void, onCancelar: () => void) => (
-    <Card className="brutalist-card border-primary/30 bg-primary/5">
+    <Card className="brutalist-card border-primary/15 bg-primary/5">
       <CardContent className="pt-6 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {/* Nome */}
@@ -284,9 +284,9 @@ export default function GestaoMaquinas() {
                   {editandoId === maq.id ? (
                     renderFormulario(handleSalvarEdicao, () => setEditandoId(null))
                   ) : (
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 border-2 border-border rounded-lg hover:bg-secondary/30 transition-colors gap-3">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 border-2 border-border rounded-sm hover:bg-secondary/15 transition-colors gap-3">
                       <div className="flex items-center gap-4 flex-1">
-                        <div className="w-12 h-12 border-2 border-border bg-primary/10 flex items-center justify-center rounded-lg">
+                        <div className="w-12 h-12 border-2 border-border bg-primary/10 flex items-center justify-center rounded-sm">
                           <span className="font-mono font-bold text-primary text-sm">
                             {maq.bocas || "?"}B
                           </span>

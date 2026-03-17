@@ -54,9 +54,9 @@ export default function ConfiguracoesSeguranca() {
                 <CardDescription>Gerencie a segurança da sua conta e suas senhas de acesso</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="flex items-center justify-between p-4 border-2 border-border/50 bg-[#192E40]/10 rounded-xl mb-8">
+                <div className="flex items-center justify-between p-4 border-2 border-border/50 bg-[#192E40]/10 rounded-sm mb-8">
                     <div className="flex items-center gap-4">
-                        <div className="bg-[#11AEBF]/20 p-3 rounded-full">
+                        <div className="bg-[#11AEBF]/10 p-3 rounded-full">
                             <ShieldCheck className="w-8 h-8 text-[#05F2DB]" />
                         </div>
                         <div>
@@ -66,7 +66,7 @@ export default function ConfiguracoesSeguranca() {
                             </p>
                         </div>
                     </div>
-                    <div className="px-3 py-1 bg-green-900/40 border border-green-500/50 text-green-400 rounded-lg font-mono text-sm font-bold shadow-[0_0_15px_rgba(34,197,94,0.2)]">
+                    <div className="px-3 py-1 bg-green-900/40 border border-green-500/50 text-green-400 rounded-sm font-mono text-sm font-bold shadow-[0_0_15px_rgba(34,197,94,0.2)]">
                         CONTA ATIVA
                     </div>
                 </div>
@@ -77,7 +77,7 @@ export default function ConfiguracoesSeguranca() {
                             <KeyRound className="w-4 h-4 text-yellow-500" />
                             Alterar Senha
                         </h4>
-                        <form onSubmit={handleSubmit} className="space-y-4 bg-black/20 p-6 rounded-xl border border-border/30">
+                        <form onSubmit={handleSubmit} className="space-y-4 bg-black/10 p-6 rounded-sm border border-border/15">
                             <div className="space-y-2">
                                 <Label htmlFor="currentPassword" className="font-mono text-sm text-muted-foreground">Senha Atual</Label>
                                 <Input
@@ -85,12 +85,12 @@ export default function ConfiguracoesSeguranca() {
                                     type="password"
                                     value={currentPassword}
                                     onChange={(e) => setCurrentPassword(e.target.value)}
-                                    className="brutalist-input h-10 border-[#11AEBF]/30 focus:border-[#05F2DB]"
+                                    className="brutalist-input h-10 border-[#11AEBF]/15 focus:border-[#05F2DB]"
                                     placeholder="Sua senha antiga"
                                 />
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-border/30">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-border/15">
                                 <div className="space-y-2">
                                     <Label htmlFor="newPassword" className="font-mono text-sm text-[#05F2DB]">Nova Senha</Label>
                                     <Input
@@ -125,7 +125,7 @@ export default function ConfiguracoesSeguranca() {
                         </form>
                     </div>
                 ) : (
-                    <div className="p-6 text-center border-2 border-dashed border-border/40 rounded-xl bg-muted/5">
+                    <div className="p-6 text-center border-2 border-dashed border-border/40 rounded-sm bg-muted/5">
                         <h4 className="font-mono font-bold text-lg text-muted-foreground mb-2">Sem senha definida</h4>
                         <p className="text-sm text-muted-foreground max-w-md mx-auto">
                             Sua conta é gerenciada externamente (Google/Manus). A alteração de senha deve ser feita diretamente no seu provedor.

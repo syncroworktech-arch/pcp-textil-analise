@@ -3,7 +3,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FilterState } from "@/hooks/usePerformanceFilters";
-import { CheckSquare2, Filter, Square, X } from "lucide-react";
+import { CheckSquare2, Filter, Square, X, CalendarIcon } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarUI } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { DateRange } from "react-day-picker";
 
 interface PerformanceFiltersProps {
   machines: string[];
@@ -11,7 +17,7 @@ interface PerformanceFiltersProps {
   onMachineToggle: (machine: string) => void;
   onSelectAll: () => void;
   onClearAll: () => void;
-  onDateChange: (field: 'startDate' | 'endDate', value: string) => void;
+  onFilterUpdate: (updates: Partial<FilterState>) => void;
 }
 
 export default function PerformanceFilters({
@@ -20,7 +26,7 @@ export default function PerformanceFilters({
   onMachineToggle,
   onSelectAll,
   onClearAll,
-  onDateChange,
+  onFilterUpdate,
 }: PerformanceFiltersProps) {
   const allSelected = machines.length > 0 && filters.selectedMachines.length === machines.length;
   const someSelected = filters.selectedMachines.length > 0 && !allSelected;
@@ -80,7 +86,7 @@ export default function PerformanceFilters({
           </div>
 
           {filters.selectedMachines.length > 0 && (
-            <div className="text-xs font-mono text-muted-foreground bg-secondary/30 p-2 border border-border">
+            <div className="text-xs font-mono text-muted-foreground bg-secondary/15 p-2 border border-border">
               {filters.selectedMachines.length} máquina(s) selecionada(s)
             </div>
           )}
@@ -92,30 +98,61 @@ export default function PerformanceFilters({
         {/* Filtro de Período */}
         <div className="space-y-3">
           <Label className="font-mono font-bold text-sm">PERÍODO</Label>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-mono text-muted-foreground">Data Inicial</label>
-              <Input
-                type="date"
-                value={filters.startDate}
-                onChange={(e) => onDateChange('startDate', e.target.value)}
-                className="brutalist-input h-10 text-sm font-mono"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-mono text-muted-foreground">Data Final</label>
-              <Input
-                type="date"
-                value={filters.endDate}
-                onChange={(e) => onDateChange('endDate', e.target.value)}
-                className="brutalist-input h-10 text-sm font-mono"
-              />
-            </div>
-          </div>
+          <div className="space-y-3">
+            <Select 
+              value={filters.periodoRaw} 
+              onValueChange={(val) => onFilterUpdate({ periodoRaw: val })}
+            >
+              <SelectTrigger className="w-full bg-zinc-900 border-border text-foreground h-10 shadow-sm font-mono text-xs">
+                <SelectValue placeholder="Selecione o período" />
+              </SelectTrigger>
+              <SelectContent className="bg-zinc-900 border-border font-mono text-xs">
+                <SelectItem value="hoje">Hoje</SelectItem>
+                <SelectItem value="customizado">Período Personalizado</SelectItem>
+                <SelectItem value="semana">Esta Semana</SelectItem>
+                <SelectItem value="mes">Este Mês</SelectItem>
+                <SelectItem value="mes_passado">Mês Passado</SelectItem>
+                <SelectItem value="ano">Este Ano</SelectItem>
+                <SelectItem value="tudo">Desde o Início</SelectItem>
+              </SelectContent>
+            </Select>
 
-          <div className="text-xs font-mono text-muted-foreground bg-secondary/30 p-2 border border-border">
-            {new Date(filters.startDate).toLocaleDateString('pt-BR')} até{' '}
-            {new Date(filters.endDate).toLocaleDateString('pt-BR')}
+            {filters.periodoRaw === 'customizado' && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    className="w-full h-10 border-border bg-zinc-900 justify-start text-left font-normal px-4 text-foreground hover:bg-zinc-800 font-mono text-xs"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {filters.dateRange?.from ? (
+                      filters.dateRange.to ? (
+                        <>
+                          {format(filters.dateRange.from, "dd/MM/y")} -{" "}
+                          {format(filters.dateRange.to, "dd/MM/y")}
+                        </>
+                      ) : (
+                        format(filters.dateRange.from, "dd/MM/y")
+                      )
+                    ) : (
+                      <span>Selecione o período</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0 bg-zinc-900 border-border" align="start">
+                  <CalendarUI
+                    initialFocus
+                    mode="range"
+                    defaultMonth={filters.dateRange?.from}
+                    selected={filters.dateRange}
+                    onSelect={(range) => onFilterUpdate({ dateRange: range })}
+                    numberOfMonths={2}
+                    className="p-3 pointer-events-auto bg-zinc-900 text-white border-0 font-mono"
+                    locale={ptBR}
+                  />
+                </PopoverContent>
+              </Popover>
+            )}
           </div>
         </div>
 

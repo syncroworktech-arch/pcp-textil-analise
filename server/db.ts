@@ -396,6 +396,32 @@ export async function atualizarMontagem(id: number, data: any) {
   return await db.update(montagens).set(updateData).where(eq(montagens.id, id));
 }
 
+export async function atualizarMontagemPorOp(op: string, maquinaId: number, boca: number | null | undefined, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const condicoes = [
+    eq(montagens.op, op),
+    eq(montagens.maquinaId, maquinaId),
+    eq(montagens.ativo, true),
+    isNull(montagens.deletedAt)
+  ];
+
+  if (boca !== undefined) {
+    if (boca === null) {
+      condicoes.push(isNull(montagens.boca));
+    } else {
+      condicoes.push(eq(montagens.boca, boca));
+    }
+  }
+
+  const result = await db.update(montagens)
+    .set({ ...data, updatedAt: new Date() })
+    .where(and(...condicoes));
+
+  return result;
+}
+
 // SOFT DELETE para montagens
 export async function removerMontagem(id: number) {
   const db = await getDb();

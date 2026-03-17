@@ -41,8 +41,8 @@ export default function ConfiguracoesPerfil() {
                 <CardDescription>Gerencie suas informações pessoais e de contato.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="flex items-center gap-6 mb-8 p-4 bg-[#192E40]/20 rounded-xl border border-[#11AEBF]/30">
-                    <div className="w-20 h-20 rounded-full bg-primary/20 border-2 border-primary flex items-center justify-center">
+                <div className="flex items-center gap-6 mb-8 p-4 bg-[#192E40]/10 rounded-sm border border-[#11AEBF]/15">
+                    <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center">
                         <span className="text-4xl font-mono font-bold text-primary">
                             {name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || "U"}
                         </span>
@@ -50,7 +50,7 @@ export default function ConfiguracoesPerfil() {
                     <div>
                         <h3 className="font-mono font-bold text-xl text-white">{user?.name || "Usuário"}</h3>
                         <p className="text-muted-foreground">{user?.email || "email@exemplo.com"}</p>
-                        <span className="inline-block mt-2 px-3 py-1 bg-[#11AEBF]/20 text-[#05F2DB] text-xs font-mono rounded-full border border-[#11AEBF]/50">
+                        <span className="inline-block mt-2 px-3 py-1 bg-[#11AEBF]/10 text-[#05F2DB] text-xs font-mono rounded-full border border-[#11AEBF]/50">
                             Membro da Equipe
                         </span>
                     </div>
