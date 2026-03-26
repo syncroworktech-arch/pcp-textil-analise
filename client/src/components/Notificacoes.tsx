@@ -21,6 +21,7 @@ export function NotificacoesBadge() {
   const { data: maquinas = [] } = trpc.maquinas.listar.useQuery();
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sistemUpdateTrigger, setSistemUpdateTrigger] = useState(0);
   const [bigAlertOpen, setBigAlertOpen] = useState(false);
   const [filterMode, setFilterMode] = useState('dia'); // 'dia', '7d', '15d', '30d', '90d', 'tudo'
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -43,13 +44,49 @@ export function NotificacoesBadge() {
   };
 
   // Parse datas
+  const ordensAgrupadas = React.useMemo(() => {
+    const agrupadas = new Map<string, any>();
+    ordens.forEach(o => {
+      const key = o.op || o.id.toString();
+      const b = { numero: o.numeroBoca, maquina: o.tearAtribuido || 'N/I' };
+      if (!agrupadas.has(key)) {
+        agrupadas.set(key, { ...o, metrosTotal: Number(o.metros) || 0, bocasEnvolvidas: [b] });
+      } else {
+        const g = agrupadas.get(key);
+        g.metrosTotal += Number(o.metros) || 0;
+        if (!g.bocasEnvolvidas.some((x: any) => x.numero === b.numero && x.maquina === b.maquina)) {
+          g.bocasEnvolvidas.push(b);
+        }
+      }
+    });
+
+    return Array.from(agrupadas.values()).map(g => {
+      const gObj = { ...g, metros: g.metrosTotal };
+      // Agrupar bocas pela máquina para formatação luxuosa 
+      const mapMaquinas = new Map<string, number[]>();
+      g.bocasEnvolvidas.forEach((b: any) => {
+        const mq = b.maquina?.replace('TEAR-', 'Tear ') || 'N/I';
+        if (!mapMaquinas.has(mq)) mapMaquinas.set(mq, []);
+        mapMaquinas.get(mq)!.push(Number(b.numero) || 0);
+      });
+      
+      const textoBocas = Array.from(mapMaquinas.entries()).map(([mq, bocas]) => {
+         const numsText = bocas.sort((a,b) => a-b).join(', ');
+         const lbl = bocas.length > 1 ? 'Bocas' : 'Boca';
+         return `${mq} (${lbl}: ${numsText})`;
+      }).join(' • ');
+      gObj.tearAtribuidoFormatado = textoBocas;
+      return gObj;
+    });
+  }, [ordens]);
+
   const hoje = startOfDay(new Date());
   const amanha = addDays(hoje, 1);
 
-  // Ordens Ativas e Reais (Filtra pendentes reais e remove placeholders de "0 metros")
-  const ordensAtivas = ordens.filter(o => {
+  // Ordens Ativas e Reais (Filtra pendentes reais e agrupa por OP)
+  const ordensAtivas = ordensAgrupadas.filter(o => {
     const isValida = o.status !== 'CONCLUÍDO' && o.status !== 'CANCELADA' && o.status !== 'FINALIZADO';
-    const temMetros = o.metros && Number(o.metros) > 0;
+    const temMetros = o.metrosTotal && Number(o.metrosTotal) > 0;
     const maquinaValida = !o.maquinaId || maquinas.some(m => m.id === o.maquinaId);
     return isValida && temMetros && maquinaValida;
   });
@@ -78,6 +115,13 @@ export function NotificacoesBadge() {
     }
   }, [ordensEntregaAmanha]);
 
+  // Listener de toasts do sistema
+  useEffect(() => {
+    const forceUpdate = () => setSistemUpdateTrigger(p => p + 1);
+    window.addEventListener('new-system-toast', forceUpdate);
+    return () => window.removeEventListener('new-system-toast', forceUpdate);
+  }, []);
+
   // Função para derivar notificações da data ou período selecionado
   const getNotifications = (mode: string, date: Date) => {
     const list: any[] = [];
@@ -98,7 +142,7 @@ export function NotificacoesBadge() {
     }
 
     // 1. Notificações de ORDENS
-    ordens.forEach(o => {
+    ordensAgrupadas.forEach(o => {
       if (!o.dataEntrega) return;
       if (!o.metros || Number(o.metros) <= 0) return;
       if (o.maquinaId && !maquinas.some(m => m.id === o.maquinaId)) return; // Exclui ordens de máquinas deletadas
@@ -181,6 +225,22 @@ export function NotificacoesBadge() {
         }
       }
     });
+
+    try {
+      const systemToasts = JSON.parse(localStorage.getItem('system-toasts-history') || '[]');
+      systemToasts.forEach((st: any) => {
+        const ts = new Date(st.ts);
+        const inScope = mode === 'dia' ? isSameDay(ts, searchDate) : (ts >= startInt && ts <= endInt);
+        if (inScope) {
+           list.push({
+             id: 'toast-' + st.id, tipo: st.type, knd: 'SISTEMA', titulo: `Sistema: ${st.type === 'SUCCESS'? 'Sucesso' : st.type === 'ERROR' ? 'Erro' : 'Informação'}`, 
+             msgSistema: st.message, cor: st.type === 'ERROR' ? 'text-red-500' : st.type === 'SUCCESS' ? 'text-emerald-500' : 'text-blue-500',
+             bg: st.type === 'ERROR' ? 'bg-red-500/10 border-red-500/10' : st.type === 'SUCCESS' ? 'bg-emerald-500/10 border-emerald-500/10' : 'bg-blue-500/10 border-blue-500/10',
+             ts: st.ts
+           });
+        }
+      });
+    } catch(e){}
 
     // Organizar cronologicamente (mais recentes e não resolvidas primeiro)
     return list.sort((a, b) => {
@@ -385,7 +445,7 @@ export function NotificacoesBadge() {
                           <p className={`text-sm font-bold tracking-wide uppercase ${n.cor}`}>{n.titulo}</p>
                           <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-zinc-300 mt-2">
                             <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">OP</span> <span className="font-semibold text-zinc-200">{n.ordem.op}</span></div>
-                            <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Máquina</span> <span className="font-semibold text-amber-400">{n.ordem.tearAtribuido?.replace('TEAR-', 'Tear ')} (Boca {n.ordem.numeroBoca})</span></div>
+                            <div className="bg-zinc-900/40 p-2 border-l border-amber-500/20 rounded-md col-span-1 min-w-0"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Máquina(s)</span> <span className="font-semibold text-amber-400 text-[11px] leading-tight block break-words">{n.ordem.tearAtribuidoFormatado || (n.ordem.tearAtribuido?.replace('TEAR-', 'Tear ') + ' (Boca ' + n.ordem.numeroBoca + ')')}</span></div>
                             <div className="col-span-2 bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Cliente / Destino</span> <span className="font-semibold text-zinc-200">{n.ordem.cliente || 'Consumo Interno'}</span></div>
                             <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Referência</span> <span className="font-semibold text-zinc-200">{n.ordem.referencia || 'N/A'}</span></div>
                             <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Cor</span> <span className="font-semibold flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full inline-block border border-zinc-600" style={{ backgroundColor: n.ordem.cor }}></span>{n.ordem.cor || 'N/A'}</span></div>
@@ -393,7 +453,7 @@ export function NotificacoesBadge() {
                             <div className="bg-zinc-900/40 p-2 rounded-md"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Prazo Data</span> <span className="font-bold text-zinc-200">{n.ordem.dataEntrega ? format(new Date(n.ordem.dataEntrega), 'dd/MM/yyyy') : 'N/A'}</span></div>
                           </div>
                         </div>
-                      ) : (
+                      ) : n.knd === 'PARADA' ? (
                         <div className="flex-1 space-y-2">
                           <p className={`text-sm font-bold tracking-wide uppercase ${n.cor}`}>{n.titulo}</p>
                           <div className="flex flex-col gap-2 text-xs text-zinc-300 mt-2">
@@ -404,6 +464,14 @@ export function NotificacoesBadge() {
                               " {n.parada.obs} "
                             </div>
                           </div>
+                        </div>
+                      ) : (
+                        <div className="flex-1 space-y-2">
+                          <p className={`text-sm font-bold tracking-wide uppercase ${n.cor}`}>{n.titulo}</p>
+                          <div className="bg-zinc-900/40 p-3 mt-2 rounded-md font-medium text-sm text-zinc-200 border border-zinc-800/80">
+                             {n.msgSistema}
+                          </div>
+                          <p className="text-[10px] text-zinc-500 mt-1 uppercase tracking-wider">{new Date(n.ts).toLocaleTimeString('pt-BR')}</p>
                         </div>
                       )}
                     </div>
@@ -460,7 +528,7 @@ export function NotificacoesBadge() {
                     <p className="text-xs text-zinc-500 mt-0.5 truncate">
                       {n.knd === 'PARADA'
                         ? `Motivo: ${n.parada.motivo}`
-                        : `OP ${n.ordem?.op} · ${n.ordem?.referencia || '—'} · ${n.ordem?.metros}m`}
+                        : `OP ${n.ordem?.op} · ${n.ordem?.tearAtribuidoFormatado || 'Sem MQ'} · ${n.ordem?.metros}m`}
                     </p>
                   </div>
                   <button
@@ -528,8 +596,7 @@ export function NotificacoesBadge() {
                       </div>
 
                       <div className="col-span-2 border-t border-zinc-800/60 pt-3 flex gap-4">
-                        <p className="text-zinc-300"><span className="text-zinc-500">Máquina:</span> {o.tearAtribuido}</p>
-                        <p className="text-zinc-300"><span className="text-zinc-500">Boca:</span> {o.numeroBoca}</p>
+                        <div className="text-zinc-300 w-full"><span className="text-zinc-500 uppercase text-[10px] font-bold block mb-1">Máquinas Atribuídas:</span> <span className="text-sm font-semibold">{o.tearAtribuidoFormatado || o.tearAtribuido}</span></div>
                       </div>
                     </div>
                   </div>

@@ -480,6 +480,10 @@ export default function NovaOrdem() {
         sequenciaOrdem = sequenciaBase + index;
       }
 
+      // Resolver o maquinaId REAL do banco usando todasTeares (que vem de maquinasDB)
+      const tearEncontrado = todasTeares.find(t => t.id === tearEditado);
+      const maquinaIdReal = tearEncontrado?.numero ?? parseInt(tearEditado?.replace('TEAR-', '') || '1');
+
       const novaOrdem = {
         op: editData.op || formData.op,
         cliente: editData.cliente || formData.cliente,
@@ -490,6 +494,7 @@ export default function NovaOrdem() {
         metros: Math.round(metrosEditados),
         dataEntrega: formData.dataEntrega,
         tearAtribuido: tearEditado,
+        maquinaId: maquinaIdReal, // ID real do banco
         bocasUtilizadas: 1,
         tempoProducaoMinutos: Math.round(calcularTempoProducao(metrosPorBoca, formData.referencia, 1)),
         status: 'AGUARDANDO' as const,
@@ -507,7 +512,8 @@ export default function NovaOrdem() {
     }
 
     // REGISTRAR DECISÃO NA IA para aprendizado
-    const maquinaIdNum = parseInt(tearEditado?.replace('TEAR-', '') || '1');
+    const tearEncontradoIA = todasTeares.find(t => t.id === tearEditado);
+    const maquinaIdNum = tearEncontradoIA?.numero ?? parseInt(tearEditado?.replace('TEAR-', '') || '1');
     const ordensNoTear = ordens.filter(o => o.tearAtribuido === tearEditado);
     const referenciasVizinhas = Array.from(new Set(ordensNoTear.map(o => o.referencia).filter(Boolean)));
     const larguraVizinhas = Array.from(new Set(ordensNoTear.map(o => String(o.largura)).filter(Boolean)));
@@ -893,7 +899,7 @@ export default function NovaOrdem() {
                     <div>
                       <Label className="font-mono font-bold text-xs md:text-sm">DATA SAÍDA ESTIMADA</Label>
                       <p className="font-mono text-sm md:text-base bg-yellow-500/10 text-yellow-500 font-bold p-3 rounded-sm border border-yellow-500/15 shadow-inner">
-                        {dataSaidaCalculada || 'Calculando...'}
+                        {dataSaidaCalculada ? dataSaidaCalculada.split('-').reverse().join('/') : 'Calculando...'}
                       </p>
                     </div>
                   </div>
@@ -981,9 +987,9 @@ export default function NovaOrdem() {
                                   ) : getPreviewCellValue(cellKey, 'metros', metrosNestaBoca.toFixed(2))}
                                 </td>
                                 <td className="border border-black p-2 text-right">{horasNestaBoca.toFixed(2)}</td>
-                                <td className="border border-black p-2">{formData.dataEntrada}</td>
-                                <td className="border border-black p-2">{dataSaidaCalculada}</td>
-                                <td className="border border-black p-2">{formData.dataEntrega}</td>
+                                <td className="border border-black p-2">{formData.dataEntrada ? formData.dataEntrada.split('-').reverse().join('/') : ''}</td>
+                                <td className="border border-black p-2">{dataSaidaCalculada ? dataSaidaCalculada.split('-').reverse().join('/') : ''}</td>
+                                <td className="border border-black p-2">{formData.dataEntrega ? formData.dataEntrega.split('-').reverse().join('/') : ''}</td>
                               </tr>
                             );
                           })}
@@ -992,7 +998,7 @@ export default function NovaOrdem() {
                     </div>
                     <div className="mt-4 p-3 bg-primary/10 border border-primary/50 rounded">
                       <p className="font-mono text-xs">
-                        <strong>RESUMO:</strong> {bocasDistribuidasEfetivas.length} boca(s) | {formData.metros} metros | {horasProducao.toFixed(2)} horas | Saída: {dataSaidaCalculada}
+                        <strong>RESUMO:</strong> {bocasDistribuidasEfetivas.length} boca(s) | {formData.metros} metros | {horasProducao.toFixed(2)} horas | Saída: {dataSaidaCalculada ? dataSaidaCalculada.split('-').reverse().join('/') : ''}
                       </p>
                     </div>
                   </CardContent>

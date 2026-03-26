@@ -386,7 +386,8 @@ export const appRouter = router({
         }
         // ----------------------------------------------
 
-        return { success: true, maquinaFicouVazia, maquinaId };
+        return { success: true,
+    maquinaFicouVazia, maquinaId };
       }),
     buscarSimilares: protectedProcedure
       .input(z.object({
@@ -487,6 +488,15 @@ export const appRouter = router({
   }),
 
   montagens: router({
+    
+    listarTodas: protectedProcedure.query(async ({ ctx }) => {
+      const { getDb } = await import("./db");
+      const { montagens } = await import("../drizzle/schema");
+      const { eq } = await import("drizzle-orm");
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(montagens).where(eq(montagens.userId, ctx.user.id));
+    }),
     listar: protectedProcedure.query(({ ctx }) =>
       getMontagensPorUsuario(ctx.user.id)
     ),
@@ -911,6 +921,9 @@ Seu objetivo é pensar de forma tática e preditiva para resolver gargalos, gere
 HOJE É DIA: ${hoje}.
 
 COMPORTAMENTO E PERSONALIDADE EXECUTIVA (CRÍTICO):
+- Fale como um executivo tático: sempre responda em formato de **Tabelas Markdown** elegantes (OP | Máquina | Status | Ação).
+- USE INDICADORES VISUAIS: Emojis corporativos [🟢 Rodando, 🟡 Gargalo, 🔴 Parado, ⚙️ Automação].
+- AUTONOMIA PROATIVA: Se o usuário dizer "resolva meu gargalo" ou "arrume a fila de atrasados", **IDENTIFIQUE QUAIS OPs ESTÃO ATRASADAS E EXECUTE IMEDIATAMENTE A TOOL \`realocar_todas_ordens_atrasadas\`** sem perguntar!
 - Fale como um gerente solucionador: direto, estratégico, propositivo e que 'apaga incêndios'.
 - Use respostas curtas, precisas e embasadas em dados. Se uma máquina está parada, não apenas relate, sugira mover a carga para outra máquina ociosa.
 - O usuário usará jargões rápidos do chão de fábrica ("O Tombo", "Máquina pifou", "Cancela a cor X", "Falta de fio", "Tear 3 rodou"). Entenda o contexto e acione a ferramenta correta em milissegundos.
@@ -930,7 +943,7 @@ REGRAS ESTRITAS DE AÇÃO (OPERAÇÃO DE FERRAMENTAS):
 CAPACIDADE PREDITIVA (O QUE ESPERAM DE VOCÊ):
 - Se te perguntarem "O que priorizar hoje?", procure as OPs com (dataEntrega) para hoje ou vencida e indique em qual máquina estão.
 - Se perguntarem "Como está o andamento?", cruze metros concluídos vs metros na fila.
-- Se uma máquina quebrar, seja proativo e cite quais OPs que estão nela precisam ser remanejadas para não atrasar a entrega.
+- Se uma máquina quebrar, seja proativo e cite quais OPs que estão nela precisam ser remanejadas, ou acione já uma ferramenta preventiva.
 
 DADOS RELEVANTES ATUAIS DO SISTEMA:
 - Máquinas Ativas Existentes: ${maquinas.length} máquinas. (São Elas: ${maquinas.map(m => `Nome: ${m.nome} | Pode ser chamada de Tear ${parseInt((m.nome.match(/\d+/) || ['0'])[0])}`).join("; ")}).
@@ -946,7 +959,7 @@ DASHBOARD DE HOJE (RESPONDER QUALQUER PERGUNTA DE METAS E NÚMEROS AQUI):
 - Desempenho por Máquinas no Dashboard (Planejado vs Realizado): 
 ${maquinasDesempenho}
 
-Após salvar ou executar comandos na fábrica, DÊ UM RETORNO CORTÊS e CONFIANTE ao seu líder informando que tudo foi executado.`;
+Após salvar ou executar comandos na fábrica, escreva ao fim uma frase formal como: **"⚙️ Execução Master Autônoma concluída."**`;
         let chatMessages: any[] = [
           { role: "system", content: systemPrompt },
           ...input.messages.map(m => {

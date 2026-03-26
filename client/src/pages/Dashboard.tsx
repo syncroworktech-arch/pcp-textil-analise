@@ -23,6 +23,22 @@ export default function Dashboard() {
   });
   const [maquinaFiltro, setMaquinaFiltro] = useState<string>("todas");
   const [activeTab, setActiveTab] = useState<string>("geral");
+  const [searchOrdens, setSearchOrdens] = useState<string>("");
+  const [historicoFallback, setHistoricoFallback] = useState<any[]>([]);
+
+  // Fetch historically using native to bypass any proxy issues explicitly
+  import("react").then(({ useEffect }) => {
+    useEffect(() => {
+      fetch('/api/trpc/montagens.listarTodas?batch=1&input=%7B%7D')
+        .then(r => r.json())
+        .then(d => {
+          if (d && d[0] && d[0].result && d[0].result.data) {
+             setHistoricoFallback(d[0].result.data);
+          }
+        })
+        .catch(console.warn);
+    }, []);
+  });
 
   // Filtros Dashboard de Montagem
   const [periodoMontagem, setPeriodoMontagem] = useState<string>("tudo");
@@ -78,6 +94,7 @@ export default function Dashboard() {
 
   const { data: todasMontagensDb = [] } = trpc.montagemOperadores.getTodasMontagens.useQuery(undefined, { refetchInterval: 5000 });
   const { data: ordensMontagemDb = [] } = trpc.montagens.listar.useQuery(undefined, { refetchInterval: 5000 });
+  const { data: ordensMontagemHistoricoDb = [] } = (trpc.montagens as any).listarTodas.useQuery(undefined, { refetchInterval: 10000 });
   
   const utils = trpc.useContext();
   const mutExcluirRegistro = trpc.montagemOperadores.excluirRegistroMontagem.useMutation({
@@ -128,8 +145,17 @@ export default function Dashboard() {
     const totalMetros = totalMetrosAtivos + totalMetrosConcluidos;
 
     const OPsConcluidasNoPrazo = historicoFiltrado.filter(o => {
-      if (!o.dataSaida || !o.dataEntrega) return false;
-      return new Date(o.dataSaida) <= new Date(o.dataEntrega);
+      if (!o.dataEntrega) return false;
+      const dataConclusao = startOfDay(new Date(o.updatedAt || o.createdAt));
+      const prazo = startOfDay(new Date(o.dataEntrega));
+      return dataConclusao <= prazo;
+    }).length;
+
+    const OPsConcluidasAtrasadas = historicoFiltrado.filter(o => {
+      if (!o.dataEntrega) return false;
+      const dataConclusao = startOfDay(new Date(o.updatedAt || o.createdAt));
+      const prazo = startOfDay(new Date(o.dataEntrega));
+      return dataConclusao > prazo;
     }).length;
 
     const taxaPontualidade = OPsConcluidas > 0 ? Math.round((OPsConcluidasNoPrazo / OPsConcluidas) * 100) : 0;
@@ -145,6 +171,7 @@ export default function Dashboard() {
       taxaEntrega, 
       taxaPontualidade, 
       concluidasNoPrazo: OPsConcluidasNoPrazo,
+      concluidasAtrasadas: OPsConcluidasAtrasadas,
       historicoFiltrado,
       ativasFiltradas: ordensAtivasNaoConcluidas,
       ordensFiltradas
@@ -254,6 +281,26 @@ export default function Dashboard() {
     };
   }, [stats]);
 
+  // Busca nas Ordens Lote
+  const ordensFiltradasPesquisa = useMemo(() => {
+    const term = searchOrdens.toLowerCase();
+    const matchSearch = (grupo: any) => {
+      if (!term) return true;
+      return (
+        (grupo.cliente && String(grupo.cliente).toLowerCase().includes(term)) ||
+        (grupo.op && String(grupo.op).toLowerCase().includes(term)) ||
+        (grupo.referencia && String(grupo.referencia).toLowerCase().includes(term))
+      );
+    };
+    
+    return {
+      emProducao: ordensDetalhes.emProducao.filter(matchSearch),
+      aguardando: ordensDetalhes.aguardando.filter(matchSearch),
+      concluidas: ordensDetalhes.concluidas.filter(matchSearch),
+      canceladas: ordensDetalhes.canceladas.filter(matchSearch),
+    };
+  }, [ordensDetalhes, searchOrdens]);
+
 
   // Calculos para MONTAGEM
   const registrosConcluidos = useMemo(() => {
@@ -292,10 +339,28 @@ export default function Dashboard() {
   const rankingMontadores = useMemo(() => {
     const map = new Map<string, { totalSegundos: number, totalBocas: number, qtdManutencao: number }>();
     
+    // Fallback locally 
+    const hd = ordensMontagemHistoricoDb.length > 0 ? ordensMontagemHistoricoDb : historicoFallback;
+
     todasMontagensDb.filter(m => m.status === 'CONCLUIDO').forEach(reg => {
       if(!reg.operadorNome) return;
       
-      const bocas = ordensMontagemDb.filter(om => om.maquinaId === reg.maquinaId && (om.status === 'CONCLUÍDO' || om.status === 'CONCLUIDO'));
+      const regEnd = reg.dataConclusao ? new Date(reg.dataConclusao).getTime() : 0;
+      const bocas = hd.filter((om: any) => {
+         if (Number(om.maquinaId) !== Number(reg.maquinaId)) return false;
+         
+         const targetStatuses = ['FINALIZADO', 'CONCLUÍDO', 'CONCLUIDO', 'EM MONTAGEM'];
+         const isTargetStatus = typeof om.status === 'string' && targetStatuses.includes(om.status.toUpperCase());
+         if (!isTargetStatus) return false;
+
+         if (regEnd) {
+           const omUpd = om.updatedAt ? new Date(om.updatedAt).getTime() : 0;
+           const omDel = om.deletedAt ? new Date(om.deletedAt).getTime() : (om.ativo === false ? omUpd : 0);
+           if (Math.abs(omUpd - regEnd) < 86400000 || Math.abs(omDel - regEnd) < 86400000) return true;
+           return false;
+         }
+         return true;
+      });
       const numBocas = bocas.length > 0 ? bocas.length : 1;
       
       const current = map.get(reg.operadorNome) || { totalSegundos: 0, totalBocas: 0, qtdManutencao: 0 };
@@ -312,6 +377,9 @@ export default function Dashboard() {
 
     return arr.sort((a, b) => a.mediaSec - b.mediaSec);
   }, [todasMontagensDb, ordensMontagemDb]);
+
+  // Fetch all montagens in case the proxy failed!
+  const ordensMontagemHistoricoDbFinal = ordensMontagemHistoricoDb.length > 0 ? ordensMontagemHistoricoDb : historicoFallback;
 
   const fmtData = (dt: any) => {
     if (!dt) return '-';
@@ -384,10 +452,26 @@ export default function Dashboard() {
         </div>
 
         {/* NAVEGAÇÃO DE TABS (Mantendo Executivo) */}
-        <div className="flex gap-2 border-b border-zinc-800 pb-1 mt-4">
-          <Button variant="ghost" className={`rounded-sm text-sm font-semibold h-10 px-5 uppercase transition-all duration-200 ${activeTab === 'geral' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`} onClick={() => setActiveTab('geral')}>Operação Conjunta</Button>
-          <Button variant="ghost" className={`rounded-sm text-sm font-semibold h-10 px-5 uppercase transition-all duration-200 ${activeTab === 'ordens' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`} onClick={() => setActiveTab('ordens')}>Ordens Lote</Button>
-          <Button variant="ghost" className={`rounded-sm text-sm font-semibold h-10 px-5 uppercase transition-all duration-200 ${activeTab === 'montagem' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`} onClick={() => setActiveTab('montagem')}>Gestão Setorial</Button>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-zinc-800 pb-1 mt-4">
+          <div className="flex gap-2">
+            <Button variant="ghost" className={`rounded-sm text-sm font-semibold h-10 px-5 uppercase transition-all duration-200 ${activeTab === 'geral' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`} onClick={() => setActiveTab('geral')}>Operação Conjunta</Button>
+            <Button variant="ghost" className={`rounded-sm text-sm font-semibold h-10 px-5 uppercase transition-all duration-200 ${activeTab === 'ordens' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`} onClick={() => setActiveTab('ordens')}>Ordens Lote</Button>
+            <Button variant="ghost" className={`rounded-sm text-sm font-semibold h-10 px-5 uppercase transition-all duration-200 ${activeTab === 'montagem' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`} onClick={() => setActiveTab('montagem')}>Gestão Setorial</Button>
+          </div>
+          {activeTab === 'ordens' && (
+            <div className="w-full sm:w-[300px] relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 6.5C10 8.433 8.433 10 6.5 10C4.567 10 3 8.433 3 6.5C3 4.567 4.567 3 6.5 3C8.433 3 10 4.567 10 6.5ZM9.30884 10.0159C8.53901 10.6318 7.56251 11 6.5 11C4.01472 11 2 8.98528 2 6.5C2 4.01472 4.01472 2 6.5 2C8.98528 2 11 4.01472 11 6.5C11 7.56251 10.6318 8.53901 10.0159 9.30884L12.8536 12.1464C13.0488 12.3417 13.0488 12.6583 12.8536 12.8536C12.6583 13.0488 12.3417 13.0488 12.1464 12.8536L9.30884 10.0159Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd"></path></svg>
+              </span>
+              <input
+                type="text"
+                placeholder="Pesquisar Cliente, OP ou Ref..."
+                value={searchOrdens}
+                onChange={(e) => setSearchOrdens(e.target.value)}
+                className="w-full h-10 pl-9 pr-3 bg-zinc-950/80 border border-zinc-800 rounded-sm text-sm text-zinc-300 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500 transition-colors"
+              />
+            </div>
+          )}
         </div>
 
         {/* =========================================
@@ -423,6 +507,7 @@ export default function Dashboard() {
                        <div>
                          <p className="text-xs font-semibold text-zinc-500 uppercase tracking-widest">No Prazo Ideal</p>
                          <p className="text-xl font-bold text-zinc-100 mt-1">{stats.concluidasNoPrazo} <span className="text-sm font-medium text-zinc-500">entregas exatas</span></p>
+                         <p className="text-[11px] font-bold text-red-500/80 mt-1 uppercase tracking-widest">{stats.concluidasAtrasadas} com atraso</p>
                        </div>
                        <div className="text-right">
                          <span className={`text-base font-bold px-3 py-1 rounded-sm ${stats.taxaPontualidade >= 80 ? 'text-emerald-500 bg-emerald-500/10' : stats.taxaPontualidade >= 50 ? 'text-amber-500 bg-amber-500/10' : 'text-red-500 bg-red-500/10'}`}>{stats.taxaPontualidade}%</span>
@@ -527,10 +612,10 @@ export default function Dashboard() {
                   <span className="w-2 h-2 rounded-full bg-white"></span>
                   Em Produção
                 </h3>
-                <span className="bg-white/10 px-2.5 py-1 rounded-sm text-xs font-bold text-white/80">{ordensDetalhes.emProducao.length}</span>
+                <span className="bg-white/10 px-2.5 py-1 rounded-sm text-xs font-bold text-white/80">{ordensFiltradasPesquisa.emProducao.length}</span>
               </div>
               <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensDetalhes.emProducao.map(grupo => (
+                {ordensFiltradasPesquisa.emProducao.map(grupo => (
                   <Dialog key={`prod-${grupo.op}`}>
                     <DialogTrigger asChild>
                       <div className="bg-white/5 border border-white/10 rounded-sm p-4 hover:border-white/30 transition-colors cursor-pointer flex flex-col gap-2">
@@ -549,7 +634,7 @@ export default function Dashboard() {
                     <OrderDialogTemplate grupo={grupo} teares={teares} status="PRODUÇÃO" />
                   </Dialog>
                 ))}
-                {ordensDetalhes.emProducao.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
+                {ordensFiltradasPesquisa.emProducao.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
               </div>
             </div>
 
@@ -560,10 +645,10 @@ export default function Dashboard() {
                   <span className="w-2 h-2 rounded-full bg-blue-500"></span>
                   Aguardando
                 </h3>
-                <span className="bg-blue-500/10 px-2.5 py-1 rounded-sm text-xs font-bold text-blue-400">{ordensDetalhes.aguardando.length}</span>
+                <span className="bg-blue-500/10 px-2.5 py-1 rounded-sm text-xs font-bold text-blue-400">{ordensFiltradasPesquisa.aguardando.length}</span>
               </div>
               <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensDetalhes.aguardando.map(grupo => (
+                {ordensFiltradasPesquisa.aguardando.map(grupo => (
                   <Dialog key={`wait-${grupo.op}`}>
                     <DialogTrigger asChild>
                       <div className="bg-blue-500/5 border border-blue-500/20 rounded-sm p-4 hover:border-blue-500/50 transition-colors cursor-pointer flex flex-col gap-2">
@@ -581,7 +666,7 @@ export default function Dashboard() {
                     <OrderDialogTemplate grupo={grupo} teares={teares} status="AGUARDANDO" />
                   </Dialog>
                 ))}
-                {ordensDetalhes.aguardando.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
+                {ordensFiltradasPesquisa.aguardando.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
               </div>
             </div>
 
@@ -592,10 +677,10 @@ export default function Dashboard() {
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                   Concluídas
                 </h3>
-                <span className="bg-emerald-500/10 px-2.5 py-1 rounded-sm text-xs font-bold text-emerald-400">{ordensDetalhes.concluidas.length}</span>
+                <span className="bg-emerald-500/10 px-2.5 py-1 rounded-sm text-xs font-bold text-emerald-400">{ordensFiltradasPesquisa.concluidas.length}</span>
               </div>
               <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensDetalhes.concluidas.map(grupo => (
+                {ordensFiltradasPesquisa.concluidas.map(grupo => (
                   <Dialog key={`conc-${grupo.op}`}>
                     <DialogTrigger asChild>
                       <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-sm p-4 hover:border-emerald-500/50 transition-colors cursor-pointer flex flex-col gap-2">
@@ -613,7 +698,7 @@ export default function Dashboard() {
                     <OrderDialogTemplate grupo={grupo} teares={teares} status="CONCLUÍDO" />
                   </Dialog>
                 ))}
-                {ordensDetalhes.concluidas.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
+                {ordensFiltradasPesquisa.concluidas.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
               </div>
             </div>
 
@@ -624,10 +709,10 @@ export default function Dashboard() {
                   <span className="w-2 h-2 rounded-full bg-red-500"></span>
                   Canceladas
                 </h3>
-                <span className="bg-red-500/10 px-2.5 py-1 rounded-sm text-xs font-bold text-red-500">{ordensDetalhes.canceladas.length}</span>
+                <span className="bg-red-500/10 px-2.5 py-1 rounded-sm text-xs font-bold text-red-500">{ordensFiltradasPesquisa.canceladas.length}</span>
               </div>
               <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensDetalhes.canceladas.map(grupo => (
+                {ordensFiltradasPesquisa.canceladas.map(grupo => (
                   <Dialog key={`canc-${grupo.op}`}>
                     <DialogTrigger asChild>
                       <div className="bg-red-500/5 border border-red-500/20 rounded-sm p-4 hover:border-red-500/50 transition-colors cursor-pointer flex flex-col gap-2">
@@ -641,7 +726,7 @@ export default function Dashboard() {
                     <OrderDialogTemplate grupo={grupo} teares={teares} status="CANCELADA" />
                   </Dialog>
                 ))}
-                {ordensDetalhes.canceladas.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
+                {ordensFiltradasPesquisa.canceladas.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
               </div>
             </div>
 
@@ -696,75 +781,114 @@ export default function Dashboard() {
                     const segundos = reg.tempoDecorridoSegundos || 0;
                     const displayTotal = `${Math.floor(segundos / 3600).toString().padStart(2, '0')}:${Math.floor((segundos % 3600) / 60).toString().padStart(2, '0')}:${(segundos % 60).toString().padStart(2, '0')}`;
                     
-                    const bocasMontadas = ordensMontagemDb.filter(om => om.maquinaId === reg.maquinaId && (om.status === 'CONCLUÍDO' || om.status === 'CONCLUIDO'));
+                    const regEnd = reg.dataConclusao ? new Date(reg.dataConclusao).getTime() : 0;
+                    const bocasMontadas = ordensMontagemHistoricoDbFinal.filter((om: any) => {
+                       if (Number(om.maquinaId) !== Number(reg.maquinaId)) return false;
+                       
+                       const targetStatuses = ['FINALIZADO', 'CONCLUÍDO', 'CONCLUIDO', 'EM MONTAGEM'];
+                       const isTargetStatus = typeof om.status === 'string' && targetStatuses.includes(om.status.toUpperCase());
+                       if (!isTargetStatus) return false;
+
+                       if (regEnd) {
+                         const omUpd = om.updatedAt ? new Date(om.updatedAt).getTime() : 0;
+                         const omDel = om.deletedAt ? new Date(om.deletedAt).getTime() : (om.ativo === false ? omUpd : 0);
+                         const diffUpd = Math.abs(omUpd - regEnd);
+                         const diffDel = Math.abs(omDel - regEnd);
+                         // Relax check: Up to 18 hours shift matching
+                         if (diffUpd < 86400000 || diffDel < 86400000) return true;
+                         return false;
+                       }
+                       return true;
+                    });
                     const totalBocas = bocasMontadas.length || 1;
                     const secsBoca = Math.floor(segundos / totalBocas);
                     const mediaBoca = `${Math.floor(secsBoca / 3600).toString().padStart(2, '0')}:${Math.floor((secsBoca % 3600) / 60).toString().padStart(2, '0')}:${(secsBoca % 60).toString().padStart(2, '0')}`;
 
                     return (
-                      <div key={idx} className="bg-zinc-950/60 border border-zinc-800/80 rounded-sm p-6 hover:border-zinc-700 transition flex flex-col group">
+                      <div key={idx} className="bg-zinc-950 border border-zinc-800/60 rounded-sm p-1.5 hover:border-zinc-700 hover:shadow-xl hover:shadow-black transition-all flex flex-col group relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-zinc-800 via-zinc-600 to-zinc-800 opacity-50 group-hover:opacity-100 transition-opacity"></div>
                         
-                        <div className="flex justify-between items-start border-b border-zinc-800/60 pb-4 mb-5">
-                          <div>
-                            <h3 className="text-xl font-bold tracking-tight text-white">{reg.maquinaNome || `Máquina ${reg.maquinaId}`}</h3>
-                            <p className="text-sm mt-1.5 text-zinc-400 font-medium uppercase tracking-wider flex items-center gap-1.5">
-                              Operador: <span className="text-zinc-200">{reg.operadorNome}</span>
-                            </p>
-                          </div>
-                          
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 text-zinc-600 hover:text-red-400 hover:bg-zinc-900 rounded-sm"
-                            onClick={() => {
-                              if (confirm("Excluir este tracking de montagem permanentemente?")) {
-                                mutExcluirRegistro.mutate({ id: reg.id });
-                              }
-                            }}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
+                        <div className="p-4 flex flex-col flex-1">
+                           <div className="flex justify-between items-start mb-6">
+                             <div>
+                               <h3 className="text-2xl font-bold tracking-tighter text-white">{reg.maquinaNome || `Máquina ${reg.maquinaId}`}</h3>
+                               <p className="text-[10px] mt-1.5 text-zinc-400 font-semibold uppercase tracking-widest flex items-center gap-1.5">
+                                 Operador: <span className="text-zinc-200">{reg.operadorNome}</span>
+                               </p>
+                             </div>
+                             
+                             <Button 
+                               variant="ghost" 
+                               size="icon" 
+                               className="h-8 w-8 text-zinc-600 hover:text-red-400 hover:bg-zinc-900 rounded-sm shrink-0 transition-colors"
+                               onClick={() => {
+                                 if (confirm("Excluir este tracking de montagem permanentemente?")) {
+                                   mutExcluirRegistro.mutate({ id: reg.id });
+                                 }
+                               }}
+                             >
+                               <Trash2 className="w-4 h-4" />
+                             </Button>
+                           </div>
 
-                        <div className="grid grid-cols-2 gap-3 mb-6">
-                           <div className="bg-[#09090b] border border-zinc-800/50 p-3 rounded-sm">
-                             <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Tempo Total</p>
-                             <p className="text-lg font-mono font-bold text-zinc-200">{displayTotal}</p>
+                           <div className="flex gap-1 mb-6 rounded-sm bg-zinc-900/40 p-1 border border-zinc-800/50">
+                             <div className="flex-1 bg-zinc-950 p-3 rounded-sm flex flex-col items-center justify-center">
+                               <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">Tempo Total</p>
+                               <p className="text-[22px] font-mono font-bold text-zinc-100">{displayTotal}</p>
+                             </div>
+                             <div className="w-[1px] bg-zinc-800/50 my-2"></div>
+                             <div className="flex-1 bg-zinc-950 p-3 rounded-sm flex flex-col items-center justify-center">
+                               <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">Média p/ Boca</p>
+                               <p className="text-[22px] font-mono font-bold text-emerald-400">{mediaBoca}</p>
+                             </div>
                            </div>
-                           <div className="bg-[#09090b] border border-zinc-800/50 p-3 rounded-sm">
-                             <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Média p/ Boca</p>
-                             <p className="text-lg font-mono font-bold text-emerald-400/80">{mediaBoca}</p>
-                           </div>
-                           <div className="bg-[#09090b] border border-zinc-800/50 p-3 rounded-sm">
-                             <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Início</p>
-                             <p className="text-sm font-semibold text-zinc-300">{reg.createdAt ? format(new Date(reg.createdAt), "dd/MM • HH:mm") : "-"}</p>
-                           </div>
-                           <div className="bg-[#09090b] border border-zinc-800/50 p-3 rounded-sm">
-                             <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">Bocas Feitas</p>
-                             <p className="text-sm font-bold text-zinc-300 uppercase">{bocasMontadas.length}</p>
-                           </div>
-                        </div>
 
-                        <div className="bg-[#09090b] border border-zinc-800/50 rounded-sm flex-1 overflow-hidden flex flex-col">
-                          <div className="bg-zinc-900/50 border-b border-zinc-800/50 p-2.5">
-                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Detalhe da Operação</p>
-                          </div>
-                          <div className="p-3 max-h-[160px] overflow-y-auto custom-scrollbar flex flex-col gap-2">
-                             {bocasMontadas.length === 0 ? (
-                               <p className="text-xs text-zinc-600 text-center italic py-4">Bocas não localizadas ou substituídas.</p>
-                             ) : bocasMontadas.map(b => (
-                               <div key={b.id} className="border border-zinc-800 rounded-sm p-3 bg-zinc-950">
-                                 <div className="flex justify-between items-center mb-2">
-                                   <p className="text-xs font-bold text-zinc-300">OP Code: {b.op}</p>
-                                   <p className="text-[10px] font-bold bg-zinc-800 px-1.5 py-0.5 rounded-sm text-zinc-400">BOCA {b.boca || 1}</p>
+                           <div className="flex justify-between items-center mb-6 px-2">
+                             <div className="flex flex-col">
+                               <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest mb-1 flex items-center gap-1"><Clock className="w-3 h-3 text-blue-500/70" /> Início</span>
+                               <span className="text-xs font-semibold text-zinc-300">{reg.createdAt ? format(new Date(reg.createdAt), "dd/MM • HH:mm") : "-"}</span>
+                             </div>
+                             <div className="flex-1 border-t border-dashed border-zinc-800 mx-4 opacity-50 block md:hidden xl:block"></div>
+                             <div className="flex flex-col items-end">
+                               <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest mb-1 flex items-center gap-1"><CheckCircle className="w-3 h-3 text-emerald-500/70" /> Conclusão</span>
+                               <span className="text-xs font-semibold text-zinc-300">{reg.dataConclusao || reg.updatedAt ? format(new Date(reg.dataConclusao || reg.updatedAt), "dd/MM • HH:mm") : "-"}</span>
+                             </div>
+                           </div>
+
+                           <div className="mt-auto bg-[#09090b] border border-zinc-800/50 rounded-sm flex-col flex overflow-hidden">
+                             <div className="bg-zinc-900/30 border-b border-zinc-800/50 px-3 py-2.5 flex justify-between items-center">
+                               <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Detalhe da Operação</p>
+                               <span className="text-[9px] font-bold text-zinc-300 bg-emerald-500/10 text-emerald-400/90 border border-emerald-500/20 px-2 py-0.5 rounded-sm">{bocasMontadas.length} BOCAS</span>
+                             </div>
+                             <div className="max-h-[140px] overflow-y-auto custom-scrollbar p-1">
+                               {bocasMontadas.length === 0 ? (
+                                 <div className="flex flex-col items-center justify-center py-6 text-zinc-600">
+                                    <Box className="w-6 h-6 mb-2 opacity-30" />
+                                    <p className="text-[10px] font-medium uppercase tracking-widest text-center">Nenhuma boca <br/>registrada nesta sessão</p>
                                  </div>
-                                 <p className="text-xs text-zinc-400 truncate mb-1" title={b.referencia || ''}>{b.referencia || 'Sem Referência'}</p>
-                                 <p className="text-[10px] text-emerald-500/70 font-bold uppercase">{b.metros} mts projetados</p>
-                               </div>
-                             ))}
-                          </div>
+                               ) : (
+                                 <div className="flex flex-col gap-1">
+                                   {bocasMontadas.map((b: any) => (
+                                     <div key={b.id} className="flex justify-between items-center bg-zinc-950 hover:bg-zinc-900/50 transition-colors p-2.5 rounded-sm">
+                                       <div className="flex items-center gap-3">
+                                         <div className="w-6 h-6 rounded-sm bg-zinc-900 flex items-center justify-center border border-zinc-800 shadow-inner">
+                                           <span className="text-[10px] font-bold text-zinc-300">{b.boca || 1}</span>
+                                         </div>
+                                         <div className="flex flex-col">
+                                           <span className="text-xs font-bold text-zinc-200">OP: {b.op}</span>
+                                           <span className="text-[9px] text-zinc-500 font-medium truncate max-w-[120px] lg:max-w-[150px] uppercase tracking-wider mt-0.5" title={b.referencia || ''}>{b.referencia || 'SEM REF'}</span>
+                                         </div>
+                                       </div>
+                                       <div className="text-right flex flex-col justify-end">
+                                         <span className="text-xs font-bold text-emerald-400/80">{b.metros}m</span>
+                                       </div>
+                                     </div>
+                                   ))}
+                                 </div>
+                               )}
+                             </div>
+                           </div>
                         </div>
-
                       </div>
                     );
                  })}
@@ -830,7 +954,7 @@ function OrderDialogTemplate({ grupo, teares, status }: { grupo: any, teares: an
               <div key={o.id} className="bg-[#09090b] border border-zinc-800 rounded-sm p-4 flex justify-between items-center group hover:border-zinc-600 transition-colors">
                  <div>
                    <p className="text-sm font-bold text-zinc-200 group-hover:text-white transition-colors">{teares.find(t => t.id === o.maquinaId)?.nome || `Máquina ${o.maquinaId}`}</p>
-                   <p className="text-xs font-semibold text-zinc-500 mt-1 uppercase">Boca de Lançamento: {o.numeroBoca || 1}</p>
+                   <p className="text-xs font-semibold text-zinc-500 mt-1 uppercase">Boca de Lançamento: {o.numeroBoca || o.boca || '?'}</p>
                  </div>
                  <div className="text-right">
                    <p className="text-sm font-bold text-emerald-400/80">{o.metros} mts</p>

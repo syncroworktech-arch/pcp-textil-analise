@@ -88,13 +88,16 @@ export default function Montagens() {
 
   useEffect(() => {
     if (montagensDb && maquinasDb !== undefined) {
-      // Ordenar por prioridade
+      // Ordenar por prioridade e enriquecer com nome da máquina já resolvido
       const ordenadas = [...montagensDb].sort((a, b) => {
         const prioridades = { "1°": 1, "2°": 2, "3°": 3, "4°": 4 };
         return (prioridades[a.prioridade as keyof typeof prioridades] || 4) -
           (prioridades[b.prioridade as keyof typeof prioridades] || 4);
-      });
-      setMontagens(ordenadas);
+      }).map(m => ({
+        ...m,
+        _nomeMaquina: (maquinasDb as any[]).find(t => t.id === m.maquinaId)?.nome || null,
+      }));
+      setMontagens(ordenadas as any);
       setCarregando(false);
     }
   }, [montagensDb, maquinasDb]);
@@ -595,8 +598,10 @@ export default function Montagens() {
       displayValue = `${valor} m`;
     }
     if (campo === "maquinaId") {
-      const tear = maquinasDb?.find(t => t.id === valor);
-      displayValue = tear?.nome || valor || "";
+      // Usar nome já resolvido no carregamento (prioridade) ou fallback via lookup
+      const nomeResolvido = (montagem as any)._nomeMaquina;
+      const nomeFallback = (maquinasDb as any[])?.find(t => t.id === Number(valor))?.nome;
+      displayValue = nomeResolvido || nomeFallback || (valor ? String(valor) : "");
     }
 
     const isAtrasada = isMontagemAtrasada(montagem);
@@ -884,7 +889,7 @@ export default function Montagens() {
                             <td colSpan={15} className="py-2 px-3 text-sm text-left align-middle font-mono font-bold">
                               <div className="flex items-center gap-4">
                                 <span className="text-zinc-800 text-base uppercase">
-                                  {maquinasDb?.find(m => m.id === mId)?.nome || `Tear ${mId}`}
+                                  {maquinasDb?.find(m => m.id === Number(mId))?.nome || `Tear ${mId}`}
                                 </span>
                                 
                                 <div className="flex items-center gap-3">
@@ -958,7 +963,7 @@ export default function Montagens() {
                             }
                             : { scale: 1, backgroundColor: "#ffffff" }
                         }
-                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300`}
+                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300 ${isPrimeiroDoTear && idx > 0 ? '[&>td]:!border-t-[4px] [&>td]:!border-t-red-600' : ''}`}
                       >
                         <td className="border border-black px-2 py-1 sm:py-2 text-center no-print">
                           <input

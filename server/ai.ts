@@ -280,6 +280,17 @@ export const openAiTools = [
                 properties: {}
             }
         }
+    },
+    {
+        type: "function",
+        function: {
+            name: "realocar_todas_ordens_atrasadas",
+            description: "Super Inteligência Analítica: Analisa toda a fila de montagens aguardando, identifica as que estão atrasadas (Data de Entrega vencida) e move-as automaticamente para a máquina que estiver com a MENOR carga de trabalho no momento, equilibrando o parque fabril ativamente.",
+            parameters: {
+                type: "object",
+                properties: {}
+            }
+        }
     }
 ];
 
@@ -669,6 +680,58 @@ export async function executeToolCall(toolCall: any, userId: number) {
         if (name === "limpar_prioridades_dia") {
             await limparPrioridadesDoDia(userId);
             return { success: true, message: "O painel de Prioridades do Dia foi completamente limpo e zerado. Pronto para o próximo turno." };
+        }
+
+        if (name === "realocar_todas_ordens_atrasadas") {
+            const montagens = await getMontagensPorUsuario(userId);
+            const maquinas = await getMaquinasPorUsuario(userId);
+            
+            if (maquinas.length === 0) return { success: false, message: "Não há máquinas cadastradas no parque fabril para realizar balanceamento." };
+            
+            const hoje = new Date();
+            hoje.setHours(0,0,0,0);
+
+            // Identificar ordens atrasadas na fila
+            const ordensAtrasadas = montagens.filter(m => 
+                m.status !== "CONCLUÍDO" && 
+                m.status !== "CANCELADA" && 
+                m.entrega && new Date(m.entrega) < hoje
+            );
+
+            if (ordensAtrasadas.length === 0) {
+                return { success: true, message: "A verificação neuro-analítica foi concluída. Não existem Ordens de Montagem em atraso na fila neste momento." };
+            }
+
+            // Descobrir a máquina mais ociosa (com menos ordens alocadas)
+            const cargaPorMaquina: Record<number, number> = {};
+            maquinas.forEach(m => cargaPorMaquina[m.id] = 0);
+            
+            montagens.forEach(m => {
+                if (m.maquinaId && cargaPorMaquina[m.maquinaId] !== undefined && m.status !== "CONCLUÍDO") {
+                    cargaPorMaquina[m.maquinaId]++;
+                }
+            });
+
+            // Encontrar o ID da máquina com o menor valor
+            let maquinaMaisOciosaId = maquinas[0].id;
+            let menorCarga = cargaPorMaquina[maquinaMaisOciosaId];
+
+            for (const [mId, carga] of Object.entries(cargaPorMaquina)) {
+                if (carga < menorCarga) {
+                    menorCarga = carga;
+                    maquinaMaisOciosaId = parseInt(mId);
+                }
+            }
+
+            const mqAlvo = maquinas.find(m => m.id === maquinaMaisOciosaId);
+
+            // Transferir todas as atrasadas para essa máquina mais ociosa
+            await Promise.all(ordensAtrasadas.map(m => atualizarMontagem(m.id, { maquinaId: maquinaMaisOciosaId, prioridade: "1°" })));
+
+            return { 
+                success: true, 
+                message: `AUTOMAÇÃO DE CARGA CONCLUÍDA: Identifiquei ${ordensAtrasadas.length} OP(s) atrasadas espalhadas na fila. Para resolver o gargalo, movi todas simultaneamente para a máquina '${mqAlvo?.nome}' (que era a mais ociosa do parque) e elevei a prioridade delas para 1° lugar.` 
+            };
         }
 
         if (name === "gerenciar_dados_gerais") {

@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Sparkles, Loader2, Bot, User, Send, Trash2, TerminalSquare, ChevronRight, Mic } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useQueryClient } from "@tanstack/react-query";
-
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 interface ChatMessage {
     role: "user" | "assistant" | "system" | "tool";
     content: string;
@@ -157,8 +158,30 @@ export default function CopilotButton() {
                                 {msg.role === "assistant" && <Bot className="w-4 h-4 text-zinc-500" />}
                                 <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">{msg.role === "user" ? "Você" : "Co-piloto"}</span>
                             </div>
-                            <div className={`p-3.5 max-w-[90%] whitespace-pre-wrap leading-relaxed text-[14px] shadow-sm ${msg.role === "user" ? "bg-zinc-800 text-zinc-200 rounded-sm rounded-tr-sm" : "bg-background text-zinc-300 border border-zinc-800/80 rounded-sm rounded-tl-sm"
-                                }`} dangerouslySetInnerHTML={{ __html: msg.content.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>') }}>
+                            <div className={`p-3.5 max-w-[90%] whitespace-pre-wrap leading-relaxed text-[14px] shadow-sm ${msg.role === "user" ? "bg-zinc-800 text-zinc-200 rounded-sm rounded-tr-sm" : "bg-background text-zinc-300 border border-zinc-800/80 rounded-sm rounded-tl-sm markdown-body"
+                                }`}>
+                                {msg.role === "user" ? (
+                                    <span>{msg.content}</span>
+                                ) : (
+                                    <ReactMarkdown
+                                        remarkPlugins={[remarkGfm]}
+                                        components={{
+                                            table: ({ node, ...props }) => <div className="overflow-x-auto my-4 rounded-sm border border-zinc-700/50"><table className="w-full text-left border-collapse text-sm" {...props} /></div>,
+                                            th: ({ node, ...props }) => <th className="border-b border-zinc-700/50 bg-zinc-800/30 p-2 font-semibold text-zinc-200" {...props} />,
+                                            td: ({ node, ...props }) => <td className="border-b border-zinc-800/50 p-2 text-zinc-400" {...props} />,
+                                            a: ({ node, ...props }) => <a className="text-blue-400 hover:underline" {...props} />,
+                                            ul: ({ node, ...props }) => <ul className="list-disc pl-4 my-2 space-y-1" {...props} />,
+                                            ol: ({ node, ...props }) => <ol className="list-decimal pl-4 my-2 space-y-1" {...props} />,
+                                            h1: ({ node, ...props }) => <h1 className="text-xl font-bold my-3 text-white" {...props} />,
+                                            h2: ({ node, ...props }) => <h2 className="text-lg font-bold my-2 text-white" {...props} />,
+                                            h3: ({ node, ...props }) => <h3 className="text-md font-bold my-2 text-zinc-300" {...props} />,
+                                            strong: ({ node, ...props }) => <strong className="font-semibold text-white" {...props} />,
+                                            p: ({ node, ...props }) => <p className="mb-2 last:mb-0" {...props} />,
+                                        }}
+                                    >
+                                        {msg.content}
+                                    </ReactMarkdown>
+                                )}
                             </div>
                         </div>
                     ))}

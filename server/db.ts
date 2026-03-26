@@ -125,9 +125,11 @@ export async function atualizarSenhaUsuario(userId: number, passwordHash: string
 export async function getMaquinasPorUsuario(userId: number) {
   const db = await getDb();
   if (!db) return [];
-  return await db.select().from(maquinas).where(
+  const result = await db.select().from(maquinas).where(
     and(eq(maquinas.userId, userId), isNull(maquinas.deletedAt))
   );
+
+  return result.sort((a, b) => a.nome.localeCompare(b.nome, undefined, { numeric: true, sensitivity: 'base' }));
 }
 
 export async function criarMaquina(data: any) {

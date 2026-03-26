@@ -6,8 +6,8 @@ export default function Inicio() {
   return (
     <DashboardLayout>
       <div className="space-y-0 animate-in fade-in duration-700">
-        {/* Hero Section - Refined & Massive Typography */}
-        <div className="relative min-h-[85vh] flex items-center overflow-hidden border-b border-zinc-800/60 shadow-sm">
+        {/* Hero Section - Executive & Professional */}
+        <div className="relative min-h-[85vh] flex items-center overflow-hidden border-b border-zinc-800">
           {/* Fundo de Vídeo */}
           <video
             autoPlay
@@ -19,54 +19,67 @@ export default function Inicio() {
             <source src="/bg-video.mp4" type="video/mp4" />
             Seu navegador não suporta vídeos HTML5.
           </video>
-          {/* Overlay Escuro mas Leve (40% opacidade) para garantir a leitura do texto sem ofuscar a mulher do vídeo */}
-          <div className="absolute inset-0 bg-black/40 z-0 pointer-events-none mix-blend-multiply" />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent z-0 pointer-events-none" />
+          {/* Overlay Escuro Sólido para Forte Contraste Empresarial */}
+          <div className="absolute inset-0 bg-[#050505]/85 z-0 pointer-events-none" />
 
           <div className="relative z-10 w-full px-8 md:px-16 py-20 flex flex-col md:flex-row items-center gap-12 pt-32">
-            {/* Texto Secundário / Intro */}
-            <div className="flex-1 space-y-10 animate-in slide-in-from-left duration-1000 fill-mode-both">
-              <div className="space-y-4">
-                <div className="inline-flex items-center gap-2 border border-sky-500/30 px-4 py-1.5 rounded-full font-sans text-[11px] font-bold tracking-[0.2em] text-white bg-black/40 backdrop-blur-md uppercase shadow-lg">
-                  <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
-                  Plataforma de Alta Performance
+            {/* Texto Principal / Intro */}
+            <div className="flex-1 space-y-10 animate-in slide-in-from-bottom-8 duration-700">
+              <div className="space-y-6">
+                <div className="inline-flex items-center gap-3 px-3 py-1.5 bg-zinc-900 border border-zinc-700 text-white font-sans text-[11px] font-bold tracking-[0.15em] uppercase rounded-sm shadow-sm">
+                  <span className="w-2 h-2 bg-emerald-500 rounded-sm animate-pulse" />
+                  Ambiente Corporativo Autenticado
                 </div>
-                <h1 className="text-6xl sm:text-7xl lg:text-[5.5rem] font-sans font-black text-white leading-[1.1] tracking-tighter drop-shadow-2xl">
-                  Lidere a Produção<br />
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-indigo-100 to-sky-400">COM PRECISÃO.</span>
+                <h1 className="text-5xl md:text-6xl lg:text-7xl font-sans font-black text-white leading-[1.1] tracking-tight">
+                  CENTRAL DE COMANDO<br />
+                  <span className="text-white border-b-4 border-sky-600 pb-2 block mt-2">PCP CO-PILOTO</span>
                 </h1>
               </div>
 
-              <p className="text-lg md:text-xl font-sans text-zinc-100 max-w-2xl leading-relaxed font-medium drop-shadow-lg text-balance opacity-90">
-                O único software do mercado projetado para gerentes que não têm tempo a perder. Tome o controle absoluto do chão-de-fábrica com Inteligência Artificial e dados centralizados em tempo real.
-              </p>
+              <div className="flex flex-col gap-2 border-l-2 border-zinc-700 pl-6 py-1">
+                <p className="text-lg md:text-xl font-sans text-zinc-300 max-w-2xl leading-relaxed font-light">
+                  Módulo Master Engajado. Governança e auditoria de produção industrial ativadas.
+                </p>
+                <div className="text-[12px] text-zinc-500 font-bold uppercase tracking-widest mt-2 flex items-center gap-2">
+                  <Lock className="w-3 h-3" /> Criptografia de Dados Ponta-a-Ponta
+                </div>
+              </div>
 
-              <div className="flex gap-4 pt-4 flex-wrap">
+              <div className="flex gap-4 pt-4">
                 <a href="/dashboard">
-                  <Button className="font-sans font-bold text-[15px] px-10 py-7 bg-white hover:bg-zinc-200 text-zinc-950 rounded-sm shadow-[0_4px_30px_rgba(255,255,255,0.2)] hover:shadow-[0_4px_40px_rgba(255,255,255,0.4)] hover:-translate-y-1 transition-all duration-300 group">
-                    ASSUMIR O CONTROLE
-                    <ArrowRight className="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1" />
+                  <Button className="font-sans font-bold text-[14px] px-8 py-6 bg-sky-600 hover:bg-sky-500 text-white rounded-sm uppercase tracking-wide transition-colors border-0">
+                    ACESSAR PAINEL DE O.E.E
+                    <ArrowRight className="w-5 h-5 ml-3" />
                   </Button>
                 </a>
               </div>
             </div>
 
-            {/* Painel lateral rápido de métricas no banner */}
-            <div className="hidden lg:flex flex-col gap-6 animate-in slide-in-from-right duration-1000 delay-300 fill-mode-both w-80 relative z-10">
-              <div className="bg-black/30 backdrop-blur-xl border border-white/20 p-6 rounded-xl shadow-2xl hover:bg-black/50 transition-colors">
-                <div className="flex items-start justify-between mb-4">
-                  <span className="p-2.5 bg-sky-500/30 rounded-md"><Cpu className="w-5 h-5 text-sky-200 shadow-[0_0_10px_theme(colors.sky.400)]" /></span>
-                  <div className="bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded">Sistema Ativo</div>
+            {/* Painel lateral sólido de métricas */}
+            <div className="hidden lg:flex flex-col gap-5 animate-in slide-in-from-right-8 duration-700 delay-200 w-80 relative z-10">
+              <div className="bg-[#111111] border border-zinc-700 p-8 rounded-sm shadow-xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-1.5 h-full bg-emerald-500"></div>
+                <div className="flex items-start justify-between mb-5">
+                  <div className="p-2 border border-zinc-700 bg-zinc-800 rounded-sm">
+                    <Cpu className="w-5 h-5 text-zinc-300" />
+                  </div>
+                  <div className="text-emerald-400 text-[10px] font-bold uppercase tracking-widest border border-emerald-900 bg-emerald-950/50 px-2 py-1 rounded-sm">
+                    Online
+                  </div>
                 </div>
-                <div className="text-3xl font-bold text-white mb-1 drop-shadow-md">Algoritmo A++</div>
-                <div className="text-sm font-medium text-zinc-300 uppercase tracking-wide">Inferência Inteligente</div>
+                <div className="text-3xl font-bold text-white mb-2 tracking-tight">Motor I.A</div>
+                <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest leading-relaxed">Co-Piloto Ativo em Rede</div>
               </div>
-              <div className="bg-black/30 backdrop-blur-xl border border-white/20 p-6 rounded-xl shadow-2xl hover:bg-black/50 transition-colors">
-                <div className="flex items-start justify-between mb-4">
-                  <span className="p-2.5 bg-indigo-500/30 rounded-md"><TrendingUp className="w-5 h-5 text-indigo-300 shadow-[0_0_10px_theme(colors.indigo.400)]" /></span>
+
+              <div className="bg-[#111111] border border-zinc-700 p-8 rounded-sm shadow-xl relative overflow-hidden mt-2">
+                <div className="absolute top-0 right-0 w-1.5 h-full bg-sky-600"></div>
+                <div className="flex items-start justify-between mb-5">
+                  <div className="p-2 border border-zinc-700 bg-zinc-800 rounded-sm">
+                    <BarChart3 className="w-5 h-5 text-zinc-300" />
+                  </div>
                 </div>
-                <div className="text-3xl font-bold text-white mb-1 drop-shadow-md">+40% Prod.</div>
-                <div className="text-sm font-medium text-zinc-300 uppercase tracking-wide">Melhoria média em picos</div>
+                <div className="text-3xl font-bold text-white mb-2 tracking-tight">Syncrowork</div>
+                <div className="text-xs font-semibold text-zinc-400 uppercase tracking-widest leading-relaxed">Infraestrutura Centralizada</div>
               </div>
             </div>
           </div>
