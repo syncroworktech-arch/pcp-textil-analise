@@ -356,7 +356,8 @@ export default function Dashboard() {
          if (regEnd) {
            const omUpd = om.updatedAt ? new Date(om.updatedAt).getTime() : 0;
            const omDel = om.deletedAt ? new Date(om.deletedAt).getTime() : (om.ativo === false ? omUpd : 0);
-           if (Math.abs(omUpd - regEnd) < 86400000 || Math.abs(omDel - regEnd) < 86400000) return true;
+           // Strict check: Only mouths updated at the exact moment the session was concluded
+           if (Math.abs(omUpd - regEnd) <= 5000 || Math.abs(omDel - regEnd) <= 5000) return true;
            return false;
          }
          return true;
@@ -794,8 +795,8 @@ export default function Dashboard() {
                          const omDel = om.deletedAt ? new Date(om.deletedAt).getTime() : (om.ativo === false ? omUpd : 0);
                          const diffUpd = Math.abs(omUpd - regEnd);
                          const diffDel = Math.abs(omDel - regEnd);
-                         // Relax check: Up to 18 hours shift matching
-                         if (diffUpd < 86400000 || diffDel < 86400000) return true;
+                         // Strict check: Only mouths updated at the exact moment the session was concluded
+                         if (diffUpd <= 5000 || diffDel <= 5000) return true;
                          return false;
                        }
                        return true;
