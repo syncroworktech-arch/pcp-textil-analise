@@ -105,6 +105,7 @@ export default function CopilotButton() {
     const visibleMessages = messages.filter(m => m.role === "user" || (m.role === "assistant" && !m.tool_calls));
 
     const SUGGESTED_COMMANDS = [
+        "mude o status da op* para em produção",
         "Resumo do cenário atual",
         "Como estão as produções hoje?",
         "Como estão as montagens hoje?",
@@ -206,7 +207,7 @@ export default function CopilotButton() {
                         {SUGGESTED_COMMANDS.map((cmd) => (
                             <button
                                 key={cmd}
-                                onClick={() => handleSend(undefined, cmd)}
+                                onClick={() => setInputStr(cmd)}
                                 disabled={chatMutation.isPending}
                                 className="shrink-0 text-[12px] font-medium whitespace-nowrap px-3.5 py-1.5 rounded-full bg-background border border-zinc-800/80 text-zinc-400 hover:text-white hover:border-zinc-600 transition-all flex items-center gap-1.5"
                             >

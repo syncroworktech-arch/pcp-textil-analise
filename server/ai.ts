@@ -306,21 +306,28 @@ export async function executeToolCall(toolCall: any, userId: number) {
             if (!op_ou_id) return undefined;
             const ordens = await getOrdensPorUsuario(userId);
             const str = String(op_ou_id).trim();
-            // Primeiro procura diretamente pela OP
-            let ordem = ordens.find(o => String(o.op) === str);
-            // Se não, pode ser o ID
-            if (!ordem) ordem = ordens.find(o => String(o.id) === str);
-            return ordem;
+            
+            // Busca TODAS as ordens com a OP informada (todas as bocas)
+            let matching = ordens.filter(o => String(o.op) === str);
+            
+            // Se não encontrou por OP, tenta achar a ordem específica pelo ID
+            if (matching.length === 0) {
+                const byId = ordens.find(o => String(o.id) === str);
+                if (byId) matching = [byId];
+            }
+            
+            return matching.length > 0 ? matching : undefined;
         };
 
         if (name === "atualizar_status_ordem") {
-            const ordem = await resolveOrdem(args.op_ou_id || args.ordemId);
-            if (!ordem) return { success: false, message: `Ordem ou OP '${args.op_ou_id || args.ordemId}' não encontrada.` };
+            const ordens = await resolveOrdem(args.op_ou_id || args.ordemId);
+            if (!ordens) return { success: false, message: `Ordem ou OP '${args.op_ou_id || args.ordemId}' não encontrada.` };
 
-            await atualizarOrdem(ordem.id, {
+            await Promise.all(ordens.map(o => atualizarOrdem(o.id, {
                 status: args.novoStatus
-            });
-            return { success: true, message: `A OP: ${ordem.op} foi atualizada para o status: ${args.novoStatus}` };
+            })));
+            
+            return { success: true, message: `O status da OP ${ordens[0].op} (todas as ${ordens.length} bocas) foi atualizado para ${args.novoStatus}.` };
         }
 
         const resolveMaquina = async (maquinaStr: string | number) => {
@@ -357,13 +364,13 @@ export async function executeToolCall(toolCall: any, userId: number) {
             const maquina = await resolveMaquina(args.novaMaquinaTextoOuId);
             if (!maquina) return { success: false, message: `Não encontrei a máquina '${args.novaMaquinaTextoOuId}'.` };
 
-            const ordem = await resolveOrdem(args.op_ou_id || args.ordemId);
-            if (!ordem) return { success: false, message: `Ordem ou OP '${args.op_ou_id || args.ordemId}' não encontrada no sistema.` };
+            const ordens = await resolveOrdem(args.op_ou_id || args.ordemId);
+            if (!ordens) return { success: false, message: `Ordem ou OP '${args.op_ou_id || args.ordemId}' não encontrada no sistema.` };
 
-            await atualizarOrdem(ordem.id, {
+            await Promise.all(ordens.map(o => atualizarOrdem(o.id, {
                 maquinaId: maquina.id
-            });
-            return { success: true, message: `Ordem (OP: ${ordem.op}) movida para ${maquina.nome}.` };
+            })));
+            return { success: true, message: `A OP ${ordens[0].op} (com todas as suas ${ordens.length} bocas) foi movida para ${maquina.nome}.` };
         }
 
         if (name === "atualizar_status_prioridade_maquina") {

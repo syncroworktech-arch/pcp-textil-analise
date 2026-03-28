@@ -27,32 +27,7 @@ interface ProdutosContextType {
 const ProdutosContext = createContext<ProdutosContextType | undefined>(undefined);
 
 export function ProdutosProvider({ children }: { children: React.ReactNode }) {
-  const [produtos, setProdutos] = useState<Record<string, Produto>>({
-    'EL389': {
-      referencia: 'EL389',
-      nome: 'Elástico Revestido 30mm',
-      larguras: [30],
-      cores: ['TURMALINA', 'PRETO', 'SIENNA', 'BAUNILHA', 'BRANCO', 'WHISKY', 'BLUSH'],
-      velocidadeProducao: 25,
-      metrosPorHora: '25',
-    },
-    'EL239': {
-      referencia: 'EL239',
-      nome: 'Elástico Revestido 30mm',
-      larguras: [30],
-      cores: ['WHISKY', 'BLUSH', 'TURMALINA', 'OCEANO', 'CAFÉ', 'PRETO'],
-      velocidadeProducao: 28,
-      metrosPorHora: '28',
-    },
-    'EL373': {
-      referencia: 'EL373',
-      nome: 'Elástico 7mm',
-      larguras: [7],
-      cores: ['PRATA', 'BRANCO', 'VELHO'],
-      velocidadeProducao: 22,
-      metrosPorHora: '22',
-    },
-  });
+  const [produtos, setProdutos] = useState<Record<string, Produto>>({});
 
   const [carregando, setCarregando] = useState(true);
   const { data: produtosBD } = trpc.produtos.listar.useQuery();

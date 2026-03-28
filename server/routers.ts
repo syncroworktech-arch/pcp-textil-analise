@@ -906,14 +906,28 @@ EXEMPLO DE RESPOSTA MODELO:
         const totalMetrosConcluidos = historicoConcluidas.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
         const totalMetros = totalMetrosAtivos + totalMetrosConcluidos;
 
+        // Calcular bocas ocupadas vs disponíveis por máquina (dados reais do banco)
+        const bocasDisponibilidade = maquinas.map(tear => {
+          const totalBocas = tear.bocas || 8;
+          const ordensDoTear = ordens.filter(o => o.maquinaId === tear.id && o.status !== 'CONCLUÍDO' && o.status !== 'FINALIZADO' && o.status !== 'CANCELADA');
+          const montagensDoTear = montagens.filter(m => m.maquinaId === tear.id && m.status !== 'CONCLUÍDO' && m.status !== 'FINALIZADO' && m.status !== 'CANCELADA');
+          const bocasOcupadasSet = new Set();
+          ordensDoTear.forEach(o => { if (o.boca) bocasOcupadasSet.add(o.boca); });
+          montagensDoTear.forEach(m => { if (m.boca) bocasOcupadasSet.add(m.boca); });
+          const bocasOcupadas = bocasOcupadasSet.size;
+          const bocasLivres = Math.max(0, totalBocas - bocasOcupadas);
+          return { nome: tear.nome, totalBocas, bocasOcupadas, bocasLivres };
+        });
+
         let maquinasDesempenho = maquinas.map(tear => {
           const ordensDoTear = ordens.filter(o => o.maquinaId === tear.id);
           const histDoTear = historicoConcluidas.filter(o => o.maquinaId === tear.id);
           const tMAtivos = ordensDoTear.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
           const tMConcluidos = histDoTear.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
           const realizado = Math.round(tMAtivos + tMConcluidos);
-          const planejado = (tear.bocas || 8) * 500;
-          return `- ${tear.nome}: Planejado ${planejado}m | Realizado ${realizado}m (${realizado >= planejado ? 'META BATIDA!' : 'Ainda buscando a meta'})`;
+          const totalBocas = tear.bocas || 8;
+          const planejado = totalBocas * 500;
+          return `- ${tear.nome} (${totalBocas} bocas): Planejado ${planejado}m | Realizado ${realizado}m (${realizado >= planejado ? 'META BATIDA!' : 'Ainda buscando a meta'})`;
         }).join("\\n");
 
         const systemPrompt = `Você é o "PCP Co-piloto" (Inteligência Têxtil Industrial Master), atuando como braço direito executivo do gerente de PCP ou encarregado da fábrica.
@@ -940,18 +954,27 @@ REGRAS ESTRITAS DE AÇÃO (OPERAÇÃO DE FERRAMENTAS):
    -> Se o assunto é "Produção", "Relatório Diário", "Tear Rodando": Atue nas ferramentas de ORDENS ATIVAS.
 5. DATAS SÃO CONHECIDAS: Você POSSUI ACESSO à data de 'Entrega', 'Inicio' e 'Fim' de cada item impresso no seu prompt, leia antes de falar que não sabe.
 
+REGRA SOBRE DADOS COMPLETOS (CRÍTICO):
+- Quando o usuário perguntar sobre uma máquina (ex: "O que está na máquina 2?"), você DEVE combinar TODAS as ordens E TODAS as montagens daquela máquina.
+- As ordens ficam em "Ordens Ativas (Planilha Produção)" e as montagens ficam em "Montagens na Fila". SEMPRE consulte AMBAS as listas.
+- NUNCA omita dados. Se a máquina tem 3 OPs, mostre as 3. Se tem 10, mostre as 10. Liste TODAS sem exceção.
+- Inclua sempre: OP, Cliente, Referência, Boca, Metros, Status, Cor e Largura na resposta.
+
 CAPACIDADE PREDITIVA (O QUE ESPERAM DE VOCÊ):
 - Se te perguntarem "O que priorizar hoje?", procure as OPs com (dataEntrega) para hoje ou vencida e indique em qual máquina estão.
 - Se perguntarem "Como está o andamento?", cruze metros concluídos vs metros na fila.
 - Se uma máquina quebrar, seja proativo e cite quais OPs que estão nela precisam ser remanejadas, ou acione já uma ferramenta preventiva.
 
 DADOS RELEVANTES ATUAIS DO SISTEMA:
-- Máquinas Ativas Existentes: ${maquinas.length} máquinas. (São Elas: ${maquinas.map(m => `Nome: ${m.nome} | Pode ser chamada de Tear ${parseInt((m.nome.match(/\d+/) || ['0'])[0])}`).join("; ")}).
+- Máquinas Ativas Existentes: ${maquinas.length} máquinas. (São Elas: ${maquinas.map(m => `Nome: ${m.nome} | Total de Bocas: ${m.bocas || 8} | Pode ser chamada de Tear ${parseInt((m.nome.match(/\d+/) || ['0'])[0])}`).join("; ")}).
   => ATENÇÃO: As tools de interagir com máquinas aceitam qualquer variações do nome (ex '1', 'Tear 1', 'Tear 01'). Apenas jogue o valor na tool e ela vai resolver!
+- DISPONIBILIDADE DE BOCAS POR MÁQUINA (DADOS REAIS DO BANCO):
+${bocasDisponibilidade.map(b => `  ${b.nome}: Total ${b.totalBocas} bocas | Ocupadas: ${b.bocasOcupadas} | Disponíveis: ${b.bocasLivres}`).join("\n")}
+  => REGRA CRÍTICA: SEMPRE use esses números reais ao responder sobre bocas. NUNCA assuma que todas as máquinas têm 8 bocas. Cada máquina tem um número DIFERENTE de bocas cadastrado no sistema.
 - Produtos Cadastrados: ${produtos.length > 0 ? produtos.map(p => `Ref:${p.referencia} | Nome:${p.nome}`).join(", ") : "Nenhum produto."}
 - Prioridades do Dia: ${prioridades.length > 0 ? prioridades.map(p => `Ordem:${p.ordem} | Ref:${p.referencia} | Cliente:${p.cliente} | Tear:${maquinas.find(mq => mq.id === p.tearId)?.nome || '(Excluída)'}`).join(", ") : "Nenhuma prioridade."}
-- Montagens na Fila: ${montagens.length > 0 ? montagens.map(m => `OP:${m.op} | Cliente:${m.cliente} | Ref:${m.referencia} | Fica na Boca:${m.boca} | Máquina Atual:${maquinas.find(mq => mq.id === m.maquinaId)?.nome || '(Excluída)'} | Prioridade:${m.prioridade} | Cor:${m.cor || 'N/A'} | Largura:${m.largura || 'N/A'} | Fim:${m.saida ? new Date(m.saida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${m.entrega ? new Date(m.entrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma montagem."}
-- Ordens Ativas (Planilha Produção): ${ordens.length > 0 ? ordens.slice(0, 300).map(o => `OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Máquina Atual:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '(Excluída)'} | Status:${o.status} | Cor:${o.cor || 'N/A'} | Largura:${o.largura || 'N/A'} | Fim:${o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma ordem."}
+- Montagens na Fila: ${montagens.length > 0 ? montagens.map(m => `OP:${m.op} | Cliente:${m.cliente} | Ref:${m.referencia} | Fica na Boca:${m.boca} | Metros:${m.metros || 'N/A'} | Máquina Atual:${maquinas.find(mq => mq.id === m.maquinaId)?.nome || '(Excluída)'} | Prioridade:${m.prioridade} | Cor:${m.cor || 'N/A'} | Largura:${m.largura || 'N/A'} | Fim:${m.saida ? new Date(m.saida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${m.entrega ? new Date(m.entrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma montagem."}
+- Ordens Ativas (Planilha Produção): ${ordens.length > 0 ? ordens.slice(0, 300).map(o => `OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Boca:${o.boca || 'N/A'} | Metros:${o.metros || 'N/A'} | Máquina Atual:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '(Excluída)'} | Status:${o.status} | Cor:${o.cor || 'N/A'} | Largura:${o.largura || 'N/A'} | Fim:${o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma ordem."}
 
 DASHBOARD DE HOJE (RESPONDER QUALQUER PERGUNTA DE METAS E NÚMEROS AQUI):
 - Total de Metros Tecidos: ${Math.round(totalMetros)} metros.

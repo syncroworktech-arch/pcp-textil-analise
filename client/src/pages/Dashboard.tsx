@@ -107,43 +107,36 @@ export default function Dashboard() {
   const historicoConcluidas = historicoConcluidasDb || [];
 
   const stats = useMemo(() => {
-    let ordensFiltradas = ordens;
+    // ===== ORDENS ATIVAS = estado atual da fábrica (NÃO filtrar por período) =====
+    let ordensAtivas = ordens;
+    // ===== HISTÓRICO = ordens concluídas (já filtradas por período pela API) =====
     let historicoFiltrado = historicoConcluidas;
 
+    // Filtro por MÁQUINA: aplica em ambos
     if (maquinaFiltro !== "todas") {
       const maquinaId = parseInt(maquinaFiltro, 10);
-      ordensFiltradas = ordensFiltradas.filter(o => o.maquinaId === maquinaId);
+      ordensAtivas = ordensAtivas.filter(o => o.maquinaId === maquinaId);
       historicoFiltrado = historicoFiltrado.filter(o => o.maquinaId === maquinaId);
     }
-    
-    if (periodoRaw !== "tudo" && periodoRaw !== "hoje" && inicio && fim) {
-      try {
-        const dtInicio = new Date(`${inicio}T00:00:00`);
-        const dtFim = new Date(`${fim}T23:59:59.999`);
-        if (!isNaN(dtInicio.getTime()) && !isNaN(dtFim.getTime())) {
-          ordensFiltradas = ordensFiltradas.filter(o => {
-            const d = new Date((o as any).createdAt || o.dataEntrada || 0);
-            return d >= dtInicio && d <= dtFim;
-          });
-        }
-      } catch (e) {
-        console.error("Erro ao filtrar:", e);
-      }
-    }
 
-    let ordensAtivasNaoConcluidas = ordensFiltradas.filter(o => o.status !== 'CONCLUÍDO' && o.status !== 'FINALIZADO');
+    // Ordens ativas que NÃO são concluídas (estado atual das máquinas)
+    const ordensAtivasNaoConcluidas = ordensAtivas.filter(o => o.status !== 'CONCLUÍDO' && o.status !== 'FINALIZADO');
 
-    const OPsProgramadas = ordensAtivasNaoConcluidas.length + historicoFiltrado.length;
+    // KPIs de STATUS (sempre refletem o estado ATUAL independente do período)
+    const emProducao = ordensAtivas.filter(o => o.status === 'EM PRODUÇÃO').length;
+    const aguardando = ordensAtivas.filter(o => o.status === 'AGUARDANDO').length;
+
+    // KPIs de HISTÓRICO (refletem o período selecionado)
     const OPsConcluidas = historicoFiltrado.length;
-
-    const emProducao = ordensFiltradas.filter(o => o.status === 'EM PRODUÇÃO').length;
-    const aguardando = ordensFiltradas.filter(o => o.status === 'AGUARDANDO').length;
     const canceladas = historicoFiltrado.filter(o => o.status === 'CANCELADA').length;
+    const OPsProgramadas = ordensAtivasNaoConcluidas.length + OPsConcluidas;
 
+    // METROS: ativos (atuais) + concluídos (do período)
     const totalMetrosAtivos = ordensAtivasNaoConcluidas.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
     const totalMetrosConcluidos = historicoFiltrado.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
     const totalMetros = totalMetrosAtivos + totalMetrosConcluidos;
 
+    // PONTUALIDADE (calcula sobre histórico do período)
     const OPsConcluidasNoPrazo = historicoFiltrado.filter(o => {
       if (!o.dataEntrega) return false;
       const dataConclusao = startOfDay(new Date(o.updatedAt || o.createdAt));
@@ -174,13 +167,18 @@ export default function Dashboard() {
       concluidasAtrasadas: OPsConcluidasAtrasadas,
       historicoFiltrado,
       ativasFiltradas: ordensAtivasNaoConcluidas,
-      ordensFiltradas
+      ordensAtivas
     };
-  }, [ordens, historicoConcluidas, maquinaFiltro, periodoRaw, inicio, fim]);
+  }, [ordens, historicoConcluidas, maquinaFiltro]);
 
   const productionData = useMemo(() => {
+    // Gráfico: mostrar TODAS as máquinas com dados reais
+    // Planejado = metros pendentes (atual) + metros concluídos (do período)
+    // Realizado = metros concluídos (do período)
     return teares.map(tear => {
+      // Ordens ativas atuais desta máquina
       const ordensDoTear = ordens.filter(o => o.maquinaId === tear.id);
+      // Histórico já filtrado por período pela API
       const historicoDoTear = historicoConcluidas.filter(o => o.maquinaId === tear.id);
 
       const ordensPendentes = ordensDoTear.filter(o => o.status === 'EM PRODUÇÃO' || o.status === 'AGUARDANDO');
@@ -260,12 +258,12 @@ export default function Dashboard() {
       return Array.from(grupos.values());
     };
 
-    const todasAtivas = stats.ordensFiltradas;
+    const todasAtivas = stats.ordensAtivas;
     const listEmProducao = agruparPorOp(todasAtivas.filter(o => o.status === 'EM PRODUÇÃO'));
     const listAguardando = agruparPorOp(todasAtivas.filter(o => o.status === 'AGUARDANDO'));
 
     // Juntar ordens ativas e concluidas
-    const todasOrdens = [...stats.ordensFiltradas, ...stats.historicoFiltrado];
+    const todasOrdens = [...stats.ordensAtivas, ...stats.historicoFiltrado];
     const mapUnicas = new Map();
     todasOrdens.forEach(o => mapUnicas.set(o.id.toString(), o));
     const listUnicas = Array.from(mapUnicas.values());
@@ -377,7 +375,7 @@ export default function Dashboard() {
     });
 
     return arr.sort((a, b) => a.mediaSec - b.mediaSec);
-  }, [todasMontagensDb, ordensMontagemDb]);
+  }, [todasMontagensDb, ordensMontagemHistoricoDb, historicoFallback]);
 
   // Fetch all montagens in case the proxy failed!
   const ordensMontagemHistoricoDbFinal = ordensMontagemHistoricoDb.length > 0 ? ordensMontagemHistoricoDb : historicoFallback;
@@ -426,6 +424,7 @@ export default function Dashboard() {
                 <SelectItem value="semana">ESTA SEMANA</SelectItem>
                 <SelectItem value="mes">ESTE MÊS</SelectItem>
                 <SelectItem value="ano">ESTE ANO</SelectItem>
+                <SelectItem value="mes_passado">MÊS ANTERIOR</SelectItem>
                 <SelectItem value="tudo">TODO PERÍODO</SelectItem>
                 <SelectItem value="customizado">PERSONALIZADO</SelectItem>
               </SelectContent>
@@ -536,15 +535,16 @@ export default function Dashboard() {
               {/* GRÁFICO TIPO BLOOMBERG */}
               <Card className="bg-zinc-950/40 border-zinc-800/80 rounded-sm shadow-none flex-1">
                 <CardHeader className="p-6 pb-0">
-                  <CardTitle className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Distribuição (Realizado)</CardTitle>
+                  <CardTitle className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Distribuição por Máquina (Metros)</CardTitle>
                 </CardHeader>
-                <CardContent className="p-0 pt-6 h-[250px]">
+                <CardContent className="p-0 pt-6 h-[280px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={productionData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#71717a', fontWeight: 600 }} />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#71717a' }} />
-                      <Tooltip cursor={{ fill: '#27272a' }} contentStyle={{ backgroundColor: '#09090b', border: '1px solid #27272a', borderRadius: '4px', fontSize: '14px' }} />
-                      <Bar dataKey="realizado" fill="#e4e4e7" barSize={16} radius={[2, 2, 0, 0]} />
+                    <ComposedChart data={productionData.filter(d => d.planejado > 0 || d.realizado > 0)} margin={{ top: 10, right: 15, left: 5, bottom: 5 }}>
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#a1a1aa', fontWeight: 600 }} interval={0} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#71717a' }} />
+                      <Tooltip cursor={{ fill: '#27272a' }} contentStyle={{ backgroundColor: '#09090b', border: '1px solid #27272a', borderRadius: '4px', fontSize: '13px' }} formatter={(value: any, name: string) => [Number(value).toLocaleString('pt-BR') + ' m', name === 'planejado' ? 'Planejado' : 'Realizado']} />
+                      <Bar dataKey="planejado" fill="#3f3f46" barSize={14} radius={[2, 2, 0, 0]} name="Planejado" />
+                      <Bar dataKey="realizado" fill="#e4e4e7" barSize={14} radius={[2, 2, 0, 0]} name="Realizado" />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </CardContent>

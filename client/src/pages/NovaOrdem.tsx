@@ -1063,7 +1063,7 @@ export default function NovaOrdem() {
 
                             return (
                               <tr key={`montagem-${boca}`} className="border-2 border-indigo-500/50 hover:bg-indigo-500/10 cursor-pointer" onClick={() => setPreviewEditando(cellKey)}>
-                                <td className="border border-black p-2">{tearSelecionado.numero}</td>
+                                <td className="border border-black p-2 bg-indigo-50 font-bold">{(tearSelecionado as any).nome || tearSelecionado.numero}</td>
                                 <td className="border border-black p-2 bg-yellow-100 font-bold">
                                   {isEditingThisRow ? (
                                     <select 

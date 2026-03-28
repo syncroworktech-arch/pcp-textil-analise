@@ -258,9 +258,14 @@ class SDKServer {
 
   async authenticateRequest(req: Request): Promise<User> {
     const isProd = process.env.NODE_ENV === "production";
-    
-    // Em desenvolvimento, se não houver URL de OAuth, permite o usuário mock para facilitar o trabalho
-    if (!isProd && !ENV.oAuthServerUrl) {
+
+    // Primeiro tentamos ler a sessão real do usuário (via cookie de login)
+    const cookies = this.parseCookies(req.headers.cookie);
+    const sessionCookie = cookies.get(COOKIE_NAME);
+    const session = await this.verifySession(sessionCookie);
+
+    // Se NÃO houver sessão real logada e estivermos em dev sem OAuth, usamos o MOCK
+    if (!session && !isProd && !ENV.oAuthServerUrl) {
       console.log("[Auth] Usando usuário de desenvolvimento (MOCK)");
       return {
         id: 1,
@@ -275,16 +280,11 @@ class SDKServer {
       } as unknown as User;
     }
 
-    // Em produção, a URL de OAuth é obrigatória
-    if (isProd && !ENV.oAuthServerUrl) {
+    // Em produção, a URL de OAuth é obrigatória caso não haja sessão local válida
+    if (!session && isProd && !ENV.oAuthServerUrl) {
       console.error("[Auth] CRITICAL: OAUTH_SERVER_URL não configurada em ambiente de produção!");
       throw ForbiddenError("Erro de configuração de segurança do servidor");
     }
-
-    // Regular authentication flow
-    const cookies = this.parseCookies(req.headers.cookie);
-    const sessionCookie = cookies.get(COOKIE_NAME);
-    const session = await this.verifySession(sessionCookie);
 
     if (!session) {
       throw ForbiddenError("Invalid session cookie");

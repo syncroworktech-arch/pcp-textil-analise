@@ -204,18 +204,19 @@ export async function getOrdensConcluidasHistorico(userId: number, inicio?: stri
   ];
 
   if (inicio) {
-    filters.push(gte(ordensProducao.createdAt, new Date(inicio)));
+    // Filtrar por updatedAt (quando foi concluída), não createdAt (quando foi criada)
+    filters.push(gte(ordensProducao.updatedAt, new Date(inicio)));
   }
 
   if (fim) {
     // Definir fim do dia
     const dataFim = new Date(fim);
     dataFim.setUTCHours(23, 59, 59, 999);
-    filters.push(lte(ordensProducao.createdAt, dataFim));
+    filters.push(lte(ordensProducao.updatedAt, dataFim));
   }
 
-  // Pega TODAS as ordens que já foram marcadas como concluídas, mesmo se apagadas da tela e aplica filtros
-  return await db.select().from(ordensProducao).where(and(...filters)).orderBy(desc(ordensProducao.createdAt));
+  // Pega TODAS as ordens que já foram marcadas como concluídas, filtradas por data de conclusão
+  return await db.select().from(ordensProducao).where(and(...filters)).orderBy(desc(ordensProducao.updatedAt));
 }
 
 export async function criarOrdem(data: InsertOrdemProducao) {
