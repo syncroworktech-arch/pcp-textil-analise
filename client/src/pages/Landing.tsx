@@ -36,8 +36,11 @@ export default function Landing() {
                             <img src="/logo-syncrowork.png" alt="Sincrowork" className="h-full w-auto object-contain drop-shadow-md" />
                         </div>
                         <div className="h-8 w-px bg-zinc-600/60 hidden md:block" />
-                        <div className="hidden md:flex items-center h-20">
+                        <div className="hidden md:flex items-center h-20 gap-3">
                             <span style={{ transform: 'translateY(10px)' }} className="text-2xl sm:text-3xl font-black tracking-tighter text-white leading-none inline-block">PCP CO-PILOTO</span>
+                            <div style={{ transform: 'translateY(10px)' }} className="flex items-center gap-1.5 px-2 py-1 border border-sky-500/30 bg-sky-500/10 rounded-sm text-sky-400 text-[10px] font-bold uppercase tracking-widest shadow-sm">
+                                <Activity size={12} /> BETA
+                            </div>
                         </div>
                     </div>
                     <div className="flex z-10 items-center gap-4">
@@ -46,7 +49,7 @@ export default function Landing() {
                                 Acessar Plataforma
                             </Button>
                         </Link>
-                        <a href="https://w.app/lhms2v" target="_blank" rel="noopener noreferrer">
+                        <a href="https://wa.me/5554996011522" target="_blank" rel="noopener noreferrer">
                             <Button className="bg-white hover:bg-zinc-200 text-zinc-900 shadow-sm font-semibold px-6 border-0 transition-colors">
                                 Falar com Executivo
                             </Button>
@@ -70,7 +73,7 @@ export default function Landing() {
                         Um sistema desenvolvido com foco absoluto em ganhos marginais. O PCP Co-Piloto rastreia ineficiências em tempo real, mitigando desperdícios operacionais e garantindo controle corporativo profundo sobre o chão de fábrica.
                     </p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <a href="https://w.app/lhms2v" target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
+                        <a href="https://wa.me/5554996011522" target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
                             <Button size="lg" className="w-full h-14 px-8 bg-sky-600 hover:bg-sky-500 text-white text-[15px] font-semibold border-0 transition-all rounded-sm group">
                                 Solicitar Diagnóstico Operacional
                                 <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1" />
@@ -224,87 +227,76 @@ export default function Landing() {
                 </div>
             </section>
 
-            {/* Business Licensing (Sober Pricing Cards) */}
-            <section className="py-24 px-6 relative border-t border-zinc-800/40 bg-[#080808]">
-                <div className="max-w-5xl mx-auto">
-                    <div className="text-center mb-16">
-                        <span className="text-sky-500 text-[11px] font-bold tracking-[0.2em] uppercase mb-4 block">Deployment</span>
-                        <h2 className="text-3xl md:text-5xl font-semibold text-white mb-4 tracking-tight">Licenciamento Corporativo</h2>
-                        <p className="text-lg text-zinc-400 font-light max-w-2xl mx-auto">Projetado com aderência aos cenários produtivos desde a média escala fabril até projetos enterprise customizados.</p>
+            {/* Open Source Announcement */}
+            <section className="py-32 px-6 relative border-t border-zinc-800/40 bg-[#080808] overflow-hidden">
+                {/* Decorative background glow */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] sm:w-[800px] h-[400px] bg-sky-900/20 blur-[120px] rounded-full pointer-events-none"></div>
+                
+                <div className="max-w-6xl mx-auto relative z-10">
+                    <div className="text-center mb-20 animate-in fade-in slide-in-from-bottom-6 duration-1000">
+                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-[11px] tracking-widest font-bold uppercase mb-6 shadow-[0_0_20px_rgba(2,132,199,0.15)] backdrop-blur-md">
+                            <span className="flex h-2 w-2 rounded-full bg-sky-400 animate-pulse shadow-[0_0_8px_#38bdf8]"></span>
+                            Ação Exclusiva — Apenas em Abril
+                        </div>
+                        <h2 className="text-4xl md:text-6xl font-semibold text-white mb-6 tracking-tight leading-[1.15]">OEE 100% Gratuito <br className="hidden md:block"/> <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-sky-200">em Código Aberto.</span></h2>
+                        <p className="text-lg md:text-xl text-zinc-400 font-light max-w-3xl mx-auto leading-relaxed">Liberamos o acesso total à arquitetura do PCP Co-Piloto sem custos de licenciamento <strong>exclusivamente durante o mês de abril</strong>. Democratizamos nossa tecnologia proprietária para que sua indústria acelere a transformação digital ainda este semestre.</p>
                     </div>
 
-                    <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-                        {/* Professional */}
-                        <div className="bg-[#050505] border border-zinc-700 p-10 flex flex-col relative transition-all duration-300 hover:border-zinc-500 rounded-sm">
-                            <div className="absolute top-0 inset-x-0 h-1 bg-zinc-600"></div>
-                            <div className="mb-8">
-                                <h3 className="text-2xl font-bold text-white mb-3">Professional</h3>
-                                <p className="text-zinc-400 text-[15px] leading-relaxed font-light h-[50px]">Framework consolidado para indústrias de média a alta escala. Implantação imediata.</p>
-                            </div>
-                            <div className="mb-8 border-b border-zinc-800 pb-8 space-y-4">
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-4xl font-semibold text-white tracking-tighter">R$ 4.500</span>
-                                    <span className="text-zinc-500 font-medium">/ setup</span>
-                                </div>
-                                <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-sm flex flex-col gap-1">
-                                    <div className="flex items-baseline gap-2">
-                                        <span className="text-lg font-bold text-zinc-300">+ R$ 640</span>
-                                        <span className="text-zinc-500 font-medium text-sm"> / mês</span>
+                    <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                        {[
+                            {
+                                icon: <Bot size={28} />,
+                                title: "Full Access IA",
+                                text: "Todas as funcionalidades e automações do Co-Piloto liberadas irrestritamente."
+                            },
+                            {
+                                icon: <Settings2 size={28} />,
+                                title: "Setup Inicial Zero",
+                                text: "Isenção total de taxas de ativação para as empresas solicitantes neste período."
+                            },
+                            {
+                                icon: <ShieldCheck size={28} />,
+                                title: "Garantia de Uso",
+                                text: "Use livremente, modifique o código fonte e escale sua operação industrial."
+                            }
+                        ].map((item, i) => (
+                            <div key={i} style={{ animationDelay: `${i * 150}ms` }} className={`bg-[#050505] border border-zinc-800 p-8 flex flex-col items-center text-center relative transition-all duration-500 hover:-translate-y-2 hover:border-sky-500/50 hover:shadow-[0_10px_40px_-15px_rgba(56,189,248,0.2)] rounded-sm group animate-in fade-in slide-in-from-bottom-8 fill-mode-both`}>
+                                <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-sky-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                                <div className="mb-6 relative">
+                                    <div className="absolute inset-0 bg-sky-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                                    <div className="w-16 h-16 bg-zinc-900 border border-zinc-800 rounded-full flex items-center justify-center text-zinc-400 group-hover:text-sky-400 group-hover:bg-sky-900/30 group-hover:border-sky-500/40 transition-all duration-500 relative z-10 shadow-sm">
+                                        {item.icon}
                                     </div>
-                                    <span className="text-xs text-zinc-500 font-light leading-relaxed">Referente a manutenção técnica, servidor otimizado e banco de dados.</span>
                                 </div>
+                                <h3 className="text-xl font-bold text-white mb-3 group-hover:text-sky-50 transition-colors">{item.title}</h3>
+                                <p className="text-zinc-500 text-[14px] leading-relaxed font-light group-hover:text-zinc-300 transition-colors">{item.text}</p>
                             </div>
-                            <ul className="space-y-4 mb-10 flex-1">
-                                {[
-                                    "Acompanhamento para até 10 Máquinas.",
-                                    "Rotinas Co-Piloto para Assistência Básica.",
-                                    "Dashboard Completo Corporativo (C-Level).",
-                                    "Suporte Especializado e SLA garantido."
-                                ].map((item, idx) => (
-                                    <li key={idx} className="flex gap-4 text-zinc-300 items-start">
-                                        <CheckCircle2 size={18} className="text-zinc-400 shrink-0 mt-0.5" />
-                                        <span className="text-[14.5px] font-light">{item}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                            <a href="https://w.app/lhms2v" target="_blank" rel="noopener noreferrer">
-                                <Button className="w-full bg-white hover:bg-zinc-200 text-zinc-900 shadow-sm font-semibold h-14 rounded-sm transition-all text-[15px]">
-                                    Solicitar Ativação
-                                </Button>
-                            </a>
-                        </div>
+                        ))}
+                    </div>
 
-                        {/* Enterprise */}
-                        <div className="bg-[#050505] border border-zinc-700 p-10 flex flex-col relative transition-all duration-300 hover:border-sky-600 shadow-lg rounded-sm">
-                            <div className="absolute top-0 inset-x-0 h-1 bg-sky-600"></div>
-                            <div className="absolute top-6 right-6 px-3 py-1 bg-zinc-900 border border-zinc-700 rounded-sm">
-                                <span className="text-[10px] font-bold uppercase tracking-widest text-sky-400">Personalizado</span>
+                    <div className="mt-20 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000" style={{ animationDelay: '500ms' }}>
+                        <div className="max-w-3xl mx-auto relative group">
+                            {/* Animated outer blur border */}
+                            <div className="absolute -inset-1 bg-gradient-to-r from-sky-600 via-sky-400 to-sky-600 rounded-lg blur-md opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+                            
+                            <div className="bg-gradient-to-r from-[#030303] via-[#0a0a0a] to-[#030303] border border-zinc-700/80 p-6 md:p-8 relative flex flex-col md:flex-row items-center justify-between gap-6 rounded-md">
+                                <div className="flex items-center gap-6 text-left">
+                                    <div className="hidden sm:flex w-12 h-12 bg-sky-900/30 border border-sky-500/30 rounded-full items-center justify-center text-sky-400 shadow-[0_0_15px_rgba(56,189,248,0.2)]">
+                                        <Timer size={24} className="animate-pulse" />
+                                    </div>
+                                    <div>
+                                        <h4 className="text-2xl font-bold text-white mb-1 tracking-tight">Válido Apenas em Abril</h4>
+                                        <p className="text-[15px] text-zinc-400 font-light">Garanta a versão corporativa do código fonte sem compromisso oculto.</p>
+                                    </div>
+                                </div>
+                                <a href="https://wa.me/5554996011522" target="_blank" rel="noopener noreferrer" className="w-full md:w-auto shrink-0 relative">
+                                    <div className="absolute inset-0 bg-sky-500 rounded-sm blur transition-all duration-300 opacity-40 group-hover:opacity-70 group-hover:scale-105"></div>
+                                    <Button className="w-full relative bg-sky-600 hover:bg-sky-500 px-8 text-white font-semibold h-14 text-[15px] transition-all rounded-sm">
+                                        Solicitar Licença Gratuita Agora
+                                        <ArrowRight className="w-4 h-4 ml-2" />
+                                    </Button>
+                                </a>
                             </div>
-                            <div className="mb-8 pt-2">
-                                <h3 className="text-2xl font-bold text-white mb-3">Enterprise</h3>
-                                <p className="text-zinc-400 text-[15px] leading-relaxed font-light h-[50px]">Arquitetura de missão crítica projetada para complexos fabris exigindo integração a ERPs legados.</p>
-                            </div>
-                            <div className="mb-[62px] border-b border-zinc-800 pb-[38px] flex items-center h-[54px]">
-                                <span className="text-3xl font-semibold text-zinc-300 tracking-tight">Sob Consulta Técnica</span>
-                            </div>
-                            <ul className="space-y-4 mb-12 flex-1">
-                                {[
-                                    "Volume ilimitado de máquinas processuais em rede.",
-                                    "Camada de API customizada para SAP/Totvs/Omie.",
-                                    "Consultor de Implantação dedicado por localidade.",
-                                    "Servidores redundantes Amazon Web Services (AWS)."
-                                ].map((item, idx) => (
-                                    <li key={idx} className="flex gap-4 text-zinc-300 items-start">
-                                        <CheckCircle2 size={18} className="text-sky-500 shrink-0 mt-0.5" />
-                                        <span className="text-[14.5px] font-light">{item}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                            <a href="https://w.app/lhms2v" target="_blank" rel="noopener noreferrer">
-                                <Button variant="outline" className="w-full border-zinc-600 bg-zinc-900/50 text-white hover:bg-zinc-800 hover:text-white h-14 rounded-sm transition-all text-[15px] font-semibold">
-                                    Agendar Call de Escopo
-                                </Button>
-                            </a>
                         </div>
                     </div>
                 </div>
@@ -319,7 +311,7 @@ export default function Landing() {
                     <p className="text-lg md:text-xl text-zinc-400 mb-12 max-w-2xl mx-auto font-light leading-relaxed">
                         Abandone metodologias antigas e o viés humano de controle via papel e planilhas obsoletas. Comece o projeto da sua indústria interligada por algoritmos de altíssima eficácia operacional.
                     </p>
-                    <a href="https://w.app/lhms2v" target="_blank" rel="noopener noreferrer">
+                    <a href="https://wa.me/5554996011522" target="_blank" rel="noopener noreferrer">
                         <Button size="lg" className="h-16 px-10 bg-sky-600 hover:bg-sky-500 text-white text-[16px] font-semibold transition-all rounded-sm border-0 group">
                             Falar com um de nossos Engenheiros
                             <ArrowRight className="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1" />

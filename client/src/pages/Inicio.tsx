@@ -26,9 +26,14 @@ export default function Inicio() {
             {/* Texto Principal / Intro */}
             <div className="flex-1 space-y-10 animate-in slide-in-from-bottom-8 duration-700">
               <div className="space-y-6">
-                <div className="inline-flex items-center gap-3 px-3 py-1.5 bg-zinc-900 border border-zinc-700 text-white font-sans text-[11px] font-bold tracking-[0.15em] uppercase rounded-sm shadow-sm">
-                  <span className="w-2 h-2 bg-emerald-500 rounded-sm animate-pulse" />
-                  Ambiente Corporativo Autenticado
+                <div className="flex items-center gap-3">
+                  <div className="inline-flex items-center gap-3 px-3 py-1.5 bg-zinc-900 border border-zinc-700 text-white font-sans text-[11px] font-bold tracking-[0.15em] uppercase rounded-sm shadow-sm">
+                    <span className="w-2 h-2 bg-emerald-500 rounded-sm animate-pulse" />
+                    Ambiente Corporativo Autenticado
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 px-2 py-1 border border-sky-500/30 bg-sky-500/10 rounded-sm text-sky-400 text-[10px] font-bold uppercase tracking-widest shadow-sm">
+                    <Zap size={12} /> VERSÃO BETA
+                  </div>
                 </div>
                 <h1 className="text-5xl md:text-6xl lg:text-7xl font-sans font-black text-white leading-[1.1] tracking-tight">
                   CENTRAL DE COMANDO<br />
@@ -398,7 +403,7 @@ export default function Inicio() {
 
             <p className="font-sans text-[12px] font-medium text-zinc-500 pt-10 mt-10 border-t border-zinc-800/60 leading-relaxed uppercase tracking-wider">
               Sistema Master de Planejamento e Controle de Produção | IA Integrada<br />
-              Desenvolvido para Indústria Têxtil | V1.0
+              Desenvolvido para Indústria Têxtil | VERSÃO BETA
             </p>
           </div>
         </div>

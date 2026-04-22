@@ -30,8 +30,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     <div className="h-screen bg-[#0a0a0b] flex flex-col md:flex-row font-sans print:bg-white print:text-black print:block print:overflow-visible print:h-auto selection:bg-zinc-800">
       {/* Mobile Header */}
       <header className="md:hidden flex items-center justify-between p-4 border-b border-zinc-900 bg-[#0a0a0b] z-20 print:hidden">
-        <div className="flex items-center">
+        <div className="flex items-center gap-3">
           <img src="/logo-syncrowork.png" alt="Syncrowork" className="h-10 object-contain mix-blend-screen" />
+          <div className="flex items-center gap-1 px-1.5 py-0.5 border border-sky-500/30 bg-sky-500/10 rounded-sm text-sky-400 text-[9px] font-bold uppercase tracking-widest shadow-sm">
+            BETA
+          </div>
         </div>
         <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)} className="text-zinc-400 hover:text-white">
           {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -45,8 +48,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="p-6 border-b border-zinc-900 hidden md:flex flex-col items-center justify-center h-[120px]">
+        <div className="p-6 border-b border-zinc-900 hidden md:flex flex-col items-center justify-center h-[120px] relative">
           <img src="/logo-syncrowork.png" alt="Syncrowork" className="h-24 object-contain opacity-90 drop-shadow-md mix-blend-screen" />
+          <div className="absolute bottom-4 right-4 flex items-center gap-1 px-2 py-0.5 border border-sky-500/30 bg-sky-500/10 rounded-sm text-sky-400 text-[9px] font-bold uppercase tracking-widest shadow-sm">
+            <Activity size={10} /> VERSÃO BETA
+          </div>
         </div>
 
         <ScrollArea className="flex-1 py-6">
