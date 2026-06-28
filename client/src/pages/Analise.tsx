@@ -27,7 +27,7 @@ const sections: Section[] = [
   { id: "paradas", icon: PauseCircle, color: "text-orange-400 border-orange-500/30 bg-orange-500/10", title: "Controle de Paradas (OEE)", subtitle: "Registre e monitore paradas de máquinas" },
   { id: "dashboard", icon: LayoutDashboard, color: "text-purple-400 border-purple-500/30 bg-purple-500/10", title: "Dashboard PCP", subtitle: "Visão executiva da operação completa" },
   { id: "notificacoes", icon: Bell, color: "text-pink-400 border-pink-500/30 bg-pink-500/10", title: "Central de Notificações", subtitle: "Alertas automáticos de atrasos e paradas" },
-  { id: "copiloto", icon: MessageSquare, color: "text-violet-400 border-violet-500/30 bg-violet-500/10", title: "Co-piloto IA (PCP inteligente)", subtitle: "O assistente autônomo de comando de voz e texto", badge: "IA Avançada" },
+  { id: "copiloto", icon: MessageSquare, color: "text-violet-400 border-violet-500/30 bg-violet-500/10", title: "PCP OS IA (PCP inteligente)", subtitle: "O assistente autônomo de comando de voz e texto", badge: "IA Avançada" },
   { id: "configuracoes", icon: Settings, color: "text-zinc-400 border-zinc-500/30 bg-zinc-500/10", title: "Configurações e Cadastros", subtitle: "Máquinas, produtos, operadores e sistema" },
   { id: "conceitos", icon: BookOpen, color: "text-cyan-400 border-cyan-500/30 bg-cyan-500/10", title: "Conceitos e Glossário", subtitle: "Terminologia essencial para dominar o sistema" },
   { id: "atalhos", icon: Keyboard, color: "text-teal-400 border-teal-500/30 bg-teal-500/10", title: "Atalhos e Dicas Rápidas", subtitle: "Truques para usar o sistema com velocidade máxima" },
@@ -101,13 +101,13 @@ export default function Analise() {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-white tracking-tight">TUTORIAL DO SISTEMA</h1>
-              <p className="text-sm text-zinc-500">PCP Co-piloto — Guia completo de uso</p>
+              <p className="text-sm text-zinc-500">PCP OS — Guia completo de uso</p>
             </div>
           </div>
           <div className="mt-4 p-4 bg-zinc-900 border border-zinc-800 rounded grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
               { icon: Package, label: "11 Módulos", sub: "cobertos neste guia" },
-              { icon: Zap, label: "Co-piloto IA", sub: "assistente autônomo" },
+              { icon: Zap, label: "PCP OS IA", sub: "assistente autônomo" },
               { icon: Target, label: "Tempo real", sub: "dados sincronizados" },
               { icon: Brain, label: "IA Aprendizado", sub: "aprende com suas decisões" },
             ].map(({ icon: Icon, label, sub }) => (
@@ -159,7 +159,7 @@ export default function Analise() {
                         <div className="space-y-2">
                           <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">O que você encontra nesta tela</p>
                           <div className="space-y-3">
-                            <Step n={1}><strong>Vídeo de fundo institucional</strong> com overlay escuro profissional e o título <em>"Central de Comando — PCP Co-Piloto"</em>.</Step>
+                            <Step n={1}><strong>Vídeo de fundo institucional</strong> com overlay escuro profissional e o título <em>"Central de Comando — PCP OS"</em>.</Step>
                             <Step n={2}><strong>Indicadores de status</strong> no canto: LED verde pulsante indica que o ambiente está autenticado e operacional.</Step>
                             <Step n={3}><strong>Botão "Acessar Painel de O.E.E"</strong> — atalho direto para o Dashboard PCP com métricas de produtividade.</Step>
                             <Step n={4}><strong>Cards laterais de métricas em tempo real</strong>: mostram dados operacionais atualizados automaticamente (presentes em telas maiores).</Step>
@@ -356,7 +356,7 @@ export default function Analise() {
                             ))}
                           </div>
                         </div>
-                        <Tip>O Co-piloto IA também pode adicionar, remover e alterar cartões de prioridade pelo chat. Diga: "Coloque a máquina 4 como URGENTE no quadro."</Tip>
+                        <Tip>O PCP OS IA também pode adicionar, remover e alterar cartões de prioridade pelo chat. Diga: "Coloque a máquina 4 como URGENTE no quadro."</Tip>
                         <Alert>Ao clicar em "Limpar Dia", todos os cartões são apagados permanentemente. Essa ação não pode ser desfeita.</Alert>
                       </>
                     )}
@@ -394,7 +394,7 @@ export default function Analise() {
                         </div>
                         <Tip>Registrar paradas com precisão é essencial para calcular a disponibilidade real das máquinas e planejar manutenções preventivas.</Tip>
                         <Alert>Paradas não finalizadas continuam acumulando tempo. Lembre-se de finalizar a parada assim que a máquina voltar a operar.</Alert>
-                        <Tip>Você também pode registrar e finalizar paradas pelo Co-piloto IA sem precisar navegar até esta tela. Diga: "Registre parada na máquina 4, falta de matéria-prima."</Tip>
+                        <Tip>Você também pode registrar e finalizar paradas pelo PCP OS IA sem precisar navegar até esta tela. Diga: "Registre parada na máquina 4, falta de matéria-prima."</Tip>
                       </>
                     )}
 
@@ -473,9 +473,9 @@ export default function Analise() {
                     {id === "copiloto" && (
                       <>
                         <p className="text-sm text-zinc-400 leading-relaxed">
-                          O <strong className="text-zinc-200">Co-piloto PCP</strong> é um assistente de inteligência artificial integrado que entende linguagem natural e executa ações reais no sistema. Ele acessa os mesmos dados que você e pode operar em lote com um único comando.
+                          O <strong className="text-zinc-200">PCP OS</strong> é um assistente de inteligência artificial integrado que entende linguagem natural e executa ações reais no sistema. Ele acessa os mesmos dados que você e pode operar em lote com um único comando.
                         </p>
-                        <p className="text-sm text-zinc-400">Para abrir o Co-piloto, clique no <strong className="text-violet-400">botão roxo flutuante ✨ AI</strong> no canto inferior direito de qualquer tela do sistema.</p>
+                        <p className="text-sm text-zinc-400">Para abrir o PCP OS, clique no <strong className="text-violet-400">botão roxo flutuante ✨ AI</strong> no canto inferior direito de qualquer tela do sistema.</p>
 
                         <div className="space-y-4">
 
@@ -484,7 +484,7 @@ export default function Analise() {
                               <BarChart3 className="w-4 h-4" />
                               1. Consultas e Análises
                             </h3>
-                            <p className="text-xs text-zinc-500">Faça perguntas sobre o estado atual da fábrica. O Co-piloto lê todos os dados em tempo real e responde com tabelas e resumos objetivos.</p>
+                            <p className="text-xs text-zinc-500">Faça perguntas sobre o estado atual da fábrica. O PCP OS lê todos os dados em tempo real e responde com tabelas e resumos objetivos.</p>
                             <div className="space-y-1.5">
                               <CommandExample text="Analise a produção atual e me mostre os possíveis gargalos." />
                               <CommandExample text="Temos alguma máquina parada neste exato momento?" />
@@ -499,7 +499,7 @@ export default function Analise() {
                               <Flame className="w-4 h-4" />
                               2. Quadro de Prioridades (Comando Direto)
                             </h3>
-                            <p className="text-xs text-zinc-500">O Co-piloto interage diretamente com o painel de Prioridades, adicionando, removendo e atualizando cartões pelo chat.</p>
+                            <p className="text-xs text-zinc-500">O PCP OS interage diretamente com o painel de Prioridades, adicionando, removendo e atualizando cartões pelo chat.</p>
                             <div className="space-y-1.5">
                               <CommandExample text="Coloque a máquina 4 como URGENTE no quadro de prioridades do dia." />
                               <CommandExample text="A máquina 8 quebrou. Remova ela do quadro de prioridades agora." />
@@ -527,7 +527,7 @@ export default function Analise() {
                               <Plus className="w-4 h-4" />
                               4. Criação em Lote (Clone de OPs)
                             </h3>
-                            <p className="text-xs text-zinc-500">Mande o Co-piloto criar dezenas de montagens idênticas com um único comando. Poupa horas de cadastro manual.</p>
+                            <p className="text-xs text-zinc-500">Mande o PCP OS criar dezenas de montagens idênticas com um único comando. Poupa horas de cadastro manual.</p>
                             <div className="space-y-1.5">
                               <CommandExample text="Crie 5 montagens iguais ao último pedido do cliente Olympikus, todas na máquina 3." />
                               <CommandExample text="Duplique a OP 10459 exatamente 8 vezes e coloque todas na máquina 1." />
@@ -540,7 +540,7 @@ export default function Analise() {
                               <Zap className="w-4 h-4" />
                               5. Realocações e Cancelamentos em Lote
                             </h3>
-                            <p className="text-xs text-zinc-500">O Co-piloto pode transferir, alterar status ou excluir dezenas de ordens usando filtros e raciocínio lógico com um único comando.</p>
+                            <p className="text-xs text-zinc-500">O PCP OS pode transferir, alterar status ou excluir dezenas de ordens usando filtros e raciocínio lógico com um único comando.</p>
                             <div className="space-y-1.5">
                               <CommandExample text="Transfira todas as montagens da máquina 10 para a máquina 12. A máquina 10 vai entrar em manutenção." />
                               <CommandExample text="Pause todas as ordens de produção do cliente Usaflex imediatamente (status: AGUARDANDO)." />
@@ -565,7 +565,7 @@ export default function Analise() {
                           </div>
 
                         </div>
-                        <Alert>O Co-piloto executa ações reais e permanentes no banco de dados. Revise o que está pedindo antes de confirmar ações destrutivas (apagar, cancelar em lote).</Alert>
+                        <Alert>O PCP OS executa ações reais e permanentes no banco de dados. Revise o que está pedindo antes de confirmar ações destrutivas (apagar, cancelar em lote).</Alert>
                       </>
                     )}
 
@@ -631,7 +631,7 @@ export default function Analise() {
                     {/* CONCEITOS */}
                     {id === "conceitos" && (
                       <>
-                        <p className="text-sm text-zinc-400 mb-4">Glossário completo dos termos usados no sistema PCP Co-piloto.</p>
+                        <p className="text-sm text-zinc-400 mb-4">Glossário completo dos termos usados no sistema PCP OS.</p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {[
                             ["OP", "Ordem de Produção. Identificador único de um pedido. Ex: OP 10459."],
@@ -674,7 +674,7 @@ export default function Analise() {
                             { icon: Download, title: "Exportar para Excel", desc: "Os botões 'Download Excel' geram arquivos CSV que podem ser abertos diretamente no Microsoft Excel ou Google Sheets." },
                             { icon: Search, title: "Filtros de Tear e Boca", desc: "Use os dropdowns de filtro no topo das tabelas para ver somente uma máquina ou boca específica." },
                             { icon: RefreshCw, title: "Atualização Automática", desc: "Os dados são sincronizados automaticamente a cada 2-3 segundos. Não precisa recarregar a página para ver alterações de outros usuários." },
-                            { icon: MessageSquare, title: "Co-piloto para Ações em Lote", desc: "Para editar muitas ordens de uma vez, use o Co-piloto IA. Um comando como 'Transfira todas as OPs da máquina 5 para a 7' economiza horas de edição manual." },
+                            { icon: MessageSquare, title: "PCP OS para Ações em Lote", desc: "Para editar muitas ordens de uma vez, use o PCP OS IA. Um comando como 'Transfira todas as OPs da máquina 5 para a 7' economiza horas de edição manual." },
                             { icon: Eye, title: "Cores e Indicadores Visuais", desc: "O sistema usa cores para comunicar status: azul = aguardando, verde = concluído, vermelho = atrasado. Itens atrasados piscam para chamar atenção." },
                             { icon: Bell, title: "Notificações Persistentes", desc: "Todos os toasts (popups de sucesso/erro) são salvos no histórico de notificações. Mesmo que saia da tela, você pode consultar depois." },
                           ].map(({ icon: AIcon, title, desc }) => (
@@ -687,7 +687,7 @@ export default function Analise() {
                             </div>
                           ))}
                         </div>
-                        <Tip>A combinação mais poderosa do sistema é: cadastre os dados normalmente usando as planilhas, e para ações em massa ou consultas complexas, use o Co-piloto IA pelo chat.</Tip>
+                        <Tip>A combinação mais poderosa do sistema é: cadastre os dados normalmente usando as planilhas, e para ações em massa ou consultas complexas, use o PCP OS IA pelo chat.</Tip>
                       </>
                     )}
 
@@ -710,7 +710,7 @@ export default function Analise() {
                             },
                             {
                               q: "O que acontece quando mudo o status para CONCLUÍDO?",
-                              a: "A ordem vai para o histórico de ordens concluídas e não é mais exibida na programação ativa. Os dados ficam disponíveis no Dashboard e para consulta do Co-piloto."
+                              a: "A ordem vai para o histórico de ordens concluídas e não é mais exibida na programação ativa. Os dados ficam disponíveis no Dashboard e para consulta do PCP OS."
                             },
                             {
                               q: "Qual a diferença entre Reposição e Montagem?",
@@ -718,10 +718,10 @@ export default function Analise() {
                             },
                             {
                               q: "Como remover uma ordem que foi cadastrada errado?",
-                              a: "Na Programação Diária, mude o status para CANCELADA (fica marcada mas não some). Para apagar definitivamente, use o botão Remover na linha, ou peça ao Co-piloto: 'Apague a OP [número].'"
+                              a: "Na Programação Diária, mude o status para CANCELADA (fica marcada mas não some). Para apagar definitivamente, use o botão Remover na linha, ou peça ao PCP OS: 'Apague a OP [número].'"
                             },
                             {
-                              q: "O Co-piloto pode agir sem minha confirmação?",
+                              q: "O PCP OS pode agir sem minha confirmação?",
                               a: "Sim. Para consultas, ele responde direto. Para ações (criar, editar, apagar), ele executa imediatamente ao receber o comando. Não há etapa de confirmação. Por isso, seja preciso nos comandos com ações destrutivas."
                             },
                             {
@@ -762,8 +762,8 @@ export default function Analise() {
 
         {/* Footer */}
         <div className="mt-10 pt-6 border-t border-zinc-900 text-center space-y-1">
-          <p className="text-xs text-zinc-600">PCP Co-piloto — Sistema de Controle de Produção Têxtil</p>
-          <p className="text-xs text-zinc-700">Desenvolvido por <span className="text-zinc-500">SyncroWork Tech</span></p>
+          <p className="text-xs text-zinc-600">PCP OS — Sistema de Controle de Produção Têxtil</p>
+          <p className="text-xs text-zinc-700">Desenvolvido por <span className="text-zinc-500">Sincrowork Tech</span></p>
         </div>
 
       </div>

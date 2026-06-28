@@ -105,6 +105,17 @@ export default function Paradas() {
         return () => clearInterval(interval);
     }, []);
 
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const mId = params.get("maquinaId");
+        if (mId && maquinas.length > 0) {
+            const parsed = parseInt(mId);
+            if (!isNaN(parsed) && maquinas.some(m => m.id === parsed)) {
+                setMaquinaAtiva(parsed);
+            }
+        }
+    }, [maquinas]);
+
     const maquinasAtivasHds = useMemo(() => {
         return paradas.filter(p => p.fim === null).reduce((acc, p) => {
             acc[p.maquinaId] = p;

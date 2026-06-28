@@ -37,7 +37,7 @@ export default function Landing() {
                         </div>
                         <div className="h-8 w-px bg-zinc-600/60 hidden md:block" />
                         <div className="hidden md:flex items-center h-20 gap-3">
-                            <span style={{ transform: 'translateY(10px)' }} className="text-2xl sm:text-3xl font-black tracking-tighter text-white leading-none inline-block">PCP CO-PILOTO</span>
+                            <span style={{ transform: 'translateY(10px)' }} className="text-2xl sm:text-3xl font-black tracking-tighter text-white leading-none inline-block">PCP OS</span>
                             <div style={{ transform: 'translateY(10px)' }} className="flex items-center gap-1.5 px-2 py-1 border border-sky-500/30 bg-sky-500/10 rounded-sm text-sky-400 text-[10px] font-bold uppercase tracking-widest shadow-sm">
                                 <Activity size={12} /> BETA
                             </div>
@@ -67,15 +67,15 @@ export default function Landing() {
                     </div>
                     <h1 className="text-5xl md:text-7xl font-semibold text-white tracking-tight mb-8 leading-[1.15]">
                         Arquitetura tecnológica para <br className="hidden md:block" />
-                        <span className="text-white border-b-4 border-sky-600 pb-1">o mercado têxtil.</span>
+                        <span className="text-white border-b-4 border-sky-600 pb-1">controle operacional.</span>
                     </h1>
                     <p className="text-lg md:text-xl text-zinc-400 max-w-3xl mx-auto mb-14 font-normal leading-relaxed">
-                        Um sistema desenvolvido com foco absoluto em ganhos marginais. O PCP Co-Piloto rastreia ineficiências em tempo real, mitigando desperdícios operacionais e garantindo controle corporativo profundo sobre o chão de fábrica.
+                        Um sistema desenvolvido com foco absoluto em ganhos marginais. O PCP OS rastreia ineficiências em tempo real, mitigando desperdícios operacionais e garantindo controle corporativo profundo sobre o chão de fábrica.
                     </p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <a href="https://wa.me/5554996011522" target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
+                        <a href="https://wa.me/5554994811771" target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
                             <Button size="lg" className="w-full h-14 px-8 bg-sky-600 hover:bg-sky-500 text-white text-[15px] font-semibold border-0 transition-all rounded-sm group">
-                                Solicitar Diagnóstico Operacional
+                                Falar com um Consultor
                                 <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1" />
                             </Button>
                         </a>
@@ -118,7 +118,7 @@ export default function Landing() {
                         </div>
                         <div className="space-y-6 text-zinc-400 text-lg font-light leading-relaxed">
                             <p>
-                                A Syncrowork é especializada em fornecer inteligência sistêmica corporativa. O PCP Co-Piloto é nossa arquitetura desenvolvida estritamente para não ser uma "ferramenta visual" e sim um algoritmo processual focado em redução drástica de ociosidade.
+                                A Sincrowork é especializada em fornecer inteligência sistêmica corporativa. O PCP OS é nossa arquitetura desenvolvida estritamente para não ser uma "ferramenta visual" e sim um algoritmo processual focado em redução drástica de ociosidade.
                             </p>
                             <p>
                                 Substituímos empirismo por monitoramento rigoroso. A meta é previsibilidade incontestável de prazos, cortes absolutos de ociosidade nas máquinas e auditoria completa de paradas, garantindo OEE sem margem a erros humanos.
@@ -144,7 +144,7 @@ export default function Landing() {
                             <li className="flex gap-5">
                                 <div className="mt-1"><Bot size={24} className="text-sky-500" /></div>
                                 <div>
-                                    <h4 className="text-white font-medium text-lg">Automação Assistida (Co-Piloto)</h4>
+                                    <h4 className="text-white font-medium text-lg">Automação Assistida (PCP OS)</h4>
                                     <p className="text-sm text-zinc-400 mt-2 leading-relaxed">Diagnósticos automáticos monitorando entregas e transferências de paradas, exigindo o mínimo de intervenção gerencial.</p>
                                 </div>
                             </li>
@@ -236,10 +236,10 @@ export default function Landing() {
                     <div className="text-center mb-20 animate-in fade-in slide-in-from-bottom-6 duration-1000">
                         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-[11px] tracking-widest font-bold uppercase mb-6 shadow-[0_0_20px_rgba(2,132,199,0.15)] backdrop-blur-md">
                             <span className="flex h-2 w-2 rounded-full bg-sky-400 animate-pulse shadow-[0_0_8px_#38bdf8]"></span>
-                            Ação Exclusiva — Apenas em Abril
+                            Implantação Dirigida — Fale com um Consultor
                         </div>
-                        <h2 className="text-4xl md:text-6xl font-semibold text-white mb-6 tracking-tight leading-[1.15]">OEE 100% Gratuito <br className="hidden md:block"/> <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-sky-200">em Código Aberto.</span></h2>
-                        <p className="text-lg md:text-xl text-zinc-400 font-light max-w-3xl mx-auto leading-relaxed">Liberamos o acesso total à arquitetura do PCP Co-Piloto sem custos de licenciamento <strong>exclusivamente durante o mês de abril</strong>. Democratizamos nossa tecnologia proprietária para que sua indústria acelere a transformação digital ainda este semestre.</p>
+                        <h2 className="text-4xl md:text-6xl font-semibold text-white mb-6 tracking-tight leading-[1.15]">Controle de OEE Integrado <br className="hidden md:block"/> <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-sky-200">com Implantação Assistida.</span></h2>
+                        <p className="text-lg md:text-xl text-zinc-400 font-light max-w-3xl mx-auto leading-relaxed">O PCP OS é uma solução corporativa de alta performance. Para iniciar o uso e garantir a otimização dos seus teares, sua empresa passará por uma análise operacional conduzida por nossos consultores parceiros.</p>
                     </div>
 
                     <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
@@ -247,17 +247,17 @@ export default function Landing() {
                             {
                                 icon: <Bot size={28} />,
                                 title: "Full Access IA",
-                                text: "Todas as funcionalidades e automações do Co-Piloto liberadas irrestritamente."
+                                text: "Todas as ferramentas inteligentes de análise e predição ativadas no seu servidor."
                             },
                             {
                                 icon: <Settings2 size={28} />,
-                                title: "Setup Inicial Zero",
-                                text: "Isenção total de taxas de ativação para as empresas solicitantes neste período."
+                                title: "Estudo de Viabilidade",
+                                text: "Análise detalhada de gargalos e mapeamento de teares com nosso consultor."
                             },
                             {
                                 icon: <ShieldCheck size={28} />,
-                                title: "Garantia de Uso",
-                                text: "Use livremente, modifique o código fonte e escale sua operação industrial."
+                                title: "Acompanhamento Técnico",
+                                text: "Suporte operacional e consultoria dedicada para maximizar o seu OEE."
                             }
                         ].map((item, i) => (
                             <div key={i} style={{ animationDelay: `${i * 150}ms` }} className={`bg-[#050505] border border-zinc-800 p-8 flex flex-col items-center text-center relative transition-all duration-500 hover:-translate-y-2 hover:border-sky-500/50 hover:shadow-[0_10px_40px_-15px_rgba(56,189,248,0.2)] rounded-sm group animate-in fade-in slide-in-from-bottom-8 fill-mode-both`}>
@@ -285,14 +285,14 @@ export default function Landing() {
                                         <Timer size={24} className="animate-pulse" />
                                     </div>
                                     <div>
-                                        <h4 className="text-2xl font-bold text-white mb-1 tracking-tight">Válido Apenas em Abril</h4>
-                                        <p className="text-[15px] text-zinc-400 font-light">Garanta a versão corporativa do código fonte sem compromisso oculto.</p>
+                                        <h4 className="text-2xl font-bold text-white mb-1 tracking-tight">Agendar Diagnóstico Operacional</h4>
+                                        <p className="text-[15px] text-zinc-400 font-light">Entre em contato para avaliar a viabilidade técnica e implantar o PCP OS na sua fábrica.</p>
                                     </div>
                                 </div>
-                                <a href="https://wa.me/5554996011522" target="_blank" rel="noopener noreferrer" className="w-full md:w-auto shrink-0 relative">
+                                <a href="https://wa.me/5554994811771" target="_blank" rel="noopener noreferrer" className="w-full md:w-auto shrink-0 relative">
                                     <div className="absolute inset-0 bg-sky-500 rounded-sm blur transition-all duration-300 opacity-40 group-hover:opacity-70 group-hover:scale-105"></div>
                                     <Button className="w-full relative bg-sky-600 hover:bg-sky-500 px-8 text-white font-semibold h-14 text-[15px] transition-all rounded-sm">
-                                        Solicitar Licença Gratuita Agora
+                                        Falar com um Consultor no WhatsApp
                                         <ArrowRight className="w-4 h-4 ml-2" />
                                     </Button>
                                 </a>
@@ -326,9 +326,9 @@ export default function Landing() {
                     {/* Brand Section */}
                     <div className="flex flex-col gap-4 items-start">
                         <div className="flex items-center mb-2">
-                            <img src="/logo-syncrowork.png" alt="Syncrowork" className="h-14 object-contain grayscale-[20%] opacity-90" />
+                            <img src="/logo-syncrowork.png" alt="Sincrowork" className="h-14 object-contain grayscale-[20%] opacity-90" />
                         </div>
-                        <span className="font-semibold text-zinc-300 text-[15px]">Syncrowork Processos Industriais</span>
+                        <span className="font-semibold text-zinc-300 text-[15px]">Sincrowork Processos Industriais</span>
                         <p className="text-xs max-w-[280px] mt-1 leading-relaxed">
                             Infraestrutura tecnológica provendo controle total, precisão de manufatura e monitoramento de ativos físicos e OEE para indústrias estritas.
                         </p>
@@ -352,9 +352,9 @@ export default function Landing() {
                         </ul>
                     </div>
 
-                    {/* Agente Co-Piloto PCP */}
+                    {/* Agente PCP OS */}
                     <div className="flex flex-col gap-4">
-                        <span className="text-white font-semibold text-sm uppercase tracking-wider mb-2">Agente Co-Piloto IA</span>
+                        <span className="text-white font-semibold text-sm uppercase tracking-wider mb-2">Agente PCP OS IA</span>
                         <p className="text-xs leading-relaxed mb-2 text-zinc-400">
                             A tecnologia autônoma estruturada para alocação direta de ordens de produção sem cliques excessivos.
                         </p>
@@ -387,13 +387,13 @@ export default function Landing() {
                     <div className="flex flex-col gap-4">
                         <span className="text-white font-semibold text-sm uppercase tracking-wider mb-2">Atendimento Corporativo</span>
                         <div className="flex flex-col gap-5">
-                            <a href="tel:54991441480" className="flex items-center gap-3 hover:text-white transition-colors">
+                            <a href="tel:54994811771" className="flex items-center gap-3 hover:text-white transition-colors">
                                 <div className="w-10 h-10 bg-zinc-900 border border-zinc-800 rounded-sm flex items-center justify-center shrink-0">
                                     <Phone size={16} className="text-zinc-500" />
                                 </div>
                                 <div className="flex flex-col gap-0.5">
                                     <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wide">Telefone Direto</span>
-                                    <span className="text-sm font-medium">(54) 99144-1480</span>
+                                    <span className="text-sm font-medium">(54) 99481-1771</span>
                                 </div>
                             </a>
 
@@ -414,19 +414,19 @@ export default function Landing() {
                                 <span>Caxias do Sul - RS</span>
                             </div>
 
-                            <a href="https://www.instagram.com/syncrowork/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:text-white transition-colors">
+                            <a href="https://www.instagram.com/sincrowork.tech/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:text-white transition-colors">
                                 <div className="w-8 h-8 rounded-sm flex items-center justify-center shrink-0">
                                     <Instagram size={16} className="text-zinc-500" />
                                 </div>
-                                <span className="font-medium text-zinc-400">@syncrowork</span>
+                                <span className="font-medium text-zinc-400">@sincrowork.tech</span>
                             </a>
                         </div>
                     </div>
                 </div>
 
                 <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-600 gap-4">
-                    <span>&copy; {new Date().getFullYear()} Syncrowork Technology & Data. Todos os direitos reservados.</span>
-                    <span>Gestão por <strong className="text-zinc-400 font-medium tracking-wide">Syncrowork Gestão</strong></span>
+                    <span>&copy; {new Date().getFullYear()} Sincrowork Technology & Data. Todos os direitos reservados.</span>
+                    <span>Gestão por <strong className="text-zinc-400 font-medium tracking-wide">Sincrowork Gestão</strong></span>
                 </div>
             </footer>
         </div>

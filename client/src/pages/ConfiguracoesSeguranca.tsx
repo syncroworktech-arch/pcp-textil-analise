@@ -42,7 +42,7 @@ export default function ConfiguracoesSeguranca() {
         updatePasswordMutation.mutate({ currentPassword, newPassword });
     };
 
-    const isLocalAuth = user?.loginMethod === "local" || user?.passwordHash;
+    const isLocalAuth = user?.loginMethod === "local";
 
     return (
         <Card className="brutalist-card">

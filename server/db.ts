@@ -219,6 +219,13 @@ export async function getOrdensConcluidasHistorico(userId: number, inicio?: stri
   return await db.select().from(ordensProducao).where(and(...filters)).orderBy(desc(ordensProducao.updatedAt));
 }
 
+export async function getOrdemById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(ordensProducao).where(eq(ordensProducao.id, id)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
 export async function criarOrdem(data: InsertOrdemProducao) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -367,6 +374,13 @@ export async function getMontagensPorUsuario(userId: number) {
   ).orderBy(montagens.prioridade);
 }
 
+export async function getMontagemById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(montagens).where(eq(montagens.id, id)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
 export async function criarMontagem(data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -452,6 +466,13 @@ export async function getPrioridadesPorUsuario(userId: number) {
       )
     )
     .orderBy(prioridades.ordem);
+}
+
+export async function getPrioridadeById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(prioridades).where(eq(prioridades.id, id)).limit(1);
+  return result.length > 0 ? result[0] : null;
 }
 
 export async function criarPrioridade(data: InsertPrioridade) {
@@ -897,6 +918,13 @@ export async function getTodasMontagensRegistradas(userId: number) {
     operadorNome: r.operadorNome,
     maquinaNome: r.maquinaNome
   }));
+}
+
+export async function getRegistroMontagemById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.select().from(registrosMontagem).where(eq(registrosMontagem.id, id)).limit(1);
+  return result.length > 0 ? result[0] : null;
 }
 
 export async function startMontagem(data: InsertRegistroMontagem) {

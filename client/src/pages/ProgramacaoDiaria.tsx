@@ -9,10 +9,18 @@ import { useOrdens, OrdemProducao } from "@/contexts/OrdensContext";
 import { trpc } from "@/lib/trpc";
 
 import { Download, GripVertical, Printer, Save, Trash2, X, Plus, Copy } from "lucide-react";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useLocation } from "wouter";
 import DashboardLayout from "@/components/DashboardLayout";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+
+const obterPrioridadeStatus = (status: string): number => {
+  if (status === 'EM PRODUÇÃO') return 1;
+  if (status === 'PAUSADO') return 2;
+  if (status === 'AGUARDANDO') return 3;
+  return 4;
+};
 
 // Hook para registrar edições manuais na IA
 const useRegistrarEdicaoManual = () => {
@@ -75,6 +83,37 @@ export default function ProgramacaoDiaria() {
   const teares = maquinas || [];
   const [tearsSelecionados, setTearsSelecionados] = useState<number[]>([teares[0]?.id || 0]);
 
+  const [location] = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mId = params.get("maquinaId");
+    const oId = params.get("ordemId");
+    
+    if (mId && teares.length > 0) {
+      const parsedId = parseInt(mId);
+      if (!isNaN(parsedId) && teares.some(t => t.id === parsedId)) {
+        setTearsSelecionados([parsedId]);
+      }
+    } else if (teares.length > 0 && (tearsSelecionados.length === 0 || tearsSelecionados[0] === 0)) {
+      setTearsSelecionados([teares[0].id]);
+    }
+
+    if (oId) {
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`ordem-${oId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.style.backgroundColor = "rgba(14, 165, 233, 0.25)";
+          const revertTimer = setTimeout(() => {
+            el.style.backgroundColor = "";
+          }, 3000);
+          return () => clearTimeout(revertTimer);
+        }
+      }, 600);
+    }
+  }, [teares, location]);
+
   // Estado de edição: Map com chave "ordemId-campo"
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
   const [draggedItem, setDraggedItem] = useState<{ id: number | string; tearId: string } | null>(null);
@@ -122,6 +161,11 @@ export default function ProgramacaoDiaria() {
       .filter(o => String(o.maquinaId) === String(tearId))
       .sort((a, b) => {
         if (a.numeroBoca !== b.numeroBoca) return (a.numeroBoca || 0) - (b.numeroBoca || 0);
+        
+        const prioridadeA = obterPrioridadeStatus(a.status);
+        const prioridadeB = obterPrioridadeStatus(b.status);
+        if (prioridadeA !== prioridadeB) return prioridadeA - prioridadeB;
+        
         return (a.sequencia || 0) - (b.sequencia || 0);
       });
 
@@ -574,7 +618,13 @@ export default function ProgramacaoDiaria() {
         if (a.numeroBoca !== b.numeroBoca) {
           return a.numeroBoca - b.numeroBoca;
         }
-        // Prioridade 2: Sequência puramente manual/visual
+        // Prioridade 2: Status ('EM PRODUÇÃO' vem antes, etc.)
+        const prioridadeA = obterPrioridadeStatus(a.status);
+        const prioridadeB = obterPrioridadeStatus(b.status);
+        if (prioridadeA !== prioridadeB) {
+          return prioridadeA - prioridadeB;
+        }
+        // Prioridade 3: Sequência puramente manual/visual
         return a.sequencia - b.sequencia;
       });
 
@@ -815,6 +865,7 @@ export default function ProgramacaoDiaria() {
                         return (
                           <motion.tr
                             key={ordem.id}
+                            id={`ordem-${ordem.id}`}
                             draggable
                             onDragStart={() => handleDragStart(ordem.id, tearId)}
                             onDragEnd={handleDragEnd}

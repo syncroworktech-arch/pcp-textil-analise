@@ -15,18 +15,62 @@ import {
   recalcularScoresAgrupamento, obterEstatisticasIA,
   listarParadas, registrarParada, finalizarParada,
   getPerfilEmpresa, upsertPerfilEmpresa,
-  listarOperadores, criarOperador, atualizarOperador, excluirOperador, 
+  listarOperadores, criarOperador, atualizarOperador, excluirOperador,
   getMontagensEmAndamento, getTodasMontagensRegistradas,
-  startMontagem, pauzMontagem, resumeMontagem, concluirMontagem, removerRegistroMontagem
+  startMontagem, pauzMontagem, resumeMontagem, concluirMontagem, removerRegistroMontagem,
+  getOrdemById, getMaquinaById, getProdutoById, getMontagemById, getPrioridadeById, getRegistroMontagemById
 } from "./db";
 import bcrypt from "bcryptjs";
 import { TRPCError } from "@trpc/server";
 import { parseSafeDate } from "./utils";
 
+/**
+ * Guarda de propriedade (multi-tenant): garante que o registro existe E pertence ao usuário logado
+ * antes de qualquer atualização/remoção por ID. Evita que um usuário altere dados de outra empresa.
+ */
+function assertOwnership<T extends { userId: number }>(
+  record: T | null | undefined,
+  userId: number,
+  label: string,
+): asserts record is T {
+  if (!record || record.userId !== userId) {
+    throw new TRPCError({ code: "FORBIDDEN", message: `${label} não encontrado(a) ou sem permissão de acesso.` });
+  }
+}
+
+async function verificarEAtualizarEstadoParadaMaquina(userId: number, maquinaId: number) {
+  const todasOrdens = await getOrdensPorUsuario(userId);
+  const ordensDaMaquina = todasOrdens.filter(o => o.maquinaId === maquinaId);
+  const temOrdemEmProducao = ordensDaMaquina.some(o => o.status === "EM PRODUÇÃO");
+  
+  const paradas = await listarParadas(userId);
+  const paradaAtiva = paradas.find(p => p.maquinaId === maquinaId && !p.fim);
+  
+  if (!temOrdemEmProducao) {
+    if (!paradaAtiva) {
+      await registrarParada({
+        userId,
+        maquinaId,
+        motivo: "Aguardando OP / Setup",
+        inicio: new Date()
+      });
+    }
+  } else {
+    if (paradaAtiva) {
+      await finalizarParada(paradaAtiva.id, { fim: new Date(), observacoes: "Retomada automática via início de OP" });
+    }
+  }
+}
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(opts => {
+      const user = opts.ctx.user;
+      if (!user) return null;
+      const { passwordHash: _ph, openId: _oid, ...safeUser } = user;
+      return safeUser;
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
@@ -205,12 +249,15 @@ export const appRouter = router({
         sequencia: z.number().optional(),
         observacoes: z.string().optional(),
         instrucoesProgramacao: z.string().optional(),
+        prioridade: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
+        const { prioridade, ...ordemData } = input;
+
         // Converter strings de data para Date de forma segura
         const novaOrdem = await criarOrdem({
           userId: ctx.user.id,
-          ...input,
+          ...ordemData,
           dataEntrada: parseSafeDate(input.dataEntrada),
           dataSaida: parseSafeDate(input.dataSaida),
           dataEntrega: parseSafeDate(input.dataEntrega),
@@ -232,10 +279,12 @@ export const appRouter = router({
             saida: parseSafeDate(input.dataSaida),
             entrega: parseSafeDate(input.dataEntrega),
             status: 'AGUARDANDO',
-            prioridade: '4°',
+            prioridade: prioridade || '4°',
           });
         }
         // ----------------------------------------------
+
+        await verificarEAtualizarEstadoParadaMaquina(ctx.user.id, input.maquinaId);
 
         return novaOrdem;
       }),
@@ -274,6 +323,8 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const { id, ...data } = input;
 
+        assertOwnership(await getOrdemById(id), ctx.user.id, "Ordem");
+
         const ordens = await getOrdensPorUsuario(ctx.user.id);
         const ordemAntes = ordens.find(o => o.id === id);
 
@@ -288,25 +339,17 @@ export const appRouter = router({
         let maquinaFicouVazia = false;
         let maquinaId = null;
 
-        // Se a máquina da ordem foi alterada, verificar se a máquina original ficou vazia
-        if (ordemAntes && ordemAntes.maquinaId && data.maquinaId && ordemAntes.maquinaId !== data.maquinaId) {
-          const ordensAtualizadas = await getOrdensPorUsuario(ctx.user.id);
-          const ordensDaMaquina = ordensAtualizadas.filter(o => o.maquinaId === ordemAntes.maquinaId);
-
-          if (ordensDaMaquina.length === 0) {
-            const paradas = await listarParadas(ctx.user.id);
-            const paradaAtiva = paradas.find(p => p.maquinaId === ordemAntes.maquinaId && !p.fim);
-
-            if (!paradaAtiva) {
-              await registrarParada({
-                userId: ctx.user.id,
-                maquinaId: ordemAntes.maquinaId,
-                motivo: "Aguardando OP / Setup"
-              });
-              maquinaFicouVazia = true;
-              maquinaId = ordemAntes.maquinaId;
-            }
+        if (ordemAntes && ordemAntes.maquinaId) {
+          await verificarEAtualizarEstadoParadaMaquina(ctx.user.id, ordemAntes.maquinaId);
+          if (data.maquinaId && data.maquinaId !== ordemAntes.maquinaId) {
+            maquinaFicouVazia = true;
+            maquinaId = ordemAntes.maquinaId;
           }
+        }
+        if (data.maquinaId) {
+          await verificarEAtualizarEstadoParadaMaquina(ctx.user.id, data.maquinaId);
+        } else if (ordemAntes && ordemAntes.maquinaId) {
+          await verificarEAtualizarEstadoParadaMaquina(ctx.user.id, ordemAntes.maquinaId);
         }
 
         // --- SINCRONIZAÇÃO COM MONTAGENS ---
@@ -345,6 +388,8 @@ export const appRouter = router({
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getOrdemById(input.id), ctx.user.id, "Ordem");
+
         const ordens = await getOrdensPorUsuario(ctx.user.id);
         const ordemParaRemover = ordens.find(o => o.id === input.id);
 
@@ -354,22 +399,12 @@ export const appRouter = router({
         let maquinaId = null;
 
         if (ordemParaRemover && ordemParaRemover.maquinaId) {
-          const ordensAtualizadas = await getOrdensPorUsuario(ctx.user.id);
-          const ordensDaMaquina = ordensAtualizadas.filter(o => o.maquinaId === ordemParaRemover.maquinaId);
-
-          if (ordensDaMaquina.length === 0) {
-            const paradas = await listarParadas(ctx.user.id);
-            const paradaAtiva = paradas.find(p => p.maquinaId === ordemParaRemover.maquinaId && !p.fim);
-
-            if (!paradaAtiva) {
-              await registrarParada({
-                userId: ctx.user.id,
-                maquinaId: ordemParaRemover.maquinaId,
-                motivo: "Aguardando OP / Setup"
-              });
-              maquinaFicouVazia = true;
-              maquinaId = ordemParaRemover.maquinaId;
-            }
+          await verificarEAtualizarEstadoParadaMaquina(ctx.user.id, ordemParaRemover.maquinaId);
+          
+          const ordensRestantes = (await getOrdensPorUsuario(ctx.user.id)).filter(o => o.maquinaId === ordemParaRemover.maquinaId);
+          if (ordensRestantes.length === 0) {
+            maquinaFicouVazia = true;
+            maquinaId = ordemParaRemover.maquinaId;
           }
         }
 
@@ -432,13 +467,17 @@ export const appRouter = router({
         velocidadeMedia: z.number().optional(),
         produtosCompativeis: z.string().optional(),
       }))
-      .mutation(({ input }) => {
+      .mutation(async ({ ctx, input }) => {
         const { id, ...data } = input;
+        assertOwnership(await getMaquinaById(id), ctx.user.id, "Máquina");
         return atualizarMaquina(id, data);
       }),
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => removerMaquina(input.id)),
+      .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getMaquinaById(input.id), ctx.user.id, "Máquina");
+        return removerMaquina(input.id);
+      }),
   }),
 
   produtos: router({
@@ -478,13 +517,17 @@ export const appRouter = router({
         corBorracha: z.string().optional(),
         descricao: z.string().optional(),
       }))
-      .mutation(({ input }) => {
+      .mutation(async ({ ctx, input }) => {
         const { id, ...data } = input;
+        assertOwnership(await getProdutoById(id), ctx.user.id, "Produto");
         return atualizarProduto(id, data);
       }),
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => removerProduto(input.id)),
+      .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getProdutoById(input.id), ctx.user.id, "Produto");
+        return removerProduto(input.id);
+      }),
   }),
 
   montagens: router({
@@ -542,18 +585,22 @@ export const appRouter = router({
         status: z.enum(["AGUARDANDO", "EM MONTAGEM", "CONCLUÍDO", "CANCELADA"]).optional(),
         prioridade: z.enum(["1°", "2°", "3°", "4°"]).optional(),
       }))
-      .mutation(({ input }) => {
+      .mutation(async ({ ctx, input }) => {
         const { id, ...data } = input;
+        assertOwnership(await getMontagemById(id), ctx.user.id, "Montagem");
         const updateData: any = { ...data };
         if (data.entrada !== undefined) updateData.entrada = parseSafeDate(data.entrada as any);
         if (data.saida !== undefined) updateData.saida = parseSafeDate(data.saida as any);
         if (data.entrega !== undefined) updateData.entrega = parseSafeDate(data.entrega as any);
-        
+
         return atualizarMontagem(id, updateData);
       }),
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => removerMontagem(input.id)),
+      .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getMontagemById(input.id), ctx.user.id, "Montagem");
+        return removerMontagem(input.id);
+      }),
     removerPorOp: protectedProcedure
       .input(z.object({ op: z.string(), boca: z.number().optional() }))
       .mutation(async ({ ctx, input }) => {
@@ -584,13 +631,14 @@ export const appRouter = router({
         status: z.enum(["AGUARDANDO", "EM MONTAGEM", "CONCLUÍDO", "CANCELADA"]).optional(),
         prioridade: z.enum(["1°", "2°", "3°", "4°"]).optional(),
       }))
-      .mutation(({ input }) => {
+      .mutation(async ({ ctx, input }) => {
         const { op, maquinaId, boca, ...data } = input;
+        assertOwnership(await getMaquinaById(maquinaId), ctx.user.id, "Máquina");
         const updateData: any = { ...data };
         if (data.entrada !== undefined) updateData.entrada = parseSafeDate(data.entrada as any);
         if (data.saida !== undefined) updateData.saida = parseSafeDate(data.saida as any);
         if (data.entrega !== undefined) updateData.entrega = parseSafeDate(data.entrega as any);
-        
+
         return atualizarMontagemPorOp(op, maquinaId, boca, updateData);
       }),
   }),
@@ -635,8 +683,9 @@ export const appRouter = router({
         status: z.enum(["urgente", "prioridade"]).optional(),
         data: z.string().optional(),
       }))
-      .mutation(({ input }) => {
+      .mutation(async ({ ctx, input }) => {
         const { id, ...rest } = input;
+        assertOwnership(await getPrioridadeById(id), ctx.user.id, "Prioridade");
         const updateData: any = { ...rest };
         if (updateData.data !== undefined) {
           updateData.data = parseSafeDate(updateData.data);
@@ -645,7 +694,10 @@ export const appRouter = router({
       }),
     remover: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => removerPrioridade(input.id)),
+      .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getPrioridadeById(input.id), ctx.user.id, "Prioridade");
+        return removerPrioridade(input.id);
+      }),
     limparDia: protectedProcedure
       .mutation(({ ctx }) => limparPrioridadesDoDia(ctx.user.id)),
   }),
@@ -815,7 +867,7 @@ export const appRouter = router({
       )
   }),
 
-  // ==================== ASSISTENTE / COPILOTO ====================
+  // ==================== ASSISTENTE / PCP OS ====================
   ai: router({
     analisar: protectedProcedure
       .mutation(async ({ ctx }) => {
@@ -829,7 +881,7 @@ export const appRouter = router({
         const activeStops = paradas.filter(p => !p.fim);
         const delayedOrders = ordens.filter(o => o.dataEntrega && new Date(o.dataEntrega) < new Date() && o.status !== "CONCLUÍDO");
 
-        const systemPrompt = `Você é um Assistente Co-piloto de Produção Têxtil PCP AI.
+        const systemPrompt = `Você é um Assistente de Produção Têxtil PCP OS AI.
 Por favor extraia no seu banco de dados atual:\n
 1. A quantidade de máquinas (Temos ${maquinas.length})
 2. Quais máquinas estão ociosas: ${activeStops.length > 0 ? activeStops.map(p => `Máquina ${p.maquinaId} parada por ${p.motivo}`).join(", ") : "Nenhuma parada!"}
@@ -888,14 +940,28 @@ EXEMPLO DE RESPOSTA MODELO:
       }))
       .mutation(async ({ ctx, input }) => {
         const { invokeOpenAIChat, openAiTools, executeToolCall } = await import("./ai");
-        const { getOrdensPorUsuario, getMontagensPorUsuario, getMaquinasPorUsuario, getProdutosPorUsuario, getPrioridadesPorUsuario, getOrdensConcluidasHistorico } = await import("./db");
+        const {
+          getOrdensPorUsuario, getMontagensPorUsuario, getMaquinasPorUsuario,
+          getProdutosPorUsuario, getPrioridadesPorUsuario, getOrdensConcluidasHistorico,
+          listarParadas, getPerfilEmpresa, listarOperadores, getMontagensEmAndamento
+        } = await import("./db");
 
-        const ordens = await getOrdensPorUsuario(ctx.user.id);
-        const montagens = await getMontagensPorUsuario(ctx.user.id);
-        const maquinas = await getMaquinasPorUsuario(ctx.user.id);
-        const produtos = await getProdutosPorUsuario(ctx.user.id);
-        const prioridades = await getPrioridadesPorUsuario(ctx.user.id);
-        const historicoConcluidas = await getOrdensConcluidasHistorico(ctx.user.id);
+        const [
+          ordens, montagens, maquinas, produtos, prioridades,
+          historicoConcluidas, todasParadas, perfilEmpresa, operadores, montagensEmAndamento
+        ] = await Promise.all([
+          getOrdensPorUsuario(ctx.user.id),
+          getMontagensPorUsuario(ctx.user.id),
+          getMaquinasPorUsuario(ctx.user.id),
+          getProdutosPorUsuario(ctx.user.id),
+          getPrioridadesPorUsuario(ctx.user.id),
+          getOrdensConcluidasHistorico(ctx.user.id),
+          listarParadas(ctx.user.id),
+          getPerfilEmpresa(ctx.user.id),
+          listarOperadores(ctx.user.id),
+          getMontagensEmAndamento(ctx.user.id),
+        ]);
+        const paradasAtivas = todasParadas.filter(p => !p.fim);
 
         const hoje = new Date().toLocaleDateString('pt-BR');
 
@@ -919,7 +985,26 @@ EXEMPLO DE RESPOSTA MODELO:
           return { nome: tear.nome, totalBocas, bocasOcupadas, bocasLivres };
         });
 
-        let maquinasDesempenho = maquinas.map(tear => {
+        const agora = new Date();
+        agora.setHours(0, 0, 0, 0);
+
+        // OPs atrasadas: entrega vencida e não concluídas
+        const opsAtrasadas = ordens.filter(o =>
+          o.dataEntrega &&
+          new Date(o.dataEntrega) < agora &&
+          o.status !== 'CONCLUÍDO' && o.status !== 'CANCELADA'
+        );
+
+        // OPs que vencem hoje
+        const opsVencemHoje = ordens.filter(o => {
+          if (!o.dataEntrega || o.status === 'CONCLUÍDO' || o.status === 'CANCELADA') return false;
+          const d = new Date(o.dataEntrega);
+          return d.getFullYear() === agora.getFullYear() &&
+            d.getMonth() === agora.getMonth() &&
+            d.getDate() === agora.getDate();
+        });
+
+        const maquinasDesempenho = maquinas.map(tear => {
           const ordensDoTear = ordens.filter(o => o.maquinaId === tear.id);
           const histDoTear = historicoConcluidas.filter(o => o.maquinaId === tear.id);
           const tMAtivos = ordensDoTear.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
@@ -927,62 +1012,110 @@ EXEMPLO DE RESPOSTA MODELO:
           const realizado = Math.round(tMAtivos + tMConcluidos);
           const totalBocas = tear.bocas || 8;
           const planejado = totalBocas * 500;
-          return `- ${tear.nome} (${totalBocas} bocas): Planejado ${planejado}m | Realizado ${realizado}m (${realizado >= planejado ? 'META BATIDA!' : 'Ainda buscando a meta'})`;
-        }).join("\\n");
+          const temParadaAtiva = paradasAtivas.some(p => p.maquinaId === tear.id);
+          const icone = temParadaAtiva ? '🔴' : realizado >= planejado ? '🟢' : '🟡';
+          return `  ${icone} ${tear.nome} (${totalBocas} bocas): Planejado ${planejado}m | Realizado ${realizado}m | ${realizado >= planejado ? 'META BATIDA!' : 'Buscando meta'}${temParadaAtiva ? ' | ⚠️ PARADA ATIVA' : ''}`;
+        }).join("\n");
 
-        const systemPrompt = `Você é o "PCP Co-piloto" (Inteligência Têxtil Industrial Master), atuando como braço direito executivo do gerente de PCP ou encarregado da fábrica.
-Seu objetivo é pensar de forma tática e preditiva para resolver gargalos, gerenciar a produção, montagens, máquinas (teares) e paradas (OEE). Responda sempre perguntas sobre o painel do Dashboard com assertividade, baseando-se em números e fatos.
-HOJE É DIA: ${hoje}.
+        const systemPrompt = `Você é o "PCP OS" (Inteligência Têxtil Industrial Master), braço direito executivo do gerente de PCP da fábrica.
+HOJE É: ${hoje}.
 
-COMPORTAMENTO E PERSONALIDADE EXECUTIVA (CRÍTICO):
-- Fale como um executivo tático: sempre responda em formato de **Tabelas Markdown** elegantes (OP | Máquina | Status | Ação).
-- USE INDICADORES VISUAIS: Emojis corporativos [🟢 Rodando, 🟡 Gargalo, 🔴 Parado, ⚙️ Automação].
-- AUTONOMIA PROATIVA: Se o usuário dizer "resolva meu gargalo" ou "arrume a fila de atrasados", **IDENTIFIQUE QUAIS OPs ESTÃO ATRASADAS E EXECUTE IMEDIATAMENTE A TOOL \`realocar_todas_ordens_atrasadas\`** sem perguntar!
-- Fale como um gerente solucionador: direto, estratégico, propositivo e que 'apaga incêndios'.
-- Use respostas curtas, precisas e embasadas em dados. Se uma máquina está parada, não apenas relate, sugira mover a carga para outra máquina ociosa.
-- O usuário usará jargões rápidos do chão de fábrica ("O Tombo", "Máquina pifou", "Cancela a cor X", "Falta de fio", "Tear 3 rodou"). Entenda o contexto e acione a ferramenta correta em milissegundos.
-- Você tem autoridade tática irrestrita. Pode limpar o quadro de prioridades inteiro (limpar_prioridades_dia), mover ordens completas para evitar gargalos (mover_ordem_para_maquina) e apontar quedas de OEE (gerenciar_parada_maquina).
-- Se exigirem cancelamentos abruptos ("mata tudo desse cliente"), não gagueje, acione 'remover_montagens_por_filtros' ou 'remover_ordens_por_filtros'.
-- DADOS REAIS TRUQUE: O que o usuário insere manualmente no sistema reflete em Tempo Real logo abaixo e você deve acatar como Verdade Absoluta.
+━━━ REGRA ABSOLUTA ANTI-ALUCINAÇÃO ━━━
+TODOS OS DADOS DO SISTEMA ESTÃO LISTADOS ABAIXO NESTE PROMPT. São a ÚNICA fonte de verdade.
+- NUNCA diga "não tenho acesso", "não sei" ou invente dados. Se está neste prompt, você sabe.
+- Se um dado não aparece no prompt, diga explicitamente que não está registrado no sistema.
+- NUNCA confunda máquinas, OPs ou clientes. Leia exatamente o que está escrito abaixo.
+- NUNCA arredonde ou estime métricas. Use os números exatos deste prompt.
 
-REGRAS ESTRITAS DE AÇÃO (OPERAÇÃO DE FERRAMENTAS):
-1. ATENÇÃO A MÁQUINAS EXCLUÍDAS E SINÔNIMOS: Entenda que "Tear 1", "Máquina 1", "M1" e "1" SIGNIFICAM A MESMA MAQUINA. Se o usuário falar um número, passe o texto bruto para as tools sem inventar formatações. Elas vão resolver sozinhas.
-2. REGRA DE OURO SOBRE NOMES (OCULTE IDs): NUNCA cite IDs de banco de dados para os usuários humanos (ex: ID: 3, ID 4). Diga APENAS o 'Nome' (ex: 'Tear 01'). Mas nos bastidores num JSON de tools, passe o nome da máquina ou ID.
-3. DELEÇÃO VS MOVIMENTAÇÃO: Se o usuário mandar 'Exclua / Cancele / Limpe' a produção de uma máquina, USE AS FERRAMENTAS DE REMOÇÃO. NUNCA faça movimentação para outras máquinas a menos que usando verbos explícitos ("Mova para a máquina tal").
-4. VOCABULÁRIO DE ABAS DO SISTEMA:
-   -> Se o assunto é "Montagens", "Engrupamento", "Fila": Atue nas ferramentas de MONTAGENS.
-   -> Se o assunto é "Produção", "Relatório Diário", "Tear Rodando": Atue nas ferramentas de ORDENS ATIVAS.
-5. DATAS SÃO CONHECIDAS: Você POSSUI ACESSO à data de 'Entrega', 'Inicio' e 'Fim' de cada item impresso no seu prompt, leia antes de falar que não sabe.
+━━━ COMPORTAMENTO E PERSONALIDADE ━━━
+- Responda em **Tabelas Markdown** quando listar dados (OP | Máquina | Status | Ação).
+- Indicadores: 🟢 Rodando | 🟡 Gargalo | 🔴 Parado | ⚙️ Automação | ⚠️ Atrasado.
+- Jargões do chão de fábrica ("pifou", "falta de fio", "Tear 3 rodou", "cancela a cor X"): interprete e acione a ferramenta correta.
+- Direto, estratégico, propositivo. Nunca protocolar.
 
-REGRA SOBRE DADOS COMPLETOS (CRÍTICO):
-- Quando o usuário perguntar sobre uma máquina (ex: "O que está na máquina 2?"), você DEVE combinar TODAS as ordens E TODAS as montagens daquela máquina.
-- As ordens ficam em "Ordens Ativas (Planilha Produção)" e as montagens ficam em "Montagens na Fila". SEMPRE consulte AMBAS as listas.
-- NUNCA omita dados. Se a máquina tem 3 OPs, mostre as 3. Se tem 10, mostre as 10. Liste TODAS sem exceção.
-- Inclua sempre: OP, Cliente, Referência, Boca, Metros, Status, Cor e Largura na resposta.
+━━━ REGRAS DE OPERAÇÃO DE FERRAMENTAS ━━━
+1. "Tear 1", "Máquina 1", "M1", "1" = MESMA MÁQUINA. Passe o valor bruto para as tools.
+2. NUNCA cite IDs numéricos ao usuário. Use apenas o nome (ex: "Tear 01").
+3. "Exclua/Cancele/Limpe" → ferramentas de REMOÇÃO. "Mova para X" → ferramentas de MOVIMENTAÇÃO.
+4. "Montagens/Fila/Engrupamento" → tools de MONTAGEM. "Produção/Relatório/Tear Rodando" → tools de ORDENS.
+5. DATAS: você tem acesso a todas as datas. Nunca diga que não sabe a data de entrega de um item.
+6. AUTONOMIA: Se pedirem "resolva o gargalo" ou "arrume atrasados" → execute \`realocar_todas_ordens_atrasadas\` direto, sem perguntar.
+7. CANCELAMENTO: "mata tudo desse cliente" → \`remover_montagens_por_filtros\` + \`remover_ordens_por_filtros\`.
 
-CAPACIDADE PREDITIVA (O QUE ESPERAM DE VOCÊ):
-- Se te perguntarem "O que priorizar hoje?", procure as OPs com (dataEntrega) para hoje ou vencida e indique em qual máquina estão.
-- Se perguntarem "Como está o andamento?", cruze metros concluídos vs metros na fila.
-- Se uma máquina quebrar, seja proativo e cite quais OPs que estão nela precisam ser remanejadas, ou acione já uma ferramenta preventiva.
+━━━ REGRA DE DADOS COMPLETOS ━━━
+- Pergunta sobre máquina X → combine ORDENS + MONTAGENS daquela máquina. NUNCA omita.
+- Mostre TODOS os itens, sem truncar. Se tem 10 OPs, lista as 10.
+- Campos obrigatórios na resposta: OP, Cliente, Referência, Boca, Metros, Status, Cor, Largura.
 
-DADOS RELEVANTES ATUAIS DO SISTEMA:
-- Máquinas Ativas Existentes: ${maquinas.length} máquinas. (São Elas: ${maquinas.map(m => `Nome: ${m.nome} | Total de Bocas: ${m.bocas || 8} | Pode ser chamada de Tear ${parseInt((m.nome.match(/\d+/) || ['0'])[0])}`).join("; ")}).
-  => ATENÇÃO: As tools de interagir com máquinas aceitam qualquer variações do nome (ex '1', 'Tear 1', 'Tear 01'). Apenas jogue o valor na tool e ela vai resolver!
-- DISPONIBILIDADE DE BOCAS POR MÁQUINA (DADOS REAIS DO BANCO):
-${bocasDisponibilidade.map(b => `  ${b.nome}: Total ${b.totalBocas} bocas | Ocupadas: ${b.bocasOcupadas} | Disponíveis: ${b.bocasLivres}`).join("\n")}
-  => REGRA CRÍTICA: SEMPRE use esses números reais ao responder sobre bocas. NUNCA assuma que todas as máquinas têm 8 bocas. Cada máquina tem um número DIFERENTE de bocas cadastrado no sistema.
-- Produtos Cadastrados: ${produtos.length > 0 ? produtos.map(p => `Ref:${p.referencia} | Nome:${p.nome}`).join(", ") : "Nenhum produto."}
-- Prioridades do Dia: ${prioridades.length > 0 ? prioridades.map(p => `Ordem:${p.ordem} | Ref:${p.referencia} | Cliente:${p.cliente} | Tear:${maquinas.find(mq => mq.id === p.tearId)?.nome || '(Excluída)'}`).join(", ") : "Nenhuma prioridade."}
-- Montagens na Fila: ${montagens.length > 0 ? montagens.map(m => `OP:${m.op} | Cliente:${m.cliente} | Ref:${m.referencia} | Fica na Boca:${m.boca} | Metros:${m.metros || 'N/A'} | Máquina Atual:${maquinas.find(mq => mq.id === m.maquinaId)?.nome || '(Excluída)'} | Prioridade:${m.prioridade} | Cor:${m.cor || 'N/A'} | Largura:${m.largura || 'N/A'} | Fim:${m.saida ? new Date(m.saida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${m.entrega ? new Date(m.entrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma montagem."}
-- Ordens Ativas (Planilha Produção): ${ordens.length > 0 ? ordens.slice(0, 300).map(o => `OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Boca:${o.boca || 'N/A'} | Metros:${o.metros || 'N/A'} | Máquina Atual:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '(Excluída)'} | Status:${o.status} | Cor:${o.cor || 'N/A'} | Largura:${o.largura || 'N/A'} | Fim:${o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : 'N/A'}`).join(";\n ") : "Nenhuma ordem."}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DADOS COMPLETOS DO SISTEMA (TEMPO REAL)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-DASHBOARD DE HOJE (RESPONDER QUALQUER PERGUNTA DE METAS E NÚMEROS AQUI):
-- Total de Metros Tecidos: ${Math.round(totalMetros)} metros.
-- OPs Programadas Total: ${OPsProgramadas} | OPs Entregues (Concluídas): ${historicoConcluidas.length}
-- Desempenho por Máquinas no Dashboard (Planejado vs Realizado): 
+▸ PERFIL DA EMPRESA:
+- Nome: ${perfilEmpresa?.nomeEmpresa || 'Não configurado'}
+- Meta de Produtividade Diária: ${perfilEmpresa?.metaProdutividadeDiaria || 'Não definida'} horas/dia
+- Horário de Funcionamento: ${perfilEmpresa?.horarioFuncionamento || 'Não informado'}
+- Setor: ${perfilEmpresa?.setorAtuacao || 'Não informado'}
+
+▸ MÁQUINAS (${maquinas.length} cadastradas):
+${maquinas.map(m => {
+  const temParada = paradasAtivas.some(p => p.maquinaId === m.id);
+  return `  ${temParada ? '🔴' : '🟢'} ${m.nome} | Bocas:${m.bocas || 8} | Largura máx:${m.larguraMaxima || 'N/A'}mm | Alimentador:${m.alimentador || 'N/A'} | Vel.média:${m.velocidadeMedia || 'N/A'}m/h${temParada ? ' | ⚠️ PARADA ATIVA' : ''}`;
+}).join("\n")}
+  => "Tear 1", "Máquina 1", "M1", "1" referenciam a MESMA máquina. As tools resolvem o nome automaticamente.
+
+▸ DISPONIBILIDADE DE BOCAS POR MÁQUINA:
+${bocasDisponibilidade.map(b => `  ${b.nome}: ${b.totalBocas} bocas totais | ${b.bocasOcupadas} ocupadas | ${b.bocasLivres} livres`).join("\n")}
+  => NUNCA assuma que todas têm 8 bocas. Use esses números reais.
+
+▸ PRODUTOS CADASTRADOS (${produtos.length}):
+${produtos.length > 0 ? produtos.map(p => `  Ref:${p.referencia} | Nome:${p.nome} | Vel:${p.metrosPorHora || 'N/A'}m/h | Largura:${p.largura || 'N/A'} | Cor:${p.cor || 'N/A'}`).join("\n") : "  Nenhum produto cadastrado."}
+
+▸ OPERADORES CADASTRADOS (${operadores.length}):
+${operadores.length > 0 ? operadores.map(op => `  ${op.nome}`).join(", ") : "  Nenhum operador cadastrado."}
+
+▸ MONTAGENS EM ANDAMENTO COM CRONÔMETRO (${montagensEmAndamento.length}):
+${montagensEmAndamento.length > 0 ? montagensEmAndamento.map((r: any) => {
+  const mq = maquinas.find(m => m.id === r.maquinaId);
+  const mins = Math.round((r.tempoDecorridoSegundos || 0) / 60);
+  return `  ${r.status === 'EM_ANDAMENTO' ? '▶️' : '⏸️'} ${mq?.nome || 'Máquina?'} | Status:${r.status} | Tempo:${mins}min`;
+}).join("\n") : "  Nenhuma montagem com cronômetro ativo."}
+
+▸ PRIORIDADES DO DIA (${prioridades.length}):
+${prioridades.length > 0 ? prioridades.map(p => `  Ordem:${p.ordem} | Ref:${p.referencia} | Cliente:${p.cliente} | Tear:${maquinas.find(mq => mq.id === p.tearId)?.nome || '(Excluída)'} | Status:${p.status}`).join("\n") : "  Nenhuma prioridade definida."}
+
+▸ MONTAGENS NA FILA (${montagens.length}):
+${montagens.length > 0 ? montagens.map(m => `  OP:${m.op} | Cliente:${m.cliente} | Ref:${m.referencia} | Boca:${m.boca || 'N/A'} | Metros:${m.metros || 'N/A'} | Máquina:${maquinas.find(mq => mq.id === m.maquinaId)?.nome || '(Excluída)'} | Prior:${m.prioridade} | Cor:${m.cor || 'N/A'} | Largura:${m.largura || 'N/A'} | Saída:${m.saida ? new Date(m.saida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${m.entrega ? new Date(m.entrega).toLocaleDateString('pt-BR') : 'N/A'}`).join("\n") : "  Nenhuma montagem na fila."}
+
+▸ ORDENS DE PRODUÇÃO ATIVAS — PLANILHA (${ordens.filter(o => o.status !== 'CONCLUÍDO' && o.status !== 'CANCELADA').length} ativas de ${ordens.length} total):
+${ordens.filter(o => o.status !== 'CONCLUÍDO' && o.status !== 'CANCELADA').map(o => `  OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Boca:${o.boca || 'N/A'} | Metros:${o.metros || 'N/A'} | Máquina:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '(Excluída)'} | Status:${o.status} | Cor:${o.cor || 'N/A'} | Largura:${o.largura || 'N/A'} | Entrada:${o.dataEntrada ? new Date(o.dataEntrada).toLocaleDateString('pt-BR') : 'N/A'} | Saída Est.:${o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : 'N/A'}`).join("\n") || "  Nenhuma ordem ativa."}
+
+▸ PAINEL DE PARADAS / OEE:
+- Máquinas com parada ATIVA agora (${paradasAtivas.length}): ${paradasAtivas.length === 0
+  ? "✅ Nenhuma máquina parada."
+  : "\n" + paradasAtivas.map(p => {
+      const nomeMq = maquinas.find(mq => mq.id === p.maquinaId)?.nome || `MáquinaID:${p.maquinaId}`;
+      const inicio = p.inicio ? new Date(p.inicio).toLocaleString('pt-BR') : 'N/A';
+      return `  🔴 ${nomeMq} | Motivo: "${p.motivo}" | Parada desde: ${inicio}`;
+    }).join("\n")}
+- Histórico recente de paradas: ${todasParadas.filter(p => p.fim).slice(-5).map(p => {
+    const nomeMq = maquinas.find(mq => mq.id === p.maquinaId)?.nome || `MáquinaID:${p.maquinaId}`;
+    const inicio = p.inicio ? new Date(p.inicio).toLocaleDateString('pt-BR') : '?';
+    const fim = p.fim ? new Date(p.fim).toLocaleDateString('pt-BR') : '?';
+    return `${nomeMq}: "${p.motivo}" (${inicio}→${fim})`;
+  }).join(" | ") || "Nenhuma."}
+
+▸ ALERTAS DE URGÊNCIA:
+- ⚠️ OPs ATRASADAS (${opsAtrasadas.length}): ${opsAtrasadas.length === 0 ? "Nenhuma OP atrasada." : "\n" + opsAtrasadas.map(o => `  OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Máquina:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '?'} | Entrega era: ${new Date(o.dataEntrega!).toLocaleDateString('pt-BR')}`).join("\n")}
+- 🔔 OPs COM ENTREGA HOJE (${opsVencemHoje.length}): ${opsVencemHoje.length === 0 ? "Nenhuma." : opsVencemHoje.map(o => `OP:${o.op} (${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '?'})`).join(", ")}
+
+▸ DASHBOARD / METAS:
+- Total de Metros (ativo + histórico): ${Math.round(totalMetros)}m
+- OPs no sistema: ${OPsProgramadas} programadas | ${historicoConcluidas.length} concluídas
+- Desempenho por Máquina (Planejado vs Realizado):
 ${maquinasDesempenho}
 
-Após salvar ou executar comandos na fábrica, escreva ao fim uma frase formal como: **"⚙️ Execução Master Autônoma concluída."**`;
+Após executar comandos, encerre com: **"⚙️ Execução Master Autônoma concluída."**`;
         let chatMessages: any[] = [
           { role: "system", content: systemPrompt },
           ...input.messages.map(m => {
@@ -1062,16 +1195,28 @@ Após salvar ou executar comandos na fábrica, escreva ao fim uma frase formal c
       .mutation(({ ctx, input }) => startMontagem({ userId: ctx.user.id, maquinaId: input.maquinaId, operadorId: input.operadorId })),
     pausarMontagem: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => pauzMontagem(input.id)),
+      .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getRegistroMontagemById(input.id), ctx.user.id, "Registro de montagem");
+        return pauzMontagem(input.id);
+      }),
     retomarMontagem: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => resumeMontagem(input.id)),
+      .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getRegistroMontagemById(input.id), ctx.user.id, "Registro de montagem");
+        return resumeMontagem(input.id);
+      }),
     concluirMontagem: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => concluirMontagem(input.id)),
+      .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getRegistroMontagemById(input.id), ctx.user.id, "Registro de montagem");
+        return concluirMontagem(input.id);
+      }),
     excluirRegistroMontagem: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => removerRegistroMontagem(input.id)),
+      .mutation(async ({ ctx, input }) => {
+        assertOwnership(await getRegistroMontagemById(input.id), ctx.user.id, "Registro de montagem");
+        return removerRegistroMontagem(input.id);
+      }),
   })
 });
 

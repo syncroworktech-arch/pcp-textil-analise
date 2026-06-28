@@ -1,10 +1,10 @@
-import { getOrdensPorUsuario, getMaquinasPorUsuario, listarParadas, registrarParada, finalizarParada, atualizarOrdem, criarOrdem, removerOrdem, getMontagensPorUsuario, removerMontagem, atualizarMontagem, criarMontagem, criarMaquina, atualizarMaquina, removerMaquina, criarProduto, atualizarProduto, removerProduto, criarPrioridade, atualizarPrioridade, removerPrioridade, getPrioridadesPorUsuario, limparPrioridadesDoDia } from "./db";
+import { getOrdensPorUsuario, getMaquinasPorUsuario, listarParadas, registrarParada, finalizarParada, atualizarOrdem, criarOrdem, removerOrdem, getMontagensPorUsuario, removerMontagem, atualizarMontagem, criarMontagem, criarMaquina, atualizarMaquina, removerMaquina, criarProduto, atualizarProduto, removerProduto, criarPrioridade, atualizarPrioridade, removerPrioridade, getPrioridadesPorUsuario, limparPrioridadesDoDia, getOrdemById, getMaquinaById, getProdutoById, getMontagemById, getPrioridadeById } from "./db";
 
 // Simulated OpenAI fetch call to avoid npm install issues
 export async function invokeOpenAIChat(messages: any[], tools?: any[], maxTokens = 800) {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
-        throw new Error("OPENAI_API_KEY não configurada no .env. Por favor, adicione sua chave de API para habilitar o Co-piloto.");
+        throw new Error("OPENAI_API_KEY não configurada no .env. Por favor, adicione sua chave de API para habilitar o PCP OS.");
     }
 
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -765,6 +765,24 @@ export async function executeToolCall(toolCall: any, userId: number) {
             const createPayload = { ...payload, userId };
             const updatePayload = { ...payload };
             let dataInfo = JSON.stringify(payload || {});
+
+            // Defesa multi-tenant: editar/remover por ID só é permitido se o registro pertence ao usuário.
+            if ((acao === "atualizar" || acao === "remover") && id) {
+                const buscadorPorEntidade: Record<string, (i: number) => Promise<{ userId: number } | null>> = {
+                    maquina: getMaquinaById,
+                    produto: getProdutoById,
+                    prioridade: getPrioridadeById,
+                    montagem: getMontagemById,
+                    ordem: getOrdemById,
+                };
+                const buscar = buscadorPorEntidade[entidade];
+                if (buscar) {
+                    const registro = await buscar(id);
+                    if (!registro || registro.userId !== userId) {
+                        return { success: false, message: `Registro de ${entidade} (ID ${id}) não encontrado ou sem permissão de acesso.` };
+                    }
+                }
+            }
 
             switch (entidade) {
                 case "maquina":

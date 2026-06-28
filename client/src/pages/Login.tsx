@@ -68,7 +68,7 @@ export default function Login() {
         <div className="text-center mb-10">
           <img src="/logo-syncrowork.png" alt="Logo" className="h-20 mx-auto mb-6 object-contain" />
           <h1 className="text-3xl font-sans font-bold tracking-tight mb-2 text-white">
-            PCP CO-PILOTO
+            PCP OS
           </h1>
           <p className="text-[15px] font-medium text-zinc-400">
             Sistema Mestre de Produção

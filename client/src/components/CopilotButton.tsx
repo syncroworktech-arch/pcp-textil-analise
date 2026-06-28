@@ -122,20 +122,20 @@ export default function CopilotButton() {
                     onClick={() => {
                         if (messages.length === 0) {
                             // Envia um gatilho escondido pro assistente saudar a primeira vez
-                            chatMutation.mutate({ messages: [{ role: "user", content: "Dê um retorno de sistema inicial falando: [SISTEMA INICIADO] - Olá. Co-piloto online. O Padrão de Excelência Syncrowork em Operações está pronto para receber os comandos." }] });
+                            chatMutation.mutate({ messages: [{ role: "user", content: "Dê um retorno de sistema inicial falando: [SISTEMA INICIADO] - Olá. PCP OS online. O Padrão de Excelência Sincrowork em Operações está pronto para receber os comandos." }] });
                         }
                     }}
                 >
                     <div className="absolute inset-0 bg-black/5 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-in-out" />
                     <Sparkles className="relative z-10 w-4 h-4 mr-2.5 group-hover:animate-pulse text-zinc-700" />
-                    <span className="relative z-10 tracking-wide font-bold text-[13px] uppercase">Co-piloto</span>
+                    <span className="relative z-10 tracking-wide font-bold text-[13px] uppercase">PCP OS</span>
                 </Button>
             </SheetTrigger>
             <SheetContent hideOverlay={true} onInteractOutside={(e) => e.preventDefault()} side="right" className="sm:max-w-md w-full top-0 mt-0 h-full border-l border-zinc-800/60 bg-[#050505] shadow-sm flex flex-col p-0 z-50 selection:bg-zinc-700/50">
                 <SheetHeader className="border-b bg-[#050505] border-zinc-800/60 p-5 shrink-0 flex flex-row items-center justify-between">
                     <SheetTitle className="font-sans text-[16px] flex items-center gap-3 text-white font-bold tracking-tight">
                         <Sparkles className="w-5 h-5 text-zinc-400" />
-                        Co-piloto PCP
+                        PCP OS
                     </SheetTitle>
                     <Button variant="ghost" size="icon" onClick={clearChat} title="Resetar Conexão" className="hover:bg-zinc-900/50">
                         <Trash2 className="w-4 h-4 text-zinc-500 hover:text-red-400 transition-colors" />
@@ -149,7 +149,7 @@ export default function CopilotButton() {
                     {visibleMessages.length === 0 && !chatMutation.isPending && (
                         <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 text-center gap-4">
                             <Bot className="w-10 h-10 opacity-30 text-zinc-400" />
-                            <p className="max-w-[250px] leading-relaxed text-sm">O Padrão de Excelência Syncrowork em Operações. Como posso ajudar?</p>
+                            <p className="max-w-[250px] leading-relaxed text-sm">O Padrão de Excelência Sincrowork em Operações. Como posso ajudar?</p>
                         </div>
                     )}
 
@@ -157,7 +157,7 @@ export default function CopilotButton() {
                         <div key={i} className={`flex flex-col shrink-0 w-full gap-1 ${msg.role === "user" ? "items-end" : "items-start"}`}>
                             <div className="flex items-center gap-2 mb-1 px-1">
                                 {msg.role === "assistant" && <Bot className="w-4 h-4 text-zinc-500" />}
-                                <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">{msg.role === "user" ? "Você" : "Co-piloto"}</span>
+                                <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">{msg.role === "user" ? "Você" : "PCP OS"}</span>
                             </div>
                             <div className={`p-3.5 max-w-[90%] whitespace-pre-wrap leading-relaxed text-[14px] shadow-sm ${msg.role === "user" ? "bg-zinc-800 text-zinc-200 rounded-sm rounded-tr-sm" : "bg-background text-zinc-300 border border-zinc-800/80 rounded-sm rounded-tl-sm markdown-body"
                                 }`}>
@@ -191,7 +191,7 @@ export default function CopilotButton() {
                         <div className="flex flex-col items-start shrink-0 w-full gap-1">
                             <div className="flex items-center gap-2 mb-1 px-1">
                                 <Bot className="w-4 h-4 text-zinc-500" />
-                                <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">Co-piloto</span>
+                                <span className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">PCP OS</span>
                             </div>
                             <div className="p-3.5 bg-background text-zinc-400 border border-zinc-800/80 rounded-sm rounded-tl-sm shadow-sm flex items-center gap-3">
                                 <Loader2 className="w-4 h-4 animate-spin text-zinc-500" />

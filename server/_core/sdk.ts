@@ -280,12 +280,8 @@ class SDKServer {
       } as unknown as User;
     }
 
-    // Em produção, a URL de OAuth é obrigatória caso não haja sessão local válida
-    if (!session && isProd && !ENV.oAuthServerUrl) {
-      console.error("[Auth] CRITICAL: OAUTH_SERVER_URL não configurada em ambiente de produção!");
-      throw ForbiddenError("Erro de configuração de segurança do servidor");
-    }
-
+    // Sem sessão válida: rejeita o request. O sistema usa autenticação local
+    // (email/senha via auth.login), portanto OAUTH_SERVER_URL não é obrigatório.
     if (!session) {
       throw ForbiddenError("Invalid session cookie");
     }

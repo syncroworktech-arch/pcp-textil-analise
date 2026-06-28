@@ -80,7 +80,7 @@ export default function Register() {
                 <div className="text-center mb-8">
                     <img src="/logo-syncrowork.png" alt="Logo" className="h-32 mx-auto mb-6 object-contain" />
                     <h1 className="text-3xl font-sans font-bold tracking-tight mb-2 text-white">
-                        PCP CO-PILOTO
+                        PCP OS
                     </h1>
                     <p className="text-[15px] font-medium text-zinc-400">
                         Crie sua conta para começar

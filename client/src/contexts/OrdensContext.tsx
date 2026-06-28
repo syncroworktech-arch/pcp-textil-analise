@@ -182,7 +182,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         tearAtribuido: maquinaIdParaTear(o.maquinaId),
         maquinaId: o.maquinaId,
         bocasUtilizadas: o.bocasUtilizadas || 1,
-        tempoProducaoMinutos: 0,
+        tempoProducaoMinutos: Math.round(((o.metros || 0) / (o.metrosPorHora || 16)) * 60),
         status: o.status as OrdemProducao['status'],
         dataLancamento: formatarDataBanco(o.createdAt),
         dataUltimaAlteracao: o.updatedAt ? new Date(o.updatedAt).toLocaleString('pt-BR') : undefined,
@@ -232,6 +232,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         tipoProducao: ordem.tipoProducao,
         sequencia: ordem.sequencia,
         observacoes: ordem.observacoes,
+        prioridade: ordem.prioridade,
       });
 
       toast.success('Ordem criada com sucesso');
@@ -419,7 +420,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         tearAtribuido: maquinaIdParaTear(o.maquinaId),
         maquinaId: o.maquinaId,
         bocasUtilizadas: o.bocasUtilizadas || 1,
-        tempoProducaoMinutos: 0,
+        tempoProducaoMinutos: Math.round(((o.metros || 0) / (o.metrosPorHora || 16)) * 60),
         status: o.status as OrdemProducao['status'],
         dataLancamento: formatarDataBanco(o.createdAt),
         dataUltimaAlteracao: o.updatedAt ? new Date(o.updatedAt).toLocaleString('pt-BR') : undefined,

@@ -369,7 +369,7 @@ export function NotificacoesBadge() {
           <SheetHeader className="p-6 pb-4 border-b border-zinc-800 shrink-0 z-10 bg-zinc-950">
             <SheetTitle className="text-xl font-bold flex items-center justify-between text-zinc-100">
               <span className="flex items-center gap-2">
-                <Bell className="h-5 w-5 text-indigo-400" /> Notificações do Co-Piloto
+                <Bell className="h-5 w-5 text-indigo-400" /> Notificações do PCP OS
               </span>
             </SheetTitle>
               <div className="pt-4 flex flex-col items-start gap-2">

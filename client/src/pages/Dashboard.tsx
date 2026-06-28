@@ -24,21 +24,6 @@ export default function Dashboard() {
   const [maquinaFiltro, setMaquinaFiltro] = useState<string>("todas");
   const [activeTab, setActiveTab] = useState<string>("geral");
   const [searchOrdens, setSearchOrdens] = useState<string>("");
-  const [historicoFallback, setHistoricoFallback] = useState<any[]>([]);
-
-  // Fetch historically using native to bypass any proxy issues explicitly
-  import("react").then(({ useEffect }) => {
-    useEffect(() => {
-      fetch('/api/trpc/montagens.listarTodas?batch=1&input=%7B%7D')
-        .then(r => r.json())
-        .then(d => {
-          if (d && d[0] && d[0].result && d[0].result.data) {
-             setHistoricoFallback(d[0].result.data);
-          }
-        })
-        .catch(console.warn);
-    }, []);
-  });
 
   // Filtros Dashboard de Montagem
   const [periodoMontagem, setPeriodoMontagem] = useState<string>("tudo");
@@ -337,8 +322,7 @@ export default function Dashboard() {
   const rankingMontadores = useMemo(() => {
     const map = new Map<string, { totalSegundos: number, totalBocas: number, qtdManutencao: number }>();
     
-    // Fallback locally 
-    const hd = ordensMontagemHistoricoDb.length > 0 ? ordensMontagemHistoricoDb : historicoFallback;
+    const hd = ordensMontagemHistoricoDb;
 
     todasMontagensDb.filter(m => m.status === 'CONCLUIDO').forEach(reg => {
       if(!reg.operadorNome) return;
@@ -375,10 +359,9 @@ export default function Dashboard() {
     });
 
     return arr.sort((a, b) => a.mediaSec - b.mediaSec);
-  }, [todasMontagensDb, ordensMontagemHistoricoDb, historicoFallback]);
+  }, [todasMontagensDb, ordensMontagemHistoricoDb]);
 
-  // Fetch all montagens in case the proxy failed!
-  const ordensMontagemHistoricoDbFinal = ordensMontagemHistoricoDb.length > 0 ? ordensMontagemHistoricoDb : historicoFallback;
+  const ordensMontagemHistoricoDbFinal = ordensMontagemHistoricoDb;
 
   const fmtData = (dt: any) => {
     if (!dt) return '-';

@@ -484,6 +484,8 @@ export default function NovaOrdem() {
       const tearEncontrado = todasTeares.find(t => t.id === tearEditado);
       const maquinaIdReal = tearEncontrado?.numero ?? parseInt(tearEditado?.replace('TEAR-', '') || '1');
 
+      const prioridadeOrdem = (editData.montagemPrioridade || '3°') as any;
+
       const novaOrdem = {
         op: editData.op || formData.op,
         cliente: editData.cliente || formData.cliente,
@@ -506,6 +508,7 @@ export default function NovaOrdem() {
         numeroBoca: boca,
         metrosPorHora: Math.round(16),
         tipoProducao: tipoProducao,
+        prioridade: prioridadeOrdem,
       };
 
       await adicionarOrdem(novaOrdem);
@@ -606,6 +609,9 @@ export default function NovaOrdem() {
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-10" />
                     <Input
                       ref={refSearchInputRef}
+                      type="search"
+                      name="ref-search-field-no-autofill"
+                      id="ref-search-field-no-autofill"
                       placeholder="Pesquisar referência ou nome..."
                       value={refSearchOpen ? refSearchTerm : (formData.referencia ? `${formData.referencia}${produtoSelecionado ? ` - ${produtoSelecionado.nome}` : ''}` : '')}
                       onChange={(e) => {

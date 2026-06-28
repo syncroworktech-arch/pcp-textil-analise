@@ -115,10 +115,19 @@ export function recomendarTearInteligente(
 ): RecomendacaoInteligente | null {
   // Usar teares fornecidos ou buscar do arquivo legado (para compatibilidade)
   const teares = tearesFornecidos || getTodosTeares();
-  
+
   // Se não há teares disponíveis, retornar null
   if (!teares || teares.length === 0) return null;
-  
+
+  // Verificar se a referência já está ativa em alguma máquina do setor produtivo.
+  // Quando existe, máquinas com essa referência devem ser preferidas — máquinas
+  // vazias NÃO devem ganhar prioridade sobre quem já produz a mesma referência.
+  const referenciaJaEmProducao = ordens.some(
+    o =>
+      o.referencia?.toLowerCase() === referencia.toLowerCase() &&
+      (o.status === 'EM PRODUÇÃO' || o.status === 'AGUARDANDO')
+  );
+
   const recomendacoes: RecomendacaoInteligente[] = [];
 
   for (const tear of teares) {
@@ -144,9 +153,11 @@ export function recomendarTearInteligente(
 
     // ============================================================
     // CRITÉRIO 0: MÁQUINA VAZIA (MÁXIMA PRIORIDADE)
+    // Só se aplica quando a referência NÃO existe em nenhuma outra
+    // máquina ativa — caso contrário a reposição deve ser priorizada.
     // ============================================================
     const maquinaVazia = ordensAtivas.length === 0;
-    if (maquinaVazia && larguraCompativel) {
+    if (maquinaVazia && larguraCompativel && !referenciaJaEmProducao) {
       score += 15000;
       motivosDetalhados.push(`MÁQUINA VAZIA - Sem nenhuma produção programada`);
       sequenciaRecomendada = `Primeira produção nesta máquina`;
@@ -206,8 +217,10 @@ export function recomendarTearInteligente(
       let matchScore = 0;
       const matchMotivos: string[] = [];
       
-      // Mesma referência = base
-      matchScore += 5000;
+      // Mesma referência = base.
+      // Score elevado (20000) para que esta máquina sempre vença
+      // qualquer máquina vazia quando a referência já está em produção.
+      matchScore += 20000;
       
       // Verificar cor similar usando módulo de similaridade
       const similaridadeCor = calcularSimilaridadeCor(cor, ordemAtiva.cor || '');
@@ -249,13 +262,13 @@ export function recomendarTearInteligente(
     // Aplicar o melhor match encontrado
     if (melhorMatchBoca && melhorMatchScore > 0) {
       score += melhorMatchScore;
-      
-      if (melhorMatchScore >= 10000) {
+
+      if (melhorMatchScore >= 28000) {
         motivosDetalhados.push(`REPOSIÇÃO PERFEITA: ${referencia} cor "${cor}" ≈ "${melhorMatchBoca.cor}" na Boca ${melhorMatchBoca.numeroBoca}`);
-      } else if (melhorMatchScore >= 8000) {
+      } else if (melhorMatchScore >= 25000) {
         motivosDetalhados.push(`REPOSIÇÃO MUITO BOA: ${referencia} na Boca ${melhorMatchBoca.numeroBoca} (cor "${melhorMatchBoca.cor}", ${melhorMatchBoca.largura}mm)`);
-      } else if (melhorMatchScore >= 5000) {
-        motivosDetalhados.push(`REPOSIÇÃO: Mesma referência ${referencia} na Boca ${melhorMatchBoca.numeroBoca}`);
+      } else if (melhorMatchScore >= 20000) {
+        motivosDetalhados.push(`REPOSIÇÃO: Mesma referência ${referencia} já em produção nesta máquina — Boca ${melhorMatchBoca.numeroBoca}`);
       }
       
       sequenciaRecomendada = `Colocar LOGO APÓS OP ${melhorMatchBoca.op} na Boca ${melhorMatchBoca.numeroBoca}`;
