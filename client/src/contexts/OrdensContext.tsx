@@ -27,6 +27,8 @@ export interface OrdemProducao {
   metrosPorHora: number;
   tipoProducao: 'REPOSICAO' | 'MONTAGEM';
   prioridade?: '1°' | '2°' | '3°' | '4°';
+  /** Instruções escritas na Nova Ordem para a IA distribuir as bocas. */
+  instrucoesProgramacao?: string;
 }
 
 interface OrdensContextType {
@@ -213,7 +215,7 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         dataEntrega: ordem.dataEntrega
       });
 
-      await criarOrdemMutation.mutateAsync({
+      const criada: any = await criarOrdemMutation.mutateAsync({
         maquinaId,
         op: ordem.op,
         boca: ordem.numeroBoca,
@@ -232,11 +234,14 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
         tipoProducao: ordem.tipoProducao,
         sequencia: ordem.sequencia,
         observacoes: ordem.observacoes,
+        instrucoesProgramacao: ordem.instrucoesProgramacao,
         prioridade: ordem.prioridade,
       });
 
       toast.success('Ordem criada com sucesso');
-      return null; // O ID será atualizado pelo refetch
+      // O servidor devolve [{ id }] da ordem criada
+      const idCriado = Array.isArray(criada) ? criada[0]?.id : criada?.id;
+      return typeof idCriado === 'number' ? idCriado : null;
     } catch (error) {
       console.error('Erro ao adicionar ordem:', error);
       return null;

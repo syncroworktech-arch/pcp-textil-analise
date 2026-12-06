@@ -2,7 +2,7 @@ import "dotenv/config";
 import { eq, desc, and, isNull, sql, inArray, gte, lte } from "drizzle-orm";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { InsertUser, users, maquinas, ordensProducao, InsertOrdemProducao, produtos, InsertProduto, montagens, InsertMontagem, prioridades, InsertPrioridade, historicoDecisoes, InsertHistoricoDecisao, padroesAlocacao, InsertPadraoAlocacao, regrasCompatibilidade, InsertRegraCompatibilidade, paradasMaquina, InsertParadaMaquina, perfilEmpresa, InsertPerfilEmpresa, operadoresMontagem, InsertOperadorMontagem, registrosMontagem, InsertRegistroMontagem } from "../drizzle/schema";
+import { InsertUser, users, maquinas, ordensProducao, InsertOrdemProducao, produtos, InsertProduto, montagens, InsertMontagem, prioridades, InsertPrioridade, historicoDecisoes, InsertHistoricoDecisao, padroesAlocacao, InsertPadraoAlocacao, regrasCompatibilidade, InsertRegraCompatibilidade, paradasMaquina, InsertParadaMaquina, perfilEmpresa, InsertPerfilEmpresa, operadoresMontagem, InsertOperadorMontagem, registrosMontagem, InsertRegistroMontagem, programacoes, InsertProgramacao } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -12,7 +12,12 @@ export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
       if (!_client) {
-        _client = postgres(process.env.DATABASE_URL, { prepare: false });
+        // prepare:false é exigido pelo pooler do Supabase (modo transação).
+        // Na Vercel cada função usa 1 conexão e a solta quando fica ociosa.
+        _client = postgres(process.env.DATABASE_URL, {
+          prepare: false,
+          ...(process.env.VERCEL ? { max: 1, idle_timeout: 20 } : {}),
+        });
       }
       _db = drizzle(_client);
     } catch (error) {
@@ -238,7 +243,7 @@ export async function criarOrdem(data: InsertOrdemProducao) {
     dataEntrega: data.dataEntrega ? new Date(data.dataEntrega as any) : null,
   };
 
-  const result = await db.insert(ordensProducao).values(dataParaInserir);
+  const result = await db.insert(ordensProducao).values(dataParaInserir).returning({ id: ordensProducao.id });
   return result;
 }
 
@@ -1006,4 +1011,39 @@ export async function removerRegistroMontagem(id: number) {
   if (!db) return false;
   await db.delete(registrosMontagem).where(eq(registrosMontagem.id, id));
   return true;
+}
+
+// ============================================================
+// HISTÓRICO DE PROGRAMAÇÕES (tela Nova Ordem)
+// ============================================================
+export async function criarProgramacao(data: InsertProgramacao) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(programacoes).values(data).returning({ id: programacoes.id });
+  return result[0];
+}
+
+export async function listarProgramacoes(userId: number, limite = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(programacoes)
+    .where(eq(programacoes.userId, userId))
+    .orderBy(desc(programacoes.createdAt))
+    .limit(limite);
+}
+
+/** Busca ordens por id, incluindo as removidas (para saber o que mudou depois). */
+export async function getOrdensPorIdsComRemovidas(userId: number, ids: number[]) {
+  const db = await getDb();
+  if (!db || ids.length === 0) return [];
+  return await db.select().from(ordensProducao).where(
+    and(eq(ordensProducao.userId, userId), inArray(ordensProducao.id, ids))
+  );
+}
+
+/** Todas as máquinas do usuário, inclusive removidas (só para mostrar o nome no histórico). */
+export async function getMaquinasComRemovidas(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return await db.select().from(maquinas).where(eq(maquinas.userId, userId));
 }

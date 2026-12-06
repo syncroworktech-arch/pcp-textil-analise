@@ -38,9 +38,6 @@ export default function Landing() {
                         <div className="h-8 w-px bg-zinc-600/60 hidden md:block" />
                         <div className="hidden md:flex items-center h-20 gap-3">
                             <span style={{ transform: 'translateY(10px)' }} className="text-2xl sm:text-3xl font-black tracking-tighter text-white leading-none inline-block">PCP OS</span>
-                            <div style={{ transform: 'translateY(10px)' }} className="flex items-center gap-1.5 px-2 py-1 border border-sky-500/30 bg-sky-500/10 rounded-sm text-sky-400 text-[10px] font-bold uppercase tracking-widest shadow-sm">
-                                <Activity size={12} /> BETA
-                            </div>
                         </div>
                     </div>
                     <div className="flex z-10 items-center gap-4">

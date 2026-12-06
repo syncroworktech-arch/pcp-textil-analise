@@ -177,19 +177,20 @@ export default function Paradas() {
 
     return (
         <DashboardLayout>
-            <div className="space-y-6 animate-in fade-in duration-500 p-4">
+            <div className="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500 p-4 md:p-8">
                 {/* Cabeçalho */}
-                <div className="border-b border-zinc-800/60 pb-6 flex flex-col md:flex-row justify-between items-start md:items-end gap-6 md:gap-0">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
                     <div>
-                        <h1 className="text-3xl font-sans font-bold tracking-tight flex items-center gap-3 text-white">
-                            <span className="p-3 bg-red-500/10 rounded-sm text-red-500">
-                                <PowerOff className="h-6 w-6" />
+                        <h1 className="text-2xl md:text-[28px] font-sans font-bold tracking-tight flex items-center gap-3 text-white">
+                            <span className="flex h-10 w-10 items-center justify-center bg-rose-500/10 border border-rose-500/30 rounded-lg text-rose-400">
+                                <PowerOff className="h-5 w-5" />
                             </span>
-                            Controle de Paradas
+                            Controle de paradas
                         </h1>
+                        <p className="mt-2 text-sm text-zinc-400">Registre quando um tear para e quando volta, e acompanhe o tempo perdido.</p>
                         <div className="flex flex-wrap items-center gap-3 mt-4">
                             <Select value={periodoRaw} onValueChange={setPeriodoRaw}>
-                                <SelectTrigger className="w-[180px] bg-zinc-900 border-zinc-700 text-white h-9 rounded-sm">
+                                <SelectTrigger aria-label="Período" className="w-[200px] bg-[#0d0e11] border-zinc-700/80 text-white h-9 rounded-lg">
                                     <SelectValue placeholder="Selecione o período" />
                                 </SelectTrigger>
                                 <SelectContent className="bg-zinc-900 border-zinc-700 text-white">
@@ -242,13 +243,13 @@ export default function Paradas() {
                         </div>
                     </div>
                     <div className="flex gap-4 w-full md:w-auto">
-                        <div className="flex-1 md:flex-none text-right bg-zinc-900/50 p-4 rounded-sm border border-zinc-800/60 shadow-sm">
-                            <span className="block text-2xl font-bold font-sans text-white">{statsGlobais.paradasAbertas}</span>
-                            <span className="text-[10px] md:text-xs text-muted-foreground font-sans uppercase tracking-wider">Máquinas Paradas</span>
+                        <div className="flex-1 md:flex-none md:min-w-[190px] bg-[#0d0e11] px-5 py-4 rounded-xl border border-zinc-800">
+                            <span className={`block text-[28px] leading-none font-bold font-sans tabular-nums ${statsGlobais.paradasAbertas > 0 ? "text-rose-400" : "text-white"}`}>{statsGlobais.paradasAbertas}</span>
+                            <span className="mt-2 block text-[11px] text-zinc-400 font-sans font-semibold uppercase tracking-wider">Teares parados agora</span>
                         </div>
-                        <div className="flex-1 md:flex-none text-right bg-zinc-900/50 p-4 rounded-sm border border-zinc-800/60 shadow-sm">
-                            <span className="block text-2xl font-bold font-sans text-red-500">{formatarTempo(statsGlobais.minutosPerdidos)}</span>
-                            <span className="text-[10px] md:text-xs text-muted-foreground font-sans uppercase tracking-wider">Tempo Perdido Total</span>
+                        <div className="flex-1 md:flex-none md:min-w-[190px] bg-[#0d0e11] px-5 py-4 rounded-xl border border-zinc-800">
+                            <span className={`block text-[28px] leading-none font-bold font-sans tabular-nums ${statsGlobais.minutosPerdidos > 0 ? "text-rose-400" : "text-white"}`}>{formatarTempo(statsGlobais.minutosPerdidos)}</span>
+                            <span className="mt-2 block text-[11px] text-zinc-400 font-sans font-semibold uppercase tracking-wider">Tempo parado no período</span>
                         </div>
                     </div>
                 </div>
@@ -257,20 +258,20 @@ export default function Paradas() {
 
                     {/* PAINEL DE CONTROLE (Esquerda) */}
                     <div className="lg:col-span-1 space-y-4">
-                        <Card className="shadow-sm border border-zinc-800/60 bg-zinc-900/40 rounded-sm overflow-hidden">
-                            <CardHeader className="border-b border-zinc-800/60 bg-zinc-900/60 px-6 py-5">
-                                <CardTitle className="font-sans text-lg text-white">Selecionar Máquina</CardTitle>
-                                <CardDescription>Qual tear vai ser paralisado (ou retomado)?</CardDescription>
+                        <Card className="gap-0 py-0 shadow-none border border-zinc-800 bg-[#0d0e11] rounded-xl overflow-hidden">
+                            <CardHeader className="border-b border-zinc-800 px-6 py-4">
+                                <CardTitle className="font-sans text-[15px] font-semibold text-white">Registrar parada ou retomada</CardTitle>
+                                <CardDescription className="text-zinc-400">Escolha o tear e informe o motivo.</CardDescription>
                             </CardHeader>
                             <CardContent className="p-6">
                                 <Select value={String(maquinaAtiva)} onValueChange={(v) => setMaquinaAtiva(Number(v))}>
-                                    <SelectTrigger className="w-full h-14 text-base font-semibold bg-zinc-900 border-zinc-700/60 text-white rounded-sm shadow-sm focus:ring-1 focus:ring-sky-500/50">
-                                        <SelectValue placeholder="Toque aqui para escolher..." />
+                                    <SelectTrigger className="w-full !h-12 text-[15px] font-medium bg-[#0a0a0b] border-zinc-700/80 text-white rounded-lg shadow-none focus:ring-1 focus:ring-sky-500/60">
+                                        <SelectValue placeholder="Escolher tear..." />
                                     </SelectTrigger>
                                     <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
                                         {maquinas.map(m => (
                                             <SelectItem key={m.id} value={String(m.id)} className="hover:bg-zinc-800 focus:bg-zinc-800 cursor-pointer font-medium py-3">
-                                                {m.nome} {maquinasAtivasHds[m.id] ? " (PARADO)" : " (RODANDO)"}
+                                                {m.nome} {maquinasAtivasHds[m.id] ? " · parado" : " · rodando"}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -278,7 +279,7 @@ export default function Paradas() {
 
                                 {maquinaAtiva !== "" && !maquinasAtivasHds[maquinaAtiva] && (
                                     <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
-                                        <h3 className="text-xs font-bold text-zinc-400 mb-4 font-sans uppercase tracking-wider">2. Selecione o Motivo da Parada</h3>
+                                        <h3 className="text-[12px] font-semibold text-zinc-400 mb-3 font-sans uppercase tracking-wider">Motivo da parada</h3>
                                         <div className="grid grid-cols-1 gap-3">
                                             {MOTIVOS_PARADA.map(m => {
                                                 const Icon = m.icon;
@@ -287,9 +288,9 @@ export default function Paradas() {
                                                         key={m.id}
                                                         onClick={() => handleStartStop(m.label)}
                                                         disabled={iniciarParada.isPending}
-                                                        className={`border p-4 rounded-sm flex items-center gap-4 transition-all hover:scale-[1.02] active:scale-[0.98] ${m.bg} text-left`}
+                                                        className={`border p-3 rounded-lg flex items-center gap-3 transition-all hover:brightness-125 active:scale-[0.99] disabled:opacity-50 ${m.bg} text-left`}
                                                     >
-                                                        <div className={`p-3 rounded-sm bg-zinc-900/50 shadow-sm ${m.color}`}>
+                                                        <div className={`p-2.5 rounded-md bg-zinc-900/60 ${m.color}`}>
                                                             <Icon className="w-5 h-5" />
                                                         </div>
                                                         <span className="font-sans font-medium text-zinc-200 text-sm">{m.label}</span>
@@ -338,10 +339,10 @@ export default function Paradas() {
                                             onClick={() => handleFinishStoppage(maquinasAtivasHds[maquinaAtiva].id)}
                                             disabled={finalizarParada.isPending}
                                             size="lg"
-                                            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold h-14 text-base rounded-sm border border-transparent shadow-[0_4px_14px_rgba(22,163,74,0.3)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+                                            className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold h-12 text-[15px] rounded-lg border border-transparent transition-colors active:scale-[0.99]"
                                         >
                                             <Play className="w-5 h-5 mr-2 fill-current" />
-                                            RETOMAR PRODUÇÃO
+                                            Retomar produção
                                         </Button>
                                     </div>
                                 )}
@@ -351,16 +352,16 @@ export default function Paradas() {
 
                     {/* HISTÓRICO E MÁQUINAS (Direita) */}
                     <div className="lg:col-span-2 space-y-6">
-                        <Card className="shadow-sm border border-zinc-800/60 bg-zinc-900/40 rounded-sm overflow-hidden">
-                            <CardHeader className="border-b border-zinc-800/60 bg-zinc-900/60 px-6 py-5">
-                                <CardTitle className="font-sans text-lg text-white">Paradas Ativas Neste Momento</CardTitle>
+                        <Card className="gap-0 py-0 shadow-none border border-zinc-800 bg-[#0d0e11] rounded-xl overflow-hidden">
+                            <CardHeader className="border-b border-zinc-800 px-6 py-4">
+                                <CardTitle className="font-sans text-[15px] font-semibold text-white">Paradas ativas agora</CardTitle>
                             </CardHeader>
                             <CardContent className="p-6">
                                 {Object.values(maquinasAtivasHds).length === 0 ? (
-                                    <div className="text-center py-12 px-8 border border-zinc-800/60 border-dashed rounded-sm bg-zinc-900/50">
-                                        <CheckCircle2 className="w-12 h-12 text-sky-500 mx-auto mb-4 opacity-80" />
-                                        <h3 className="text-white font-sans font-bold text-lg tracking-wide mb-1">Excelente!</h3>
-                                        <p className="text-sm text-zinc-400">Todas as máquinas estão rodando e operacionais no momento.</p>
+                                    <div className="text-center py-10 px-8 border border-zinc-800 border-dashed rounded-lg bg-zinc-900/20">
+                                        <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                                        <h3 className="text-white font-sans font-semibold text-base mb-1">Nenhum tear parado</h3>
+                                        <p className="text-sm text-zinc-400">Todos os teares estão rodando neste momento.</p>
                                     </div>
                                 ) : (
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -390,21 +391,21 @@ export default function Paradas() {
                             </CardContent>
                         </Card>
 
-                        <Card className="shadow-sm border border-zinc-800/60 bg-zinc-900/40 rounded-sm overflow-hidden">
-                            <CardHeader className="border-b border-zinc-800/60 bg-zinc-900/60 px-6 py-5">
-                                <CardTitle className="font-sans text-lg text-white">Últimas Retomadas</CardTitle>
+                        <Card className="gap-0 py-0 shadow-none border border-zinc-800 bg-[#0d0e11] rounded-xl overflow-hidden">
+                            <CardHeader className="border-b border-zinc-800 px-6 py-4">
+                                <CardTitle className="font-sans text-[15px] font-semibold text-white">Histórico de retomadas</CardTitle>
                             </CardHeader>
                             <CardContent className="p-0">
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm text-left border-collapse">
                                         <thead className="bg-zinc-900/80 text-zinc-400 font-sans text-[11px] uppercase tracking-wider border-b border-zinc-800">
                                             <tr>
-                                                <th className="px-6 py-4 font-semibold">Máquina</th>
-                                                <th className="px-6 py-4 font-semibold">Motivo da Parada</th>
-                                                <th className="px-6 py-4 font-semibold">Parou Em</th>
-                                                <th className="px-6 py-4 font-semibold">Retomou Em</th>
-                                                <th className="px-6 py-4 font-semibold">Tempo Perdido</th>
-                                                <th className="px-6 py-4 font-semibold">Observações</th>
+                                                <th className="px-4 py-3 font-semibold whitespace-nowrap">Máquina</th>
+                                                <th className="px-4 py-3 font-semibold whitespace-nowrap">Motivo da Parada</th>
+                                                <th className="px-4 py-3 font-semibold whitespace-nowrap">Parou Em</th>
+                                                <th className="px-4 py-3 font-semibold whitespace-nowrap">Retomou Em</th>
+                                                <th className="px-4 py-3 font-semibold whitespace-nowrap">Tempo Perdido</th>
+                                                <th className="px-4 py-3 font-semibold whitespace-nowrap">Observações</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-zinc-800/60">
@@ -413,18 +414,18 @@ export default function Paradas() {
                                                 const minutos = differenceInMinutes(new Date(p.fim!), new Date(p.inicio));
                                                 return (
                                                     <tr key={p.id} className="hover:bg-zinc-800/40 transition-colors">
-                                                        <td className="px-6 py-4 font-medium text-white">{maquinaNome}</td>
-                                                        <td className="px-6 py-4 text-zinc-300">{p.motivo}</td>
-                                                        <td className="px-6 py-4 text-zinc-300 whitespace-nowrap">{format(new Date(p.inicio), "dd/MM 'às' HH:mm")}</td>
-                                                        <td className="px-6 py-4 text-zinc-300 whitespace-nowrap">{p.fim ? format(new Date(p.fim), "dd/MM 'às' HH:mm") : "-"}</td>
-                                                        <td className="px-6 py-4 text-red-400 font-medium whitespace-nowrap">{formatarTempo(minutos)}</td>
-                                                        <td className="px-6 py-4 text-zinc-500 italic max-w-[200px] truncate">{p.observacoes || "-"}</td>
+                                                        <td className="px-4 py-3.5 font-medium text-white whitespace-nowrap">{maquinaNome}</td>
+                                                        <td className="px-4 py-3.5 text-zinc-300">{p.motivo}</td>
+                                                        <td className="px-4 py-3.5 text-zinc-300 whitespace-nowrap">{format(new Date(p.inicio), "dd/MM 'às' HH:mm")}</td>
+                                                        <td className="px-4 py-3.5 text-zinc-300 whitespace-nowrap">{p.fim ? format(new Date(p.fim), "dd/MM 'às' HH:mm") : "-"}</td>
+                                                        <td className="px-4 py-3.5 text-rose-400 font-medium whitespace-nowrap tabular-nums">{formatarTempo(minutos)}</td>
+                                                        <td className="px-4 py-3.5 text-zinc-500 italic max-w-[200px] truncate">{p.observacoes || "-"}</td>
                                                     </tr>
                                                 )
                                             })}
-                                            {paradas.filter(p => p.fim !== null).length === 0 && (
+                                            {paradasFiltradas.filter(p => p.fim !== null).length === 0 && (
                                                 <tr>
-                                                    <td colSpan={6} className="px-6 py-10 text-center text-zinc-500">Nenhum histórico recente de retomadas.</td>
+                                                    <td colSpan={6} className="px-6 py-10 text-center text-zinc-500">Nenhuma retomada registrada neste período.</td>
                                                 </tr>
                                             )}
                                         </tbody>

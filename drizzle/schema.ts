@@ -329,3 +329,37 @@ export const registrosMontagemRelacoes = relations(registrosMontagem, ({ one }) 
   maquina: one(maquinas, { fields: [registrosMontagem.maquinaId], references: [maquinas.id] }),
   operador: one(operadoresMontagem, { fields: [registrosMontagem.operadorId], references: [operadoresMontagem.id] }),
 }));
+
+// Histórico das programações criadas na tela Nova Ordem.
+// Guarda o que foi preenchido, o que a IA sugeriu, o que foi lançado e as
+// ordens geradas (para depois comparar e mostrar o que mudou).
+export const programacoes = pgTable("programacoes", {
+  id: serial("id").primaryKey(),
+  userId: int("userId").notNull(),
+  op: varchar("op", { length: 255 }).notNull(),
+  cliente: varchar("cliente", { length: 255 }),
+  referencia: varchar("referencia", { length: 255 }),
+  largura: varchar("largura", { length: 100 }),
+  cor: varchar("cor", { length: 100 }),
+  corBorracha: varchar("corBorracha", { length: 100 }),
+  metros: int("metros").default(0),
+  tipoProducao: varchar("tipoProducao", { length: 50 }).default("REPOSICAO").notNull(),
+  dataEntrada: timestamp("dataEntrada"),
+  dataEntrega: timestamp("dataEntrega"),
+  dataSaida: timestamp("dataSaida"),
+  instrucoes: text("instrucoes"),
+  maquinaId: int("maquinaId").notNull(),
+  tearNome: varchar("tearNome", { length: 255 }),
+  tearSugerido: varchar("tearSugerido", { length: 255 }),
+  aceitouSugestao: boolean("aceitouSugestao").default(true).notNull(),
+  bocas: text("bocas"), // JSON: number[]
+  motivo: text("motivo"),
+  motivosDetalhados: text("motivosDetalhados"), // JSON: string[]
+  resumo: text("resumo"),
+  ordemIds: text("ordemIds"), // JSON: number[]
+  ordensCriadas: text("ordensCriadas"), // JSON: retrato das ordens no momento do lançamento
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Programacao = typeof programacoes.$inferSelect;
+export type InsertProgramacao = typeof programacoes.$inferInsert;

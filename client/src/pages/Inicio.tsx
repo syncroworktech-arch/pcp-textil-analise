@@ -1,11 +1,28 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, BarChart3, Clock, TrendingUp, Lock, Cpu, CheckCircle2, Bell, PowerOff, AlertTriangle } from "lucide-react";
+import { ArrowRight, ChevronRight, Zap, BarChart3, Clock, TrendingUp, Lock, Cpu, CheckCircle2, Bell, PowerOff, AlertTriangle } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
 import { useOrdens } from "@/contexts/OrdensContext";
 import { startOfDay, isSameDay } from "date-fns";
 import { Link } from "wouter";
+
+// Paleta de severidade: a cor carrega significado, nao decoracao
+const TONS: Record<string, { regua: string; icone: string; rotulo: string }> = {
+  critico: { regua: "bg-red-500", icone: "text-red-400", rotulo: "text-red-400/90" },
+  alerta: { regua: "bg-amber-500", icone: "text-amber-400", rotulo: "text-amber-400/90" },
+  urgente: { regua: "bg-sky-500", icone: "text-sky-400", rotulo: "text-sky-400/90" },
+};
+
+function duracaoRelativa(ms: number): string {
+  const minutos = Math.max(0, Math.floor(ms / 60000));
+  if (minutos < 1) return "instantes";
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) return `${horas} h`;
+  const dias = Math.floor(horas / 24);
+  return `${dias} ${dias === 1 ? "dia" : "dias"}`;
+}
 
 export default function Inicio() {
   const { data: perfil } = trpc.empresa.getPerfil.useQuery();
@@ -51,6 +68,63 @@ export default function Inicio() {
     return startOfDay(new Date(data));
   };
 
+  // Relogio de baixa frequencia: mantem os tempos relativos honestos sem re-render agressivo
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setAgora(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const horaAtualizacao = useMemo(
+    () =>
+      new Date(agora).toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    [agora]
+  );
+
+  const maquinasAtivasCount = Math.max(totalMaquinas - maquinasParadasCount, 0);
+  const percentualParado =
+    totalMaquinas > 0 ? Math.round((maquinasParadasCount / totalMaquinas) * 100) : 0;
+
+  const indicadores = useMemo(
+    () => [
+      {
+        label: "Teares ativos",
+        valor: maquinasAtivasCount,
+        nota: `de ${totalMaquinas} no parque`,
+        tone: "text-white",
+      },
+      {
+        label: "Teares parados",
+        valor: maquinasParadasCount,
+        nota: maquinasParadasCount > 0 ? `${percentualParado}% do parque` : "nenhuma parada aberta",
+        tone: maquinasParadasCount > 0 ? "text-red-400" : "text-white",
+      },
+      {
+        label: "Em produção",
+        valor: emProducaoCount,
+        nota: "ordens em execução",
+        tone: "text-white",
+      },
+      {
+        label: "Aguardando",
+        valor: aguardandoCount,
+        nota: "ordens na fila",
+        tone: "text-white",
+      },
+    ],
+    [
+      maquinasAtivasCount,
+      totalMaquinas,
+      maquinasParadasCount,
+      percentualParado,
+      emProducaoCount,
+      aguardandoCount,
+    ]
+  );
+
   const avisos = useMemo(() => {
     const list: any[] = [];
     const hoje = startOfDay(new Date());
@@ -58,41 +132,46 @@ export default function Inicio() {
     // 1. Maquinas paradas
     activeStops.forEach(p => {
       const mqNome = maquinas.find(m => m.id === p.maquinaId)?.nome || `Tear ${p.maquinaId}`;
+      const inicio = new Date(p.inicio).getTime();
       list.push({
         id: `stop-${p.id}`,
-        categoria: "PARADA",
-        msg: `${mqNome} está inativa por "${p.motivo}"`,
+        categoria: "Parada",
+        msg: `${mqNome} inativo — ${p.motivo}`,
+        meta: `há ${duracaoRelativa(agora - inicio)}`,
         icon: PowerOff,
-        color: "text-red-400 border-red-500/20 bg-red-500/5 hover:border-red-500/40 cursor-pointer",
+        tom: "critico",
         link: `/paradas?maquinaId=${p.maquinaId}`,
-        timestamp: new Date(p.inicio).getTime(),
+        timestamp: inicio,
       });
     });
 
-    // 2. Ordens atrasadas ou com prazo crítico
+    // 2. Ordens atrasadas ou com prazo critico
     ordens.forEach(o => {
       if (!o.dataEntrega) return;
-      const isConcluido = o.status === 'CONCLUÍDO' || o.status === 'FINALIZADO' || o.status === 'CANCELADA';
+      const isConcluido = o.status === "CONCLUÍDO" || o.status === "FINALIZADO" || o.status === "CANCELADA";
       if (isConcluido) return;
 
       const entrega = obterDataLocalAgnostica(o.dataEntrega);
       if (entrega < hoje) {
+        const diasAtraso = Math.max(1, Math.round((hoje.getTime() - entrega.getTime()) / 86400000));
         list.push({
           id: `delay-${o.id}`,
-          categoria: "ATRASO",
-          msg: `OP ${o.op} atrasada (${o.cliente || "Estoque"}) - entrega prevista ${formatarDataCompleta(o.dataEntrega)}`,
+          categoria: "Atraso",
+          msg: `OP ${o.op} · ${o.cliente || "Estoque"} — entrega prevista em ${formatarDataCompleta(o.dataEntrega)}`,
+          meta: `${diasAtraso} ${diasAtraso === 1 ? "dia" : "dias"} em atraso`,
           icon: AlertTriangle,
-          color: "text-amber-400 border-amber-500/20 bg-amber-500/5 hover:border-amber-500/40 cursor-pointer",
+          tom: "alerta",
           link: `/programacao-diaria?maquinaId=${o.maquinaId}&ordemId=${o.id}`,
           timestamp: entrega.getTime(),
         });
       } else if (isSameDay(entrega, hoje)) {
         list.push({
           id: `due-today-${o.id}`,
-          categoria: "URGENTE",
-          msg: `OP ${o.op} deve ser entregue hoje!`,
+          categoria: "Prazo",
+          msg: `OP ${o.op} · ${o.cliente || "Estoque"} — vence hoje`,
+          meta: "entrega no dia",
           icon: Clock,
-          color: "text-rose-400 border-rose-500/20 bg-rose-500/5 hover:border-rose-500/40 cursor-pointer",
+          tom: "urgente",
           link: `/programacao-diaria?maquinaId=${o.maquinaId}&ordemId=${o.id}`,
           timestamp: entrega.getTime(),
         });
@@ -100,127 +179,154 @@ export default function Inicio() {
     });
 
     // Ordenar por timestamp decrescente
-    return list.sort((a, b) => b.timestamp - a.timestamp).slice(0, 4);
-  }, [activeStops, ordens, maquinas]);
+    return list.sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
+  }, [activeStops, ordens, maquinas, agora]);
 
   return (
     <DashboardLayout>
       <div className="space-y-0 animate-in fade-in duration-700">
-        {/* Hero Section - Executive & Professional */}
-        <div className="relative min-h-[85vh] flex items-center overflow-hidden border-b border-zinc-800">
-          {/* Fundo de Vídeo */}
+        {/* Hero - Painel Executivo */}
+        <section className="relative isolate overflow-hidden border-b border-white/5">
+          {/* Fundo de video: textura, nunca protagonista */}
           <video
             autoPlay
             loop
             muted
             playsInline
-            className="absolute inset-0 w-full h-full object-cover z-0"
+            className="absolute inset-0 h-full w-full object-cover"
           >
             <source src="/bg-video.mp4" type="video/mp4" />
             Seu navegador não suporta vídeos HTML5.
           </video>
-          {/* Overlay Escuro Sólido para Forte Contraste Empresarial */}
-          <div className="absolute inset-0 bg-[#050505]/85 z-0 pointer-events-none" />
+          {/* Camadas de contraste: escurece o lado do texto e funde o rodape com a pagina */}
+          <div className="absolute inset-0 bg-[#050505]/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-[#050505]/88 to-[#050505]/40" />
+          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
 
-          <div className="relative z-10 w-full px-8 md:px-16 py-20 flex flex-col lg:flex-row items-center gap-12 pt-32">
-            {/* Texto Principal / Intro */}
-            <div className="flex-1 space-y-10 animate-in slide-in-from-bottom-8 duration-700">
-              <div className="space-y-6">
-                <div className="flex items-center gap-3">
-                  <div className="inline-flex items-center gap-3 px-3 py-1.5 bg-zinc-900 border border-zinc-700 text-white font-sans text-[11px] font-bold tracking-[0.15em] uppercase rounded-sm shadow-sm">
-                    <span className="w-2 h-2 bg-emerald-500 rounded-sm animate-pulse" />
-                    Ambiente Corporativo Autenticado
-                  </div>
-                  <div className="inline-flex items-center gap-1.5 px-2 py-1 border border-sky-500/30 bg-sky-500/10 rounded-sm text-sky-400 text-[10px] font-bold uppercase tracking-widest shadow-sm">
-                    <Zap size={12} /> VERSÃO BETA
-                  </div>
-                </div>
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-sans font-black text-white leading-[1.1] tracking-tight">
-                  Olá, Bem-vindo ao PCP OS da <br />
-                  <span className="text-sky-400 border-b-4 border-sky-600 pb-2 block mt-2">{nomeEmpresa}</span>
-                </h1>
+          <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-12 px-6 pb-16 pt-28 md:px-10 lg:flex-row lg:items-end lg:gap-16 lg:pb-20 lg:pt-36">
+            {/* Coluna principal */}
+            <div className="min-w-0 flex-1 animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
+                <span className="text-white">{nomeEmpresa}</span>
+                <span className="h-3 w-px bg-white/20" />
+                <span>PCP OS</span>
+                <span className="h-3 w-px bg-white/20" />
+                <span className="inline-flex items-center gap-2 text-zinc-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Sessão autenticada
+                </span>
               </div>
 
-              {/* Grid de Estatísticas Chave */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
-                <div className="bg-[#111111]/60 backdrop-blur border border-zinc-800 p-4 rounded-sm hover:border-zinc-700/80 transition-all">
-                  <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest block mb-1">Teares Ativos</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-white">{totalMaquinas}</span>
-                  </div>
-                </div>
-                <div className="bg-[#111111]/60 backdrop-blur border border-zinc-800 p-4 rounded-sm hover:border-zinc-700/80 transition-all">
-                  <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest block mb-1">Teares Parados</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className={`text-3xl font-bold ${maquinasParadasCount > 0 ? 'text-red-400' : 'text-zinc-400'}`}>{maquinasParadasCount}</span>
-                    {maquinasParadasCount > 0 && <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>}
-                  </div>
-                </div>
-                <div className="bg-[#111111]/60 backdrop-blur border border-zinc-800 p-4 rounded-sm hover:border-zinc-700/80 transition-all">
-                  <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest block mb-1">Em Produção</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-emerald-400">{emProducaoCount}</span>
-                  </div>
-                </div>
-                <div className="bg-[#111111]/60 backdrop-blur border border-zinc-800 p-4 rounded-sm hover:border-zinc-700/80 transition-all">
-                  <span className="text-xs font-semibold text-zinc-500 uppercase tracking-widest block mb-1">Aguardando</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-sky-400">{aguardandoCount}</span>
-                  </div>
-                </div>
-              </div>
+              <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight text-white md:text-5xl lg:text-[56px]">
+                Centro de controle
+                <span className="block text-zinc-500">da produção</span>
+              </h1>
 
-              <div className="flex gap-4 pt-4">
+              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-zinc-400">
+                Situação do parque fabril, carteira de ordens e ocorrências de parada
+                consolidadas em uma única leitura, atualizadas em tempo real.
+              </p>
+
+              {/* Faixa de indicadores */}
+              <dl className="mt-10 grid grid-cols-2 gap-px border border-white/10 bg-white/10 sm:grid-cols-4">
+                {indicadores.map(item => (
+                  <div key={item.label} className="bg-[#0A0A0A]/90 px-5 py-5 backdrop-blur-md">
+                    <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                      {item.label}
+                    </dt>
+                    <dd className={"mt-2.5 text-[32px] font-semibold leading-none tabular-nums " + item.tone}>
+                      {item.valor}
+                    </dd>
+                    <p className="mt-2 text-[11px] leading-none text-zinc-600">{item.nota}</p>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
                 <a href="/dashboard">
-                  <Button className="font-sans font-bold text-[14px] px-8 py-6 bg-sky-600 hover:bg-sky-500 text-white rounded-sm uppercase tracking-wide transition-colors border-0">
-                    ACESSAR PAINEL DE O.E.E
-                    <ArrowRight className="w-5 h-5 ml-3" />
+                  <Button className="h-11 rounded-sm border-0 bg-sky-600 px-6 text-[13px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-sky-500">
+                    Painel de O.E.E
+                    <ArrowRight className="ml-2.5 h-4 w-4" />
                   </Button>
                 </a>
+                <Link href="/programacao-diaria">
+                  <Button
+                    variant="ghost"
+                    className="h-11 rounded-sm border border-white/15 bg-transparent px-6 text-[13px] font-semibold uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:border-white/30 hover:bg-white/5 hover:text-white"
+                  >
+                    Programação diária
+                  </Button>
+                </Link>
               </div>
             </div>
 
-            {/* Painel lateral sólido de Avisos e Notificações */}
-            <div className="flex-1 lg:max-w-md w-full flex flex-col gap-4 animate-in slide-in-from-right-8 duration-700 delay-200 relative z-10">
-              <div className="bg-[#111111]/90 backdrop-blur border border-zinc-800 p-6 rounded-sm shadow-xl flex-1 flex flex-col min-h-[350px]">
-                <div className="flex items-center justify-between mb-4 border-b border-zinc-800 pb-3">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2 tracking-wide uppercase">
-                    <Bell className="w-4 h-4 text-indigo-400" />
-                    Alertas da Empresa
-                  </h3>
-                  <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-sm">
-                    Atualizado
+            {/* Ocorrencias ativas */}
+            <aside className="w-full animate-in fade-in slide-in-from-bottom-4 duration-700 lg:w-[400px] lg:shrink-0">
+              <div className="border border-white/10 bg-[#0A0A0A]/85 backdrop-blur-md">
+                <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <h2 className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white">
+                      Ocorrências ativas
+                    </h2>
+                    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-sm border border-white/10 bg-white/5 px-1.5 text-[11px] font-semibold tabular-nums text-zinc-300">
+                      {avisos.length}
+                    </span>
                   </div>
-                </div>
+                  <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-600">
+                    {horaAtualizacao}
+                  </span>
+                </header>
 
-                {/* Lista de avisos */}
-                <div className="flex-1 flex flex-col gap-3 overflow-y-auto max-h-[300px] scrollbar-thin">
+                <div className="max-h-[300px] min-h-[228px] divide-y divide-white/5 overflow-y-auto scrollbar-thin">
                   {avisos.length === 0 ? (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-zinc-500">
-                      <CheckCircle2 className="w-8 h-8 text-emerald-500/40 mb-2" />
-                      <p className="text-xs font-medium">Nenhum alerta crítico ativo no momento.</p>
-                      <p className="text-[10px] text-zinc-600 mt-1">Todas as operações estão estáveis.</p>
+                    <div className="flex h-[228px] flex-col items-center justify-center gap-2 px-6 text-center">
+                      <CheckCircle2 className="h-6 w-6 text-emerald-500/50" />
+                      <p className="text-[13px] font-medium text-zinc-300">Nenhuma ocorrência ativa</p>
+                      <p className="text-[11px] text-zinc-600">
+                        Parque fabril operando dentro do previsto.
+                      </p>
                     </div>
                   ) : (
-                    avisos.map(aviso => (
-                      <Link key={aviso.id} href={aviso.link}>
-                        <div className={`flex items-start gap-3 p-3.5 border rounded-sm transition-all hover:bg-zinc-900/40 ${aviso.color}`}>
-                          <aviso.icon className="w-4 h-4 shrink-0 mt-0.5 opacity-90" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[13px] leading-relaxed font-semibold text-zinc-200">{aviso.msg}</p>
-                            <span className="text-[10px] text-zinc-500 block mt-1 tracking-wide font-medium">
-                              {aviso.categoria}
-                            </span>
+                    avisos.map(aviso => {
+                      const tom = TONS[aviso.tom];
+                      return (
+                        <Link key={aviso.id} href={aviso.link}>
+                          <div className="group relative flex items-start gap-3.5 px-5 py-4 transition-colors hover:bg-white/[0.04]">
+                            <span className={"absolute left-0 top-0 h-full w-[2px] " + tom.regua} />
+                            <aviso.icon className={"mt-0.5 h-4 w-4 shrink-0 " + tom.icone} />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[13px] font-medium leading-snug text-zinc-100">
+                                {aviso.msg}
+                              </p>
+                              <div className="mt-1.5 flex items-center gap-2 text-[10px]">
+                                <span className={"font-semibold uppercase tracking-[0.14em] " + tom.rotulo}>
+                                  {aviso.categoria}
+                                </span>
+                                <span className="text-zinc-700">/</span>
+                                <span className="font-medium text-zinc-500">{aviso.meta}</span>
+                              </div>
+                            </div>
+                            <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-zinc-700 transition-colors group-hover:text-zinc-400" />
                           </div>
-                        </div>
-                      </Link>
-                    ))
+                        </Link>
+                      );
+                    })
                   )}
                 </div>
+
+                <footer className="border-t border-white/10 px-5 py-3">
+                  <Link
+                    href="/paradas"
+                    className="group inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500 transition-colors hover:text-white"
+                  >
+                    Histórico de paradas
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </footer>
               </div>
-            </div>
+            </aside>
           </div>
-        </div>
+        </section>
 
         {/* Problema vs Solução - Design Sóbrio */}
         <div className="bg-background py-20 px-8 md:px-16 relative">
@@ -535,7 +641,7 @@ export default function Inicio() {
 
             <p className="font-sans text-[12px] font-medium text-zinc-500 pt-10 mt-10 border-t border-zinc-800/60 leading-relaxed uppercase tracking-wider">
               Sistema Master de Planejamento e Controle de Produção | IA Integrada<br />
-              Desenvolvido para Indústria Têxtil | VERSÃO BETA
+              Desenvolvido para Indústria Têxtil
             </p>
           </div>
         </div>

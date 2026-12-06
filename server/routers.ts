@@ -18,11 +18,35 @@ import {
   listarOperadores, criarOperador, atualizarOperador, excluirOperador,
   getMontagensEmAndamento, getTodasMontagensRegistradas,
   startMontagem, pauzMontagem, resumeMontagem, concluirMontagem, removerRegistroMontagem,
-  getOrdemById, getMaquinaById, getProdutoById, getMontagemById, getPrioridadeById, getRegistroMontagemById
+  getOrdemById, getMaquinaById, getProdutoById, getMontagemById, getPrioridadeById, getRegistroMontagemById,
+  criarProgramacao, listarProgramacoes, getOrdensPorIdsComRemovidas, getMaquinasComRemovidas
 } from "./db";
 import bcrypt from "bcryptjs";
 import { TRPCError } from "@trpc/server";
 import { parseSafeDate } from "./utils";
+// ---- Histórico de programações (Nova Ordem) ----
+type RetratoOrdem = {
+  id: number; maquinaId: number; boca: number | null; op: string; cliente: string | null;
+  cor: string | null; corBorracha: string | null; metros: number | null; status: string;
+  dataEntrada: string | null; dataSaida: string | null; dataEntrega: string | null;
+  observacoes: string | null;
+};
+
+const diaIso = (d: Date | null | undefined) => (d ? new Date(d).toISOString().slice(0, 10) : null);
+const dataBr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "-");
+
+function retratoDaOrdem(o: {
+  id: number; maquinaId: number; boca: number | null; op: string; cliente: string | null;
+  cor: string | null; corBorracha: string | null; metros: number | null; status: string;
+  dataEntrada: Date | null; dataSaida: Date | null; dataEntrega: Date | null; observacoes: string | null;
+}): RetratoOrdem {
+  return {
+    id: o.id, maquinaId: o.maquinaId, boca: o.boca, op: o.op, cliente: o.cliente,
+    cor: o.cor, corBorracha: o.corBorracha, metros: o.metros, status: o.status,
+    dataEntrada: diaIso(o.dataEntrada), dataSaida: diaIso(o.dataSaida), dataEntrega: diaIso(o.dataEntrega),
+    observacoes: o.observacoes,
+  };
+}
 
 /**
  * Guarda de propriedade (multi-tenant): garante que o registro existe E pertence ao usuário logado
@@ -706,6 +730,142 @@ export const appRouter = router({
   // ============================================================
   // ROTAS DE IA - APRENDIZADO DE MÁQUINA
   // ============================================================
+  programacoes: router({
+    criar: protectedProcedure
+      .input(z.object({
+        op: z.string(),
+        cliente: z.string().optional(),
+        referencia: z.string().optional(),
+        largura: z.string().optional(),
+        cor: z.string().optional(),
+        corBorracha: z.string().optional(),
+        metros: z.number().optional(),
+        tipoProducao: z.enum(["REPOSICAO", "MONTAGEM"]),
+        dataEntrada: z.string().optional(),
+        dataEntrega: z.string().optional(),
+        dataSaida: z.string().optional(),
+        instrucoes: z.string().optional(),
+        maquinaId: z.number(),
+        tearNome: z.string().optional(),
+        tearSugerido: z.string().optional(),
+        aceitouSugestao: z.boolean(),
+        bocas: z.array(z.number()),
+        motivo: z.string().optional(),
+        motivosDetalhados: z.array(z.string()).optional(),
+        resumo: z.string().optional(),
+        ordemIds: z.array(z.number()),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Retrato das ordens no momento do lançamento, para comparar depois
+        const ordens = await getOrdensPorIdsComRemovidas(ctx.user.id, input.ordemIds);
+        const retrato = ordens.map(retratoDaOrdem);
+        return criarProgramacao({
+          userId: ctx.user.id,
+          op: input.op,
+          cliente: input.cliente,
+          referencia: input.referencia,
+          largura: input.largura,
+          cor: input.cor,
+          corBorracha: input.corBorracha,
+          metros: input.metros !== undefined ? Math.round(input.metros) : 0,
+          tipoProducao: input.tipoProducao,
+          dataEntrada: parseSafeDate(input.dataEntrada),
+          dataEntrega: parseSafeDate(input.dataEntrega),
+          dataSaida: parseSafeDate(input.dataSaida),
+          instrucoes: input.instrucoes,
+          maquinaId: input.maquinaId,
+          tearNome: input.tearNome,
+          tearSugerido: input.tearSugerido,
+          aceitouSugestao: input.aceitouSugestao,
+          bocas: JSON.stringify(input.bocas),
+          motivo: input.motivo,
+          motivosDetalhados: JSON.stringify(input.motivosDetalhados ?? []),
+          resumo: input.resumo,
+          ordemIds: JSON.stringify(ordens.map(o => o.id)),
+          ordensCriadas: JSON.stringify(retrato),
+        });
+      }),
+    listar: protectedProcedure.query(async ({ ctx }) => {
+      const lista = await listarProgramacoes(ctx.user.id, 50);
+      if (lista.length === 0) return [];
+
+      const lerJson = <T,>(valor: string | null, padrao: T): T => {
+        try { return valor ? JSON.parse(valor) as T : padrao; } catch { return padrao; }
+      };
+
+      const todosIds = Array.from(new Set(lista.flatMap(p => lerJson<number[]>(p.ordemIds, []))));
+      const [ordensAtuais, maquinasTodas] = await Promise.all([
+        getOrdensPorIdsComRemovidas(ctx.user.id, todosIds),
+        getMaquinasComRemovidas(ctx.user.id),
+      ]);
+      const ordemPorId = new Map(ordensAtuais.map(o => [o.id, o]));
+      const nomeMaquina = (id: number | null | undefined) =>
+        maquinasTodas.find(m => m.id === id)?.nome ?? (id ? `Tear ${id}` : "-");
+
+      return lista.map(p => {
+        const retratos = lerJson<RetratoOrdem[]>(p.ordensCriadas, []);
+        const alteracoes: string[] = [];
+        let ultimaAlteracao: Date | null = null;
+
+        for (const antes of retratos) {
+          const atual = ordemPorId.get(antes.id);
+          const rotulo = `Boca ${antes.boca ?? "-"}`;
+          if (!atual) continue;
+          const mudou: string[] = [];
+          if (atual.deletedAt) {
+            mudou.push("ordem removida");
+          } else {
+            const agora = retratoDaOrdem(atual);
+            if (agora.maquinaId !== antes.maquinaId) mudou.push(`tear: ${nomeMaquina(antes.maquinaId)} → ${nomeMaquina(agora.maquinaId)}`);
+            if (agora.boca !== antes.boca) mudou.push(`boca: ${antes.boca ?? "-"} → ${agora.boca ?? "-"}`);
+            if (agora.status !== antes.status) mudou.push(`status: ${antes.status} → ${agora.status}`);
+            if (agora.metros !== antes.metros) mudou.push(`metros: ${antes.metros} → ${agora.metros}`);
+            if (agora.op !== antes.op) mudou.push(`OP: ${antes.op} → ${agora.op}`);
+            if ((agora.cliente || "") !== (antes.cliente || "")) mudou.push(`cliente: ${antes.cliente || "-"} → ${agora.cliente || "-"}`);
+            if ((agora.cor || "") !== (antes.cor || "")) mudou.push(`cor: ${antes.cor || "-"} → ${agora.cor || "-"}`);
+            if ((agora.corBorracha || "") !== (antes.corBorracha || "")) mudou.push(`cor da borracha: ${antes.corBorracha || "-"} → ${agora.corBorracha || "-"}`);
+            if (agora.dataEntrada !== antes.dataEntrada) mudou.push(`entrada: ${dataBr(antes.dataEntrada)} → ${dataBr(agora.dataEntrada)}`);
+            if (agora.dataSaida !== antes.dataSaida) mudou.push(`saída: ${dataBr(antes.dataSaida)} → ${dataBr(agora.dataSaida)}`);
+            if (agora.dataEntrega !== antes.dataEntrega) mudou.push(`entrega: ${dataBr(antes.dataEntrega)} → ${dataBr(agora.dataEntrega)}`);
+            if ((agora.observacoes || "") !== (antes.observacoes || "")) mudou.push(`anotações: ${agora.observacoes ? `"${agora.observacoes}"` : "apagadas"}`);
+          }
+          if (mudou.length > 0) {
+            alteracoes.push(`${rotulo}: ${mudou.join("; ")}`);
+            const quando = atual.deletedAt ?? atual.updatedAt;
+            if (quando && (!ultimaAlteracao || quando > ultimaAlteracao)) ultimaAlteracao = quando;
+          }
+        }
+
+        return {
+          id: p.id,
+          createdAt: p.createdAt,
+          op: p.op,
+          cliente: p.cliente,
+          referencia: p.referencia,
+          largura: p.largura,
+          cor: p.cor,
+          corBorracha: p.corBorracha,
+          metros: p.metros,
+          tipoProducao: p.tipoProducao,
+          dataEntrada: p.dataEntrada,
+          dataEntrega: p.dataEntrega,
+          dataSaida: p.dataSaida,
+          instrucoes: p.instrucoes,
+          tearNome: p.tearNome || nomeMaquina(p.maquinaId),
+          tearSugerido: p.tearSugerido,
+          aceitouSugestao: p.aceitouSugestao,
+          bocas: lerJson<number[]>(p.bocas, []),
+          motivo: p.motivo,
+          motivosDetalhados: lerJson<string[]>(p.motivosDetalhados, []),
+          resumo: p.resumo,
+          ordens: retratos,
+          alteracoes,
+          ultimaAlteracao,
+        };
+      });
+    }),
+  }),
+
   ia: router({
     // Registrar edição manual (chamado quando usuário altera manualmente)
     registrarEdicaoManual: protectedProcedure

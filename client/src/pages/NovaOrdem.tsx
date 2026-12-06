@@ -7,10 +7,10 @@ import { useOrdens } from '@/contexts/OrdensContext';
 import { useProdutos } from '@/contexts/ProdutosContext';
 import { calcularDataSaidaPorHoras } from '@/lib/dateUtils';
 import { getTodosTeares, calcularTempoProducao } from "@/data/teares";
-import { AlertCircle, CheckCircle2, Plus, Search, X, Zap, RotateCcw } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, History, Plus, Search, X, Zap, RotateCcw } from "lucide-react";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
-import { calcularDistribuicaoBocas } from "@/lib/bocasDistribution";
+import { calcularDistribuicaoBocas, dividirMetrosPorBocas } from "@/lib/bocasDistribution";
 import { recomendarTearInteligente } from "@/lib/recomendadorInteligente";
 import { parseInstrucoesBocas, aplicarInstrucoesBocas } from "@/lib/instrucoesBocasParser";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -22,6 +22,13 @@ export default function NovaOrdem() {
   const { produtos, obterProduto, adicionarProduto } = useProdutos();
   const criarMontagemMutation = trpc.montagens.criar.useMutation();
   const registrarDecisaoMutation = trpc.ia.registrarDecisao.useMutation();
+  const utilsTrpc = trpc.useUtils();
+  const { data: historico } = trpc.programacoes.listar.useQuery(undefined, { refetchInterval: 15000 });
+  const criarProgramacaoMutation = trpc.programacoes.criar.useMutation({
+    onSuccess: () => utilsTrpc.programacoes.listar.invalidate(),
+    onError: (e) => toast.error(`A ordem foi lançada, mas o histórico não foi salvo: ${e.message}`),
+  });
+  const [historicoAberto, setHistoricoAberto] = useState<number | null>(null);
   const { data: padroesIA } = trpc.ia.buscarPadroes.useQuery({ referencia: undefined });
   const { data: estatisticasIA } = trpc.ia.estatisticas.useQuery();
   const { data: perfilEmpresa } = trpc.empresa.getPerfil.useQuery();
@@ -259,7 +266,23 @@ export default function NovaOrdem() {
 
     const usarAgrupamento = recomendacao?.ordemSimilar && recomendacao?.bocaSugerida && bocasEditadas === 1;
 
-    if (usarAgrupamento) {
+    // REPOSIÇÃO no tear sugerido: usa as bocas que já estão com o produto,
+    // na ordem em que liberam. Instruções escritas pelo usuário têm prioridade.
+    const bocasDoProduto: number[] | undefined = recomendacao?.bocasReposicao;
+    const reposicaoNoTearSugerido = tipoProducao === 'REPOSICAO' && !instrucoes
+      && bocasDoProduto && bocasDoProduto.length > 0 && recomendacao?.tear?.id === tearEditado;
+
+    if (reposicaoNoTearSugerido) {
+      const escolhidas = bocasDoProduto!.slice(0, bocasEditadas);
+      if (escolhidas.length < bocasEditadas) {
+        // Pediu mais bocas do que as que têm o produto: completa com as demais
+        const extras = calcularDistribuicaoBocas(tear.bocas, tear.bocas)
+          .filter(b => !escolhidas.includes(b))
+          .slice(0, bocasEditadas - escolhidas.length);
+        escolhidas.push(...extras);
+      }
+      return escolhidas.sort((a, b) => a - b);
+    } else if (usarAgrupamento) {
       return [recomendacao.bocaSugerida!];
     } else if (instrucoes) {
       return aplicarInstrucoesBocas(
@@ -271,7 +294,42 @@ export default function NovaOrdem() {
     } else {
       return calcularDistribuicaoBocas(tear.bocas, bocasEditadas).sort((a, b) => a - b);
     }
-  }, [tearEditado, bocasEditadas, formData.observacoes, recomendacao, todasTeares]);
+  }, [tearEditado, bocasEditadas, formData.observacoes, recomendacao, todasTeares, tipoProducao]);
+
+  // Metros por boca em números inteiros, com a soma igual ao total digitado
+  const totalMetrosDigitado = Math.round(parseFloat(formData.metros) || 0);
+  const metrosDivididos = useMemo(
+    () => dividirMetrosPorBocas(totalMetrosDigitado, bocasDistribuidasEfetivas.length),
+    [totalMetrosDigitado, bocasDistribuidasEfetivas.length]
+  );
+
+  // Soma do que será lançado, já contando ajustes manuais feitos na prévia
+  const somaDasBocas = bocasDistribuidasEfetivas.reduce((soma, boca, index) => {
+    const manual = previewEdicao.get(`boca-${boca}`)?.metros;
+    const valorManual = manual !== undefined && manual !== '' ? parseFloat(manual) : NaN;
+    return soma + Math.round(Number.isFinite(valorManual) ? valorManual : (metrosDivididos[index] ?? 0));
+  }, 0);
+  const somaDiferenteDoTotal = bocasDistribuidasEfetivas.length > 0 && somaDasBocas !== totalMetrosDigitado;
+
+  // Um ajuste manual de metros só vale para a divisão em que foi feito: se o
+  // total, o tear ou as bocas mudarem, ele é descartado para não ficar preso.
+  const chaveDaDivisao = `${totalMetrosDigitado}|${tearEditado}|${bocasDistribuidasEfetivas.join(',')}`;
+  useEffect(() => {
+    setPreviewEdicao(anterior => {
+      let mudou = false;
+      const novo = new Map<string, any>();
+      anterior.forEach((dados, chave) => {
+        if (dados && dados.metros !== undefined) {
+          const { metros: _descartado, ...resto } = dados;
+          novo.set(chave, resto);
+          mudou = true;
+        } else {
+          novo.set(chave, dados);
+        }
+      });
+      return mudou ? novo : anterior;
+    });
+  }, [chaveDaDivisao]);
 
   useEffect(() => {
     if (bocasDistribuidasEfetivas.length > 0) {
@@ -306,7 +364,8 @@ export default function NovaOrdem() {
     setNovaCorBorracha('');
   };
 
-  const analisarOrdem = () => {
+  const analisarOrdem = (tipoForcado?: 'REPOSICAO' | 'MONTAGEM') => {
+    const tipoDaAnalise = tipoForcado ?? tipoProducao;
     if (!formData.op || !formData.cliente || !formData.referencia || !formData.largura || !formData.cor || !formData.metros || !formData.dataEntrada || !formData.dataEntrega) {
       setErro('Preencha todos os campos obrigatórios');
       return;
@@ -315,6 +374,12 @@ export default function NovaOrdem() {
     const produto = obterProduto(formData.referencia);
     if (!produto) {
       setErro('Produto não encontrado');
+      return;
+    }
+
+    // Os teares e as ordens vêm do banco: sem eles a análise sairia errada
+    if (maquinasDB === undefined || ordensDB === undefined) {
+      setErro('Os teares e as ordens ainda estão carregando. Tente de novo em alguns segundos.');
       return;
     }
 
@@ -365,7 +430,14 @@ export default function NovaOrdem() {
       formData.cliente,
       ordensParaRecomendacao,
       padroesAprendidos,
-      todasTeares // Passar máquinas do banco ao recomendador
+      todasTeares, // Passar máquinas do banco ao recomendador
+      {
+        tipoProducao: tipoDaAnalise,
+        dataEntrada: formData.dataEntrada,
+        dataEntrega: formData.dataEntrega,
+        metrosPorHoraPorBoca: produto.velocidadeProducao || undefined,
+        horasPorDia: perfilEmpresa?.metaProdutividadeDiaria || 12,
+      }
     );
 
     if (!recomendacaoIA) {
@@ -437,6 +509,7 @@ export default function NovaOrdem() {
     }
 
     const metrosPorBoca = parseFloat(formData.metros) / bocasDistribuidas.length;
+    const idsCriados: number[] = [];
 
     console.log('=== DEBUG CRIAÇÃO DE ORDENS ===');
     console.log('bocasDistribuidas:', bocasDistribuidas);
@@ -449,9 +522,9 @@ export default function NovaOrdem() {
       const boca = bocasDistribuidas[index];
       const cellKey = `boca-${boca}`;
       const editData = previewEdicao.get(cellKey) || {};
-      const metrosEditados = editData.metros ? parseFloat(editData.metros) : (index === bocasDistribuidas.length - 1
-        ? Math.round((parseFloat(formData.metros) - (metrosPorBoca * (bocasDistribuidas.length - 1))) * 100) / 100
-        : Math.round(metrosPorBoca * 100) / 100);
+      // Sem ajuste manual, usa a divisão exata (a soma das bocas fecha com o total)
+      const metrosManuais = editData.metros !== undefined && editData.metros !== '' ? parseFloat(editData.metros) : NaN;
+      const metrosEditados = Number.isFinite(metrosManuais) ? metrosManuais : (metrosDivididos[index] ?? 0);
 
       // CÁLCULO DE SEQUÊNCIA INTELIGENTE
       // Para REPOSIÇÃO: intercalar boca por boca (M→R→M→R)
@@ -506,12 +579,64 @@ export default function NovaOrdem() {
         dataEntrada: formData.dataEntrada,
         dataSaida: dataSaidaCalculada,
         numeroBoca: boca,
-        metrosPorHora: Math.round(16),
+        metrosPorHora: Math.round(obterProduto(formData.referencia)?.velocidadeProducao || 16),
         tipoProducao: tipoProducao,
         prioridade: prioridadeOrdem,
       };
 
-      await adicionarOrdem(novaOrdem);
+      const idCriado = await adicionarOrdem(novaOrdem);
+      if (typeof idCriado === 'number') idsCriados.push(idCriado);
+    }
+
+    // HISTÓRICO: guarda o que foi preenchido, o que a IA sugeriu e o que foi lançado
+    const nomeDoTear = (id: string | null | undefined) => {
+      const t: any = todasTeares.find(x => x.id === id);
+      return t?.nome || id || '-';
+    };
+    const aceitou = tearEditado === recomendacao.tear.id;
+    const houveAjusteManual = Array.from(previewEdicao.values()).some(v => v && Object.keys(v).length > 0);
+    const partesResumo = [
+      recomendacao.semTearParaReposicao
+        ? `Nenhum tear estava com o produto montado; a IA indicou o ${nomeDoTear(recomendacao.tear.id)}.`
+        : `A IA sugeriu o ${nomeDoTear(recomendacao.tear.id)} com ${recomendacao.bocas} boca(s).`,
+      aceitou
+        ? 'A sugestão de tear foi aceita.'
+        : `O tear foi trocado manualmente para o ${nomeDoTear(tearEditado)}.`,
+      bocasDistribuidas.length !== recomendacao.bocas
+        ? `A quantidade de bocas foi alterada para ${bocasDistribuidas.length}.`
+        : '',
+      `Lançada como ${tipoProducao === 'REPOSICAO' ? 'reposição' : 'montagem'} em ${bocasDistribuidas.length} boca(s) (${bocasDistribuidas.join(', ')}), cerca de ${Math.round(metrosPorBoca)} m por boca.`,
+      dataSaidaCalculada ? `Saída prevista: ${dataSaidaCalculada.split('-').reverse().join('/')}.` : '',
+      formData.observacoes ? 'As instruções de programação foram aplicadas na distribuição das bocas.' : '',
+      houveAjusteManual ? 'Houve ajuste manual de valores na prévia antes de lançar.' : '',
+      recomendacao.prazoAtendido === false ? 'Atenção: a IA avisou que as bocas disponíveis não cumprem a data de entrega.' : '',
+    ].filter(Boolean);
+
+    if (idsCriados.length > 0) {
+      const tearHist = todasTeares.find(t => t.id === tearEditado);
+      criarProgramacaoMutation.mutate({
+        op: formData.op,
+        cliente: formData.cliente,
+        referencia: formData.referencia,
+        largura: String(formData.largura),
+        cor: formData.cor,
+        corBorracha: corBorrachaFormData || undefined,
+        metros: parseFloat(formData.metros),
+        tipoProducao,
+        dataEntrada: formData.dataEntrada,
+        dataEntrega: formData.dataEntrega,
+        dataSaida: dataSaidaCalculada || undefined,
+        instrucoes: formData.observacoes || undefined,
+        maquinaId: tearHist?.numero ?? parseInt(tearEditado?.replace('TEAR-', '') || '1'),
+        tearNome: nomeDoTear(tearEditado),
+        tearSugerido: nomeDoTear(recomendacao.tear.id),
+        aceitouSugestao: aceitou,
+        bocas: bocasDistribuidas,
+        motivo: recomendacao.motivo,
+        motivosDetalhados: recomendacao.motivosDetalhados || [],
+        resumo: partesResumo.join(' '),
+        ordemIds: idsCriados,
+      });
     }
 
     // REGISTRAR DECISÃO NA IA para aprendizado
@@ -556,56 +681,60 @@ export default function NovaOrdem() {
 
   return (
     <DashboardLayout>
-      <div className="min-h-screen bg-background p-2 md:p-4">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+      <div className="min-h-screen bg-background p-4 md:p-8">
+        <div className="max-w-7xl mx-auto mb-6">
+          <h1 className="text-2xl md:text-[28px] font-bold tracking-tight text-white">Nova ordem de produção</h1>
+          <p className="mt-1 text-sm text-zinc-400">Preencha os dados da OP e a IA indica o melhor tear e as bocas para programar.</p>
+        </div>
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
           {/* Formulário */}
-          <div className="lg:col-span-1 space-y-3 md:space-y-4">
-            <Card className="border-2 border-border">
-              <CardHeader className="bg-secondary/50 border-b-2 border-border p-3 md:p-4">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="font-mono text-sm md:text-base">NOVA ORDEM DE PRODUÇÃO</CardTitle>
+          <div className="lg:col-span-2 space-y-4">
+            <Card className="border border-zinc-800 bg-[#0d0e11] gap-0 py-0 overflow-hidden">
+              <CardHeader className="border-b border-zinc-800 px-5 py-4 md:px-6">
+                <div className="flex items-center justify-between gap-3">
+                  <CardTitle className="text-[15px] font-semibold text-white">Dados da ordem</CardTitle>
                   <button
                     onClick={resetForm}
                     title="Limpar e iniciar nova programação"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-bold font-mono text-zinc-400 hover:text-white hover:bg-zinc-700/60 border border-zinc-700/50 hover:border-zinc-500 transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-zinc-400 hover:text-white hover:bg-zinc-800 border border-zinc-700/70 hover:border-zinc-500 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    NOVA PROG.
+                    Limpar
                   </button>
                 </div>
               </CardHeader>
-              <CardContent className="pt-4 md:pt-6 space-y-5 md:space-y-6 p-4 md:p-8">
+              <CardContent className="space-y-5 p-5 md:p-6">
                 {/* OP e Cliente */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <Label className="font-mono font-bold text-xs md:text-sm">OP*</Label>
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">OP*</Label>
                     <Input
                       placeholder="Número OP"
                       value={formData.op}
                       onChange={(e) => handleFormChange('op', e.target.value)}
-                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
+                      className="brutalist-input text-sm mt-1.5 h-11"
                     />
                   </div>
                   <div>
-                    <Label className="font-mono font-bold text-xs md:text-sm">CLIENTE*</Label>
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">CLIENTE*</Label>
                     <Input
                       placeholder="Nome do cliente"
                       value={formData.cliente}
                       onChange={(e) => handleFormChange('cliente', e.target.value)}
-                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
+                      className="brutalist-input text-sm mt-1.5 h-11"
                     />
                   </div>
                 </div>
 
                 {/* Produto - Campo de pesquisa com lupa */}
-                <div className="relative my-2 p-2 bg-[#192E40]/10 rounded-sm">
+                <div className="relative">
                   <div className="flex items-center justify-between">
-                    <Label className="font-mono font-bold text-xs">REFERÊNCIA*</Label>
-                    <Link href="/config#produtos" className="text-[10px] flex items-center gap-1 font-mono font-bold text-sky-400 hover:text-sky-300 bg-sky-500/10 hover:bg-zinc-800 border border-zinc-800 px-2 py-1 rounded transition-colors">
-                      <Plus className="w-3 h-3" /> NOVO PRODUTO
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">REFERÊNCIA*</Label>
+                    <Link href="/config#produtos" className="text-[11px] flex items-center gap-1 font-semibold text-sky-400 hover:text-sky-300 transition-colors">
+                      <Plus className="w-3 h-3" /> Novo produto
                     </Link>
                   </div>
-                  <div className="relative mt-1">
+                  <div className="relative mt-1.5">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-10" />
                     <Input
                       ref={refSearchInputRef}
@@ -622,7 +751,7 @@ export default function NovaOrdem() {
                         setRefSearchOpen(true);
                         setRefSearchTerm('');
                       }}
-                      className="brutalist-input text-sm pl-9 pr-8 h-10 md:h-9"
+                      className="brutalist-input text-sm pl-9 pr-8 h-11"
                       autoComplete="off"
                     />
                     {formData.referencia && !refSearchOpen && (
@@ -673,24 +802,24 @@ export default function NovaOrdem() {
                 </div>
 
                 {/* Largura e Cor */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <Label className="font-mono font-bold text-xs md:text-sm">LARGURA (MM)*</Label>
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">LARGURA (MM)*</Label>
                     <Input
                       type="number"
                       placeholder="Largura"
                       value={formData.largura}
                       onChange={(e) => handleFormChange('largura', e.target.value)}
-                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
+                      className="brutalist-input text-sm mt-1.5 h-11"
                     />
                   </div>
                   <div>
-                    <Label className="font-mono font-bold text-xs md:text-sm">COR*</Label>
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">COR*</Label>
                     <Input
                       placeholder="Cor"
                       value={formData.cor}
                       onChange={(e) => handleFormChange('cor', e.target.value)}
-                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
+                      className="brutalist-input text-sm mt-1.5 h-11"
                     />
                   </div>
                 </div>
@@ -698,25 +827,25 @@ export default function NovaOrdem() {
                 {/* Cor Borracha para EL */}
                 {formData.referencia.startsWith('EL') && (
                   <div>
-                    <Label className="font-mono font-bold text-xs md:text-sm">COR BORRACHA*</Label>
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">COR BORRACHA*</Label>
                     <Input
                       placeholder="Cor da borracha"
                       value={corBorrachaFormData}
                       onChange={(e) => setCorBorrachaFormData(e.target.value)}
-                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9 border-2 border-yellow-400"
+                      className="brutalist-input text-sm mt-1.5 h-11 border-2 border-yellow-400"
                     />
                   </div>
                 )}
 
                 {/* Metros */}
                 <div>
-                  <Label className="font-mono font-bold text-xs md:text-sm">QUANTIDADE (METROS)*</Label>
+                  <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">QUANTIDADE (METROS)*</Label>
                   <Input
                     type="number"
                     placeholder="Metros"
                     value={formData.metros}
                     onChange={(e) => handleFormChange('metros', e.target.value)}
-                    className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
+                    className="brutalist-input text-sm mt-1.5 h-11"
                   />
                 </div>
 
@@ -724,9 +853,16 @@ export default function NovaOrdem() {
 
                 {/* Tipo de Produção */}
                 <div>
-                  <Label className="font-mono font-bold text-xs md:text-sm">TIPO DE PRODUÇÃO*</Label>
-                  <Select value={tipoProducao} onValueChange={(value) => setTipoProducao(value as 'REPOSICAO' | 'MONTAGEM')}>
-                    <SelectTrigger className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9">
+                  <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">TIPO DE PRODUÇÃO*</Label>
+                  <Select
+                    value={tipoProducao}
+                    onValueChange={(value) => {
+                      setTipoProducao(value as 'REPOSICAO' | 'MONTAGEM');
+                      // A regra de escolha do tear muda com o tipo: refaz a análise se já havia uma
+                      if (recomendacao) analisarOrdem(value as 'REPOSICAO' | 'MONTAGEM');
+                    }}
+                  >
+                    <SelectTrigger className="brutalist-input text-sm mt-1.5 !h-11 w-full">
                       <SelectValue placeholder="Selecione o tipo" />
                     </SelectTrigger>
                     <SelectContent>
@@ -735,62 +871,88 @@ export default function NovaOrdem() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 my-2 p-2 bg-[#192E40]/10 rounded-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <Label className="font-mono font-bold text-xs md:text-sm">DATA ENTRADA*</Label>
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">DATA ENTRADA*</Label>
                     <Input
                       type="date"
                       value={formData.dataEntrada}
                       onChange={(e) => handleFormChange('dataEntrada', e.target.value)}
-                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
+                      className="brutalist-input text-sm mt-1.5 h-11"
                     />
                   </div>
                   <div>
-                    <Label className="font-mono font-bold text-xs md:text-sm">DATA ENTREGA*</Label>
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">DATA ENTREGA*</Label>
                     <Input
                       type="date"
                       value={formData.dataEntrega}
                       onChange={(e) => handleFormChange('dataEntrega', e.target.value)}
-                      className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9"
+                      className="brutalist-input text-sm mt-1.5 h-11"
                     />
                   </div>
                 </div>
 
                 {/* Instruções de Programação */}
                 <div>
-                  <Label className="font-mono font-bold text-xs md:text-sm">INSTRUÇÕES DE PROGRAMAÇÃO</Label>
+                  <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">INSTRUÇÕES DE PROGRAMAÇÃO</Label>
                   <Textarea
                     placeholder="Ex: programar da boca 1 à boca 5, deixar bocas 6-10 livres"
                     value={formData.observacoes}
                     onChange={(e) => handleFormChange('observacoes', e.target.value)}
-                    className="brutalist-input text-sm md:text-base mt-1 min-h-20"
+                    className="brutalist-input text-sm mt-1.5 min-h-24"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    🤖 A IA usará essas instruções para programar as bocas conforme especificado
+                  <p className="text-xs text-zinc-500 mt-1.5">
+                    Opcional. A IA segue essas instruções ao distribuir as bocas.
                   </p>
                 </div>
 
                 {erro && (
-                  <div className="flex gap-2 p-3 bg-destructive/10 border border-red-300 rounded">
-                    <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
-                    <span className="text-sm text-red-700">{erro}</span>
+                  <div role="alert" className="flex gap-2.5 p-3 bg-rose-500/10 border border-rose-500/40 rounded-lg">
+                    <AlertCircle className="h-5 w-5 text-rose-400 flex-shrink-0 mt-0.5" />
+                    <span className="text-sm text-rose-200">{erro}</span>
                   </div>
                 )}
 
                 <button
-                  onClick={analisarOrdem}
-                  className="w-full px-4 py-3 md:py-2 brutalist-btn bg-amber-500 hover:bg-amber-600 text-black border-none rounded-sm py-6 flex items-center justify-center gap-2"
+                  onClick={() => analisarOrdem()}
+                  className="w-full h-12 rounded-lg bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-white text-[15px] font-semibold flex items-center justify-center gap-2 transition-all shadow-[0_6px_24px_-8px_rgba(14,165,233,0.6)]"
                 >
-                  <Zap className="h-5 w-5 md:h-4 md:w-4" />
-                  <span>ANALISAR ORDEM</span>
+                  <Zap className="h-4 w-4" />
+                  <span>Analisar ordem</span>
                 </button>
               </CardContent>
             </Card>
           </div>
 
           {/* Recomendação e Edição */}
+          {!recomendacao && (
+            <div className="lg:col-span-3 hidden lg:flex flex-col rounded-xl border border-dashed border-zinc-800 bg-zinc-900/20 p-8 md:p-10 min-h-[420px] justify-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400">
+                <Zap className="h-5 w-5" />
+              </span>
+              <h2 className="mt-5 text-xl font-bold tracking-tight text-white">A recomendação aparece aqui</h2>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-400">
+                Depois de analisar, você vê o tear sugerido, o motivo da escolha e as bocas, e pode ajustar tudo antes de lançar.
+              </p>
+              <ol className="mt-8 space-y-4">
+                {[
+                  ["Preencha a ordem", "OP, cliente, referência, metros e datas."],
+                  ["Analise", "A IA compara largura, cor e ocupação dos teares."],
+                  ["Revise e lance", "Troque o tear ou as bocas se precisar e confirme."],
+                ].map(([titulo, texto], i) => (
+                  <li key={titulo} className="flex gap-4">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-[12px] font-bold text-zinc-300">{i + 1}</span>
+                    <div>
+                      <p className="text-sm font-semibold text-zinc-100">{titulo}</p>
+                      <p className="text-sm text-zinc-500">{texto}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           {recomendacao && (
-            <div className="lg:col-span-2 space-y-4">
+            <div className="lg:col-span-3 space-y-4">
               {/* Tear Recomendado */}
               <Card className="border-2 border-green-500 bg-[#05F2DB]/10">
                 <CardHeader className="bg-[#11AEBF]/10 border-b-2 border-[#11AEBF] p-3 md:p-4">
@@ -800,6 +962,39 @@ export default function NovaOrdem() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-4">
+                  {/* Reposição sem tear com o produto montado */}
+                  {recomendacao.semTearParaReposicao && tipoProducao === 'REPOSICAO' && (
+                    <div role="alert" className="flex flex-col gap-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
+                      <div className="flex gap-2.5">
+                        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+                        <div>
+                          <p className="text-sm font-semibold text-amber-100">Não há onde repor este produto</p>
+                          <p className="mt-1 text-sm text-amber-200/90">
+                            Nenhum tear está com {formData.referencia} na largura {formData.largura} mm montado.
+                            Reposição só entra em tear que já está com a mesma referência e largura. O tear abaixo é a melhor opção para montar.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setTipoProducao('MONTAGEM'); analisarOrdem('MONTAGEM'); }}
+                        className="self-start rounded-md bg-amber-500 px-3.5 py-2 text-sm font-semibold text-black transition-colors hover:bg-amber-400"
+                      >
+                        Mudar para montagem
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Reposição que não cumpre o prazo */}
+                  {recomendacao.prazoAtendido === false && tipoProducao === 'REPOSICAO' && (
+                    <div role="alert" className="flex gap-2.5 rounded-lg border border-rose-500/50 bg-rose-500/10 p-4">
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+                      <p className="text-sm text-rose-100">
+                        <span className="font-semibold">A data de entrega não fecha.</span> Mesmo usando todas as bocas que estão com o produto, não dá para terminar antes da entrega. Veja o detalhe abaixo.
+                      </p>
+                    </div>
+                  )}
+
                   {/* Motivo da Recomendação */}
                   {recomendacao && (
                     <div className="p-3 bg-[#0D0D0D]/50 border-l-4 border-primary/50 rounded">
@@ -858,9 +1053,9 @@ export default function NovaOrdem() {
 
                   {/* Seleção de Tear */}
                   <div>
-                    <Label className="font-mono font-bold text-xs md:text-sm">SELECIONAR TEAR</Label>
+                    <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">SELECIONAR TEAR</Label>
                     <Select value={tearEditado || ''} onValueChange={handleTearChange}>
-                      <SelectTrigger className="brutalist-input text-sm md:text-base mt-1 h-10 md:h-9">
+                      <SelectTrigger className="brutalist-input text-sm mt-1.5 !h-11 w-full">
                         <SelectValue placeholder="Selecione um tear" />
                       </SelectTrigger>
                       <SelectContent>
@@ -877,11 +1072,11 @@ export default function NovaOrdem() {
                   {tearSelecionado && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label className="font-mono font-bold text-xs md:text-sm">BOCAS DISPONÍVEIS</Label>
+                        <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">BOCAS DISPONÍVEIS</Label>
                         <p className="font-mono text-lg md:text-base">{tearSelecionado.bocas}</p>
                       </div>
                       <div>
-                        <Label className="font-mono font-bold text-xs md:text-sm">BOCAS A USAR</Label>
+                        <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">BOCAS A USAR</Label>
                         <Input
                           type="number"
                           min="1"
@@ -897,13 +1092,13 @@ export default function NovaOrdem() {
                   {/* Cálculos */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label className="font-mono font-bold text-xs md:text-sm">HORAS DE PRODUÇÃO</Label>
+                      <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">HORAS DE PRODUÇÃO</Label>
                       <p className="font-mono text-sm md:text-base bg-[#0D0D0D]/50 text-[#05F2DB] font-bold p-3 rounded-sm border border-[#11AEBF]/15 shadow-inner">
                         {horasProducao.toFixed(2)} h
                       </p>
                     </div>
                     <div>
-                      <Label className="font-mono font-bold text-xs md:text-sm">DATA SAÍDA ESTIMADA</Label>
+                      <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">DATA SAÍDA ESTIMADA</Label>
                       <p className="font-mono text-sm md:text-base bg-yellow-500/10 text-yellow-500 font-bold p-3 rounded-sm border border-yellow-500/15 shadow-inner">
                         {dataSaidaCalculada ? dataSaidaCalculada.split('-').reverse().join('/') : 'Calculando...'}
                       </p>
@@ -951,10 +1146,7 @@ export default function NovaOrdem() {
                           {bocasDistribuidasEfetivas.map((boca, index) => {
                             const numBocas = bocasDistribuidasEfetivas.length;
                             const cellKey = `boca-${boca}`;
-                            const metrosPorBoca = parseFloat(formData.metros) / numBocas;
-                            const metrosNestaBoca = index === numBocas - 1
-                              ? parseFloat(formData.metros) - (metrosPorBoca * (numBocas - 1))
-                              : metrosPorBoca;
+                            const metrosNestaBoca = metrosDivididos[index] ?? 0;
                             const produto = obterProduto(formData.referencia);
                             const velocidade = produto?.velocidadeProducao || 1;
                             const horasNestaBoca = metrosNestaBoca / velocidade;
@@ -989,8 +1181,8 @@ export default function NovaOrdem() {
                                 )}
                                 <td className="border border-black p-2 text-right">
                                   {isEditingThisRow ? (
-                                    <input type="number" value={getPreviewCellValue(cellKey, 'metros', metrosNestaBoca.toFixed(2))} onChange={(e) => handlePreviewCellChange(cellKey, 'metros', e.target.value)} className="w-full px-1 border border-border/40 text-right" />
-                                  ) : getPreviewCellValue(cellKey, 'metros', metrosNestaBoca.toFixed(2))}
+                                    <input type="number" value={getPreviewCellValue(cellKey, 'metros', String(metrosNestaBoca))} onChange={(e) => handlePreviewCellChange(cellKey, 'metros', e.target.value)} className="w-full px-1 border border-border/40 text-right" />
+                                  ) : getPreviewCellValue(cellKey, 'metros', String(metrosNestaBoca))}
                                 </td>
                                 <td className="border border-black p-2 text-right">{horasNestaBoca.toFixed(2)}</td>
                                 <td className="border border-black p-2">{formData.dataEntrada ? formData.dataEntrada.split('-').reverse().join('/') : ''}</td>
@@ -1004,7 +1196,13 @@ export default function NovaOrdem() {
                     </div>
                     <div className="mt-4 p-3 bg-primary/10 border border-primary/50 rounded">
                       <p className="font-mono text-xs">
-                        <strong>RESUMO:</strong> {bocasDistribuidasEfetivas.length} boca(s) | {formData.metros} metros | {horasProducao.toFixed(2)} horas | Saída: {dataSaidaCalculada ? dataSaidaCalculada.split('-').reverse().join('/') : ''}
+                        <strong>RESUMO:</strong> {bocasDistribuidasEfetivas.length} boca(s) | {totalMetrosDigitado.toLocaleString('pt-BR')} metros | {horasProducao.toFixed(2)} horas | Saída: {dataSaidaCalculada ? dataSaidaCalculada.split('-').reverse().join('/') : ''}
+                      </p>
+                      <p className={`font-mono text-xs mt-1.5 ${somaDiferenteDoTotal ? 'text-amber-300 font-bold' : 'text-zinc-400'}`}>
+                        Soma das bocas: {somaDasBocas.toLocaleString('pt-BR')} m
+                        {somaDiferenteDoTotal
+                          ? ` — diferente do total digitado (${totalMetrosDigitado.toLocaleString('pt-BR')} m) por causa de ajuste manual. Será lançado o que está na tabela.`
+                          : ' — igual ao total digitado.'}
                       </p>
                     </div>
                   </CardContent>
@@ -1062,10 +1260,7 @@ export default function NovaOrdem() {
                             const numBocas = bocasDistribuidasEfetivas.length;
                             const cellKey = `boca-${boca}`;
                             const isEditingThisRow = previewEditando === cellKey;
-                            const metrosPorBoca = parseFloat(formData.metros) / numBocas;
-                            const metrosNestaBoca = index === numBocas - 1
-                              ? parseFloat(formData.metros) - (metrosPorBoca * (numBocas - 1))
-                              : metrosPorBoca;
+                            const metrosNestaBoca = metrosDivididos[index] ?? 0;
 
                             return (
                               <tr key={`montagem-${boca}`} className="border-2 border-indigo-500/50 hover:bg-indigo-500/10 cursor-pointer" onClick={() => setPreviewEditando(cellKey)}>
@@ -1104,8 +1299,8 @@ export default function NovaOrdem() {
                                 </td>
                                 <td className="border border-black p-2">
                                   {isEditingThisRow ? (
-                                    <input type="number" value={getPreviewCellValue(cellKey, 'metros', metrosNestaBoca.toFixed(2))} onChange={(e) => handlePreviewCellChange(cellKey, 'metros', e.target.value)} className="w-full px-1 border border-indigo-300" />
-                                  ) : getPreviewCellValue(cellKey, 'metros', metrosNestaBoca.toFixed(2))}
+                                    <input type="number" value={getPreviewCellValue(cellKey, 'metros', String(metrosNestaBoca))} onChange={(e) => handlePreviewCellChange(cellKey, 'metros', e.target.value)} className="w-full px-1 border border-indigo-300" />
+                                  ) : getPreviewCellValue(cellKey, 'metros', String(metrosNestaBoca))}
                                 </td>
                                 <td className="border border-black p-2">{formData.dataEntrada}</td>
                                 <td className="border border-black p-2">{dataSaidaCalculada}</td>
@@ -1127,6 +1322,139 @@ export default function NovaOrdem() {
             </div>
           )}
         </div>
+
+        {/* Histórico de programações criadas nesta tela */}
+        <section className="max-w-7xl mx-auto mt-10" aria-labelledby="titulo-historico">
+          <div className="flex items-end justify-between gap-4 mb-4">
+            <div>
+              <h2 id="titulo-historico" className="text-xl font-bold tracking-tight text-white flex items-center gap-2.5">
+                <History className="h-5 w-5 text-sky-400" />
+                Histórico de programações
+              </h2>
+              <p className="mt-1 text-sm text-zinc-400">Tudo o que foi lançado por esta tela: dados da ordem, instruções, como a programação foi feita e o que mudou depois.</p>
+            </div>
+            {historico && historico.length > 0 && (
+              <span className="shrink-0 text-xs text-zinc-500">{historico.length} mais recente(s)</span>
+            )}
+          </div>
+
+          {!historico ? (
+            <div className="rounded-xl border border-zinc-800 bg-[#0d0e11] p-6 text-sm text-zinc-500">Carregando histórico...</div>
+          ) : historico.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/20 p-8 text-center">
+              <p className="text-sm font-semibold text-zinc-200">Nenhuma programação lançada ainda</p>
+              <p className="mt-1 text-sm text-zinc-500">Quando você confirmar uma ordem nesta tela, ela aparece aqui.</p>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {historico.map((h: any) => {
+                const aberto = historicoAberto === h.id;
+                const dataBr = (d: any) => (d ? new Date(d).toISOString().slice(0, 10).split('-').reverse().join('/') : '-');
+                const criadoEm = new Date(h.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const alterada = h.alteracoes && h.alteracoes.length > 0;
+                const campos: [string, string][] = [
+                  ['OP', h.op],
+                  ['Cliente', h.cliente || '-'],
+                  ['Referência', h.referencia || '-'],
+                  ['Largura', h.largura ? `${h.largura} mm` : '-'],
+                  ['Cor', h.cor || '-'],
+                  ...(h.corBorracha ? [['Cor da borracha', h.corBorracha] as [string, string]] : []),
+                  ['Quantidade', `${(h.metros ?? 0).toLocaleString('pt-BR')} m`],
+                  ['Tipo de produção', h.tipoProducao === 'MONTAGEM' ? 'Montagem' : 'Reposição'],
+                  ['Data de entrada', dataBr(h.dataEntrada)],
+                  ['Data de entrega', dataBr(h.dataEntrega)],
+                  ['Saída prevista', dataBr(h.dataSaida)],
+                ];
+                return (
+                  <li key={h.id} className="rounded-xl border border-zinc-800 bg-[#0d0e11] overflow-hidden">
+                    <button
+                      type="button"
+                      aria-expanded={aberto}
+                      onClick={() => setHistoricoAberto(aberto ? null : h.id)}
+                      className="w-full flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 text-left transition-colors hover:bg-zinc-900/60"
+                    >
+                      <div className="min-w-[150px]">
+                        <p className="text-[15px] font-semibold text-white">OP {h.op}</p>
+                        <p className="text-xs text-zinc-500">{criadoEm}</p>
+                      </div>
+                      <div className="min-w-[160px] flex-1">
+                        <p className="text-sm text-zinc-200">{h.cliente || 'Sem cliente'}</p>
+                        <p className="text-xs text-zinc-500">{h.referencia} · {h.largura} mm · {h.cor} · {(h.metros ?? 0).toLocaleString('pt-BR')} m</p>
+                      </div>
+                      <div className="min-w-[130px]">
+                        <p className="text-sm text-zinc-200">{h.tearNome}</p>
+                        <p className="text-xs text-zinc-500">{h.bocas.length} boca(s): {h.bocas.join(', ')}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`rounded-md px-2 py-1 text-[11px] font-semibold ${h.tipoProducao === 'MONTAGEM' ? 'bg-indigo-500/15 text-indigo-300' : 'bg-sky-500/15 text-sky-300'}`}>
+                          {h.tipoProducao === 'MONTAGEM' ? 'Montagem' : 'Reposição'}
+                        </span>
+                        <span className={`rounded-md px-2 py-1 text-[11px] font-semibold ${alterada ? 'bg-amber-500/15 text-amber-300' : 'bg-zinc-800 text-zinc-400'}`}>
+                          {alterada ? 'Alterada depois' : 'Sem alterações'}
+                        </span>
+                        <ChevronDown className={`h-4 w-4 text-zinc-500 transition-transform ${aberto ? 'rotate-180' : ''}`} />
+                      </div>
+                    </button>
+
+                    {aberto && (
+                      <div className="grid gap-6 border-t border-zinc-800 px-5 py-5 lg:grid-cols-2">
+                        <div>
+                          <h3 className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">Dados da ordem</h3>
+                          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+                            {campos.map(([rotulo, valor]) => (
+                              <div key={rotulo}>
+                                <dt className="text-[11px] text-zinc-500">{rotulo}</dt>
+                                <dd className="text-sm text-zinc-100 break-words">{valor}</dd>
+                              </div>
+                            ))}
+                          </dl>
+
+                          <h3 className="mt-6 text-[12px] font-semibold uppercase tracking-wider text-zinc-400">Instruções de programação</h3>
+                          <p className={`mt-2 whitespace-pre-wrap rounded-lg border border-zinc-800 bg-[#0a0a0b] p-3 text-sm ${h.instrucoes ? 'text-zinc-200' : 'text-zinc-500'}`}>
+                            {h.instrucoes || 'Nenhuma instrução foi escrita.'}
+                          </p>
+                        </div>
+
+                        <div>
+                          <h3 className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">Como a programação foi feita</h3>
+                          <p className="mt-2 text-sm leading-relaxed text-zinc-200">{h.resumo || '-'}</p>
+                          {h.motivosDetalhados && h.motivosDetalhados.length > 0 && (
+                            <div className="mt-3 rounded-lg border border-zinc-800 bg-[#0a0a0b] p-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">O que a IA considerou</p>
+                              <ul className="mt-2 space-y-1.5">
+                                {h.motivosDetalhados.map((m: string, i: number) => (
+                                  <li key={i} className="flex gap-2 text-[13px] text-zinc-300"><span className="text-sky-400">•</span><span>{m}</span></li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          <h3 className="mt-6 text-[12px] font-semibold uppercase tracking-wider text-zinc-400">Alterações depois do lançamento</h3>
+                          {alterada ? (
+                            <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3">
+                              <ul className="space-y-1.5">
+                                {h.alteracoes.map((a: string, i: number) => (
+                                  <li key={i} className="text-[13px] text-amber-100">{a}</li>
+                                ))}
+                              </ul>
+                              {h.ultimaAlteracao && (
+                                <p className="mt-2 text-xs text-amber-200/70">
+                                  Última alteração em {new Date(h.ultimaAlteracao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                </p>
+                              )}
+                            </div>
+                          ) : (
+                            <p className="mt-2 text-sm text-zinc-500">As ordens continuam como foram lançadas.</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
     </DashboardLayout>
   );

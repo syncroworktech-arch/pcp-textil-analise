@@ -161,3 +161,16 @@ export function scoreCentralidade(boca: number, totalBocas: number): number {
   const maxDistancia = (totalBocas - 1) / 2;
   return Math.round((1 - distancia / maxDistancia) * 100);
 }
+
+/**
+ * Divide o total de metros entre as bocas em números inteiros, garantindo que
+ * a soma seja exatamente o total. A sobra da divisão vai, 1 metro por boca,
+ * para as primeiras bocas. Ex.: 500 m em 3 bocas -> [167, 167, 166].
+ */
+export function dividirMetrosPorBocas(totalMetros: number, quantidadeBocas: number): number[] {
+  if (!quantidadeBocas || quantidadeBocas < 1) return [];
+  const total = Math.max(0, Math.round(Number(totalMetros) || 0));
+  const base = Math.floor(total / quantidadeBocas);
+  const sobra = total - base * quantidadeBocas;
+  return Array.from({ length: quantidadeBocas }, (_, i) => base + (i < sobra ? 1 : 0));
+}
