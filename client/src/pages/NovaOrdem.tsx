@@ -155,6 +155,8 @@ export default function NovaOrdem() {
     setRecomendacao(null);
     setTearEditado(null);
     setBocasEditadas(null);
+    escolhaManual.current = { tear: false, bocas: false, chave: '' };
+    setAjusteMantido(null);
     setOrdemConfirmada(false);
     setHorasProducao(0);
     setPreviewEdicao(new Map());
@@ -238,7 +240,14 @@ export default function NovaOrdem() {
     setHorasProducao(horasNecessarias);
   };
 
+  // O que o usuário ajustou à mão depois da análise. Analisar de novo a MESMA
+  // ordem (mesma referência, largura e tipo) mantém esses ajustes, para os
+  // metros por boca não mudarem sozinhos.
+  const escolhaManual = useRef<{ tear: boolean; bocas: boolean; chave: string }>({ tear: false, bocas: false, chave: '' });
+  const [ajusteMantido, setAjusteMantido] = useState<string | null>(null);
+
   const handleBocasChange = (novasBocas: number) => {
+    escolhaManual.current.bocas = true;
     setBocasEditadas(novasBocas);
     calcularDataSaidaComBocas(novasBocas);
   };
@@ -333,10 +342,14 @@ export default function NovaOrdem() {
 
   useEffect(() => {
     if (bocasDistribuidasEfetivas.length > 0) {
-      setBocasEditadas(bocasDistribuidasEfetivas.length);
+      // O campo "Bocas a usar" mostra sempre as bocas que estão de fato na prévia
+      // (instruções de programação podem fixar uma quantidade diferente da digitada)
+      if (bocasEditadas !== bocasDistribuidasEfetivas.length) {
+        setBocasEditadas(bocasDistribuidasEfetivas.length);
+      }
       calcularDataSaidaComBocas(bocasDistribuidasEfetivas.length);
     }
-  }, [bocasDistribuidasEfetivas.length, formData.metros, formData.dataEntrada, formData.referencia]);
+  }, [bocasDistribuidasEfetivas.length, bocasEditadas, formData.metros, formData.dataEntrada, formData.referencia]);
 
   const adicionarNovoProduto = () => {
     if (!novoReferencia || !novoNome || !novaVelocidade) {
@@ -364,7 +377,7 @@ export default function NovaOrdem() {
     setNovaCorBorracha('');
   };
 
-  const analisarOrdem = (tipoForcado?: 'REPOSICAO' | 'MONTAGEM') => {
+  const analisarOrdem = (tipoForcado?: 'REPOSICAO' | 'MONTAGEM', usarSugestaoDaIA = false) => {
     const tipoDaAnalise = tipoForcado ?? tipoProducao;
     if (!formData.op || !formData.cliente || !formData.referencia || !formData.largura || !formData.cor || !formData.metros || !formData.dataEntrada || !formData.dataEntrega) {
       setErro('Preencha todos os campos obrigatórios');
@@ -465,14 +478,40 @@ export default function NovaOrdem() {
       return;
     }
 
+    // Mesma ordem analisada de novo: mantém o tear e as bocas que o usuário escolheu.
+    // Se mudou referência, largura ou tipo, vale a nova sugestão da IA.
+    const chaveDaOrdem = `${formData.referencia}|${formData.largura}|${tipoDaAnalise}`;
+    const manual = escolhaManual.current;
+    if (manual.chave !== chaveDaOrdem || usarSugestaoDaIA) {
+      manual.tear = false;
+      manual.bocas = false;
+    }
+    manual.chave = chaveDaOrdem;
+
+    const tearManual = manual.tear ? todasTeares.find(t => t.id === tearEditado) : undefined;
+    const tearFinal: any = tearManual || recomendacaoIA.tear;
+    const bocasFinal = manual.bocas && bocasEditadas
+      ? Math.max(1, Math.min(bocasEditadas, tearFinal.bocas || bocasEditadas))
+      : recomendacaoIA.bocas;
+
+    const mantidos: string[] = [];
+    if (tearManual && tearManual.id !== recomendacaoIA.tear.id) {
+      mantidos.push(`o tear ${(tearManual as any).nome || tearManual.id} (a IA sugere ${recomendacaoIA.tear.nome || recomendacaoIA.tear.id})`);
+    }
+    if (manual.bocas && bocasFinal !== recomendacaoIA.bocas) {
+      mantidos.push(`${bocasFinal} boca(s) (a IA sugere ${recomendacaoIA.bocas})`);
+    }
+    setAjusteMantido(mantidos.length > 0 ? `Mantive o seu ajuste: ${mantidos.join(' e ')}.` : null);
+
     setRecomendacao(recomendacaoIA);
-    setTearEditado(recomendacaoIA.tear.id);
-    setBocasEditadas(recomendacaoIA.bocas);
+    setTearEditado(tearFinal.id);
+    setBocasEditadas(bocasFinal);
     setErro('');
-    calcularDataSaidaComBocas(recomendacaoIA.bocas);
+    calcularDataSaidaComBocas(bocasFinal);
   };
 
   const handleTearChange = (novoTearId: string) => {
+    escolhaManual.current.tear = true;
     setTearEditado(novoTearId);
     const novoTear = todasTeares.find(t => t.id === novoTearId);
     if (novoTear && bocasEditadas) {
@@ -1086,6 +1125,20 @@ export default function NovaOrdem() {
                           className="brutalist-input text-sm md:text-base h-10 md:h-9"
                         />
                       </div>
+                    </div>
+                  )}
+
+                  {/* Ajuste manual mantido na reanálise */}
+                  {ajusteMantido && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-3">
+                      <p className="text-sm text-sky-100">{ajusteMantido}</p>
+                      <button
+                        type="button"
+                        onClick={() => analisarOrdem(undefined, true)}
+                        className="rounded-md border border-sky-400/60 px-3 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/20"
+                      >
+                        Usar a sugestão da IA
+                      </button>
                     </div>
                   )}
 
