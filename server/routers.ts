@@ -88,6 +88,36 @@ export async function verificarEAtualizarEstadoParadaMaquina(userId: number, maq
   }
 }
 
+/** Acerta as paradas automáticas de todos os teares pela produção de agora (ver paradas-sincronia.ts). */
+const sincroniaEmAndamento = new Map<number, Promise<number>>();
+const ultimaSincronia = new Map<number, number>();
+export function sincronizarParadasComProducao(userId: number, forcar = false): Promise<number> {
+  // Várias telas pedem as paradas ao mesmo tempo: uma sincronização por vez, e no máximo uma a cada 3 s
+  const emAndamento = sincroniaEmAndamento.get(userId);
+  if (emAndamento) return emAndamento;
+  if (!forcar && Date.now() - (ultimaSincronia.get(userId) ?? 0) < 3000) return Promise.resolve(0);
+  const p = executarSincroniaDeParadas(userId).finally(() => {
+    sincroniaEmAndamento.delete(userId);
+    ultimaSincronia.set(userId, Date.now());
+  });
+  sincroniaEmAndamento.set(userId, p);
+  return p;
+}
+async function executarSincroniaDeParadas(userId: number) {
+  const { decidirParadasAutomaticas, PARADA_AUTOMATICA } = await import("./paradas-sincronia");
+  const [maquinasDoUsuario, todasOrdens, paradas] = await Promise.all([
+    getMaquinasPorUsuario(userId), getOrdensPorUsuario(userId), listarParadas(userId),
+  ]);
+  const { abrir, fechar } = decidirParadasAutomaticas(maquinasDoUsuario, todasOrdens, paradas);
+  for (const id of fechar) {
+    await finalizarParada(id, { fim: new Date(), observacoes: "Encerrada automaticamente: o tear tem ordem em produção" }, userId);
+  }
+  for (const maquinaId of abrir) {
+    await registrarParada({ userId, maquinaId, motivo: PARADA_AUTOMATICA, inicio: new Date() });
+  }
+  return abrir.length + fechar.length;
+}
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -1019,7 +1049,11 @@ export const appRouter = router({
 
   // ==================== PARADAS / OEE ====================
   paradas: router({
-    listar: protectedProcedure.query(({ ctx }) => listarParadas(ctx.user.id)),
+    listar: protectedProcedure.query(async ({ ctx }) => {
+      // O painel sempre reflete a produção de agora: tear produzindo não está parado; sem produção, está.
+      try { await sincronizarParadasComProducao(ctx.user.id); } catch (erro) { console.error("[Paradas] Falha ao sincronizar com a produção:", erro); }
+      return listarParadas(ctx.user.id);
+    }),
     iniciar: protectedProcedure
       .input(z.object({
         maquinaId: z.number(),

@@ -809,30 +809,43 @@
   border-top: 4px solid #dc2626 !important;
 }
 /* ── Marca do assistente PCP OS: fita → tear → ordem de produção ───────── */
-/* O traço se desenha, fica um instante e se desfaz enquanto a próxima forma nasce. */
-.pcpos-marca { display: block; overflow: visible; --pcpos-ciclo: 9s; }
+/* Cada forma tem um terço do ciclo: nasce pequena, é desenhada fio a fio, fica um instante e se dissolve crescendo. */
+.pcpos-marca { display: block; overflow: visible; --pcpos-ciclo: 10.5s; }
+.pcpos-marca .forma {
+  opacity: 0; transform-box: view-box; transform-origin: 12px 12px;
+  animation: pcpos-grupo var(--pcpos-ciclo) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation-delay: calc(var(--pcpos-ciclo) * var(--k, 0) / 3);
+}
 .pcpos-marca .forma path {
   stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
-  stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0;
-  animation: pcpos-forma var(--pcpos-ciclo) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  stroke-dasharray: 100; stroke-dashoffset: 100;
+  animation: pcpos-traco var(--pcpos-ciclo) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  /* cada traço entra um pouco depois do anterior */
+  animation-delay: calc(var(--pcpos-ciclo) * (var(--k, 0) / 3 + var(--i, 0) * 0.011));
 }
-.pcpos-marca .fita path { animation-delay: 0s; }
-.pcpos-marca .tear path { animation-delay: calc(var(--pcpos-ciclo) / 3); }
-.pcpos-marca .ordem path { animation-delay: calc(var(--pcpos-ciclo) * 2 / 3); }
 /* A trama do tear passa de um lado ao outro, como a lançadeira */
-.pcpos-marca .tear path.trama { animation-name: pcpos-forma, pcpos-trama; animation-duration: var(--pcpos-ciclo), calc(var(--pcpos-ciclo) / 6); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1), ease-in-out; }
-/* Pensando: o ciclo roda três vezes mais rápido */
-.pcpos-marca.pensando { --pcpos-ciclo: 3s; }
-
-@keyframes pcpos-forma {
-  0% { stroke-dashoffset: 100; opacity: 0; }
-  2% { opacity: 1; }
-  9% { stroke-dashoffset: 0; opacity: 1; }
-  30% { stroke-dashoffset: 0; opacity: 1; }
-  38% { stroke-dashoffset: -100; opacity: 1; }
-  39%, 100% { stroke-dashoffset: -100; opacity: 0; }
+.pcpos-marca .tear path.trama {
+  animation-name: pcpos-traco, pcpos-trama;
+  animation-duration: var(--pcpos-ciclo), calc(var(--pcpos-ciclo) / 7);
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1), ease-in-out;
 }
-@keyframes pcpos-trama { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+/* Pensando: o ciclo roda bem mais rápido */
+.pcpos-marca.pensando { --pcpos-ciclo: 3.6s; }
+
+@keyframes pcpos-grupo {
+  0% { opacity: 0; transform: scale(0.8) rotate(-8deg); }
+  5% { opacity: 1; transform: scale(1) rotate(0deg); }
+  28.5% { opacity: 1; transform: scale(1) rotate(0deg); }
+  33.3% { opacity: 0; transform: scale(1.18) rotate(4deg); }
+  100% { opacity: 0; transform: scale(1.18) rotate(4deg); }
+}
+@keyframes pcpos-traco {
+  0% { stroke-dashoffset: 100; }
+  11% { stroke-dashoffset: 0; }
+  40% { stroke-dashoffset: 0; }
+  41%, 100% { stroke-dashoffset: 100; }
+}
+@keyframes pcpos-trama { 0%, 100% { transform: translateY(-3.5px); } 50% { transform: translateY(3.5px); } }
 /* Botão flutuante: fio de luz que percorre a borda */
 .pcpos-botao { position: relative; isolation: isolate; }
 .pcpos-botao::before {
@@ -841,6 +854,15 @@
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
   animation: pcpos-gira 6s linear infinite;
+}
+/* Onda suave que sai do botão a cada troca de forma */
+.pcpos-botao::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -2; pointer-events: none;
+  animation: pcpos-onda 3.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes pcpos-onda {
+  0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.38); }
+  60%, 100% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
 }
 @property --pcpos-giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes pcpos-gira { to { --pcpos-giro: 360deg; } }
@@ -855,9 +877,10 @@
 @keyframes pcpos-brilho { from { background-position: 110% 0; } to { background-position: -110% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .pcpos-marca .forma path, .pcpos-botao::before, .pcpos-brilho { animation: none; }
+  .pcpos-marca .forma, .pcpos-marca .forma path, .pcpos-botao::before, .pcpos-botao::after, .pcpos-brilho { animation: none; }
   /* Sem animação: fica o tear, parado */
-  .pcpos-marca .tear path { stroke-dashoffset: 0; opacity: 1; }
+  .pcpos-marca .tear { opacity: 1; }
+  .pcpos-marca .tear path { stroke-dashoffset: 0; }
   .pcpos-brilho { color: #a1a1aa; background: none; }
 }
 

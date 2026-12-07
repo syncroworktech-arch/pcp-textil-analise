@@ -35,7 +35,7 @@ const MOTIVOS_PARADA = [
 
 export default function Paradas() {
     const { data: maquinas = [] } = trpc.maquinas.listar.useQuery();
-    const { data: paradas = [], refetch } = trpc.paradas.listar.useQuery();
+    const { data: paradas = [], refetch } = trpc.paradas.listar.useQuery(undefined, { refetchInterval: 10000 });
 
     const iniciarParada = trpc.paradas.iniciar.useMutation({
         onSuccess: () => {

@@ -18,35 +18,46 @@ interface ChatMessage {
     anexoNome?: string;
 }
 
-/** Marca do assistente: o traço se desenha como fita, depois como tear, depois como ordem de produção, em ciclo. Acelera quando está pensando. */
+/** As três formas da marca. Cada traço entra um pouco depois do anterior, como um fio sendo passado. */
+const FORMAS_DA_MARCA: { nome: string; tracos: { d: string; classe?: string }[] }[] = [
+    // 1. Fita: duas ondas paralelas fechadas nas pontas
+    { nome: "fita", tracos: [
+        { d: "M3 9.5v5" },
+        { d: "M3 9.5c3-4.5 6-4.5 9 0s6 4.5 9 0" },
+        { d: "M3 14.5c3-4.5 6-4.5 9 0s6 4.5 9 0" },
+        { d: "M21 9.5v5" },
+    ] },
+    // 2. Tear: os dois rolos, os fios do urdume e a trama atravessando
+    { nome: "tear", tracos: [
+        { d: "M3.5 5h17" },
+        { d: "M7 5v14" },
+        { d: "M10.4 5v14" },
+        { d: "M13.7 5v14" },
+        { d: "M17 5v14" },
+        { d: "M3.5 19h17" },
+        { d: "M3.5 12h17", classe: "trama" },
+    ] },
+    // 3. Ordem de produção: a folha com a dobra e as linhas
+    { nome: "ordem", tracos: [
+        { d: "M6.5 3h7.5l3.5 3.5V21h-11z" },
+        { d: "M14 3v3.5h3.5" },
+        { d: "M9.5 11.5h5" },
+        { d: "M9.5 14.5h5" },
+        { d: "M9.5 17.5h3" },
+    ] },
+];
+
+/** Marca do assistente: fita, depois tear, depois ordem de produção, em ciclo. Cada forma é desenhada fio a fio, fica um instante e dá lugar à próxima. Acelera quando está pensando. */
 function MarcaPcpOs({ tamanho = 20, pensando = false, className = "" }: { tamanho?: number; pensando?: boolean; className?: string }) {
     return (
         <svg viewBox="0 0 24 24" width={tamanho} height={tamanho} fill="none" aria-hidden="true" className={`pcpos-marca ${pensando ? "pensando" : ""} ${className}`}>
-            {/* 1. Fita: duas ondas paralelas fechadas nas pontas */}
-            <g className="forma fita">
-                <path pathLength={100} d="M3 9.5c3-4.5 6-4.5 9 0s6 4.5 9 0" />
-                <path pathLength={100} d="M3 14.5c3-4.5 6-4.5 9 0s6 4.5 9 0" />
-                <path pathLength={100} d="M3 9.5v5" />
-                <path pathLength={100} d="M21 9.5v5" />
-            </g>
-            {/* 2. Tear: os dois rolos, os fios do urdume e a trama atravessando */}
-            <g className="forma tear">
-                <path pathLength={100} d="M3.5 5h17" />
-                <path pathLength={100} d="M3.5 19h17" />
-                <path pathLength={100} d="M7 5v14" />
-                <path pathLength={100} d="M10.4 5v14" />
-                <path pathLength={100} d="M13.7 5v14" />
-                <path pathLength={100} d="M17 5v14" />
-                <path pathLength={100} className="trama" d="M3.5 12h17" />
-            </g>
-            {/* 3. Ordem de produção: a folha com a dobra e as linhas */}
-            <g className="forma ordem">
-                <path pathLength={100} d="M6.5 3h7.5l3.5 3.5V21h-11z" />
-                <path pathLength={100} d="M14 3v3.5h3.5" />
-                <path pathLength={100} d="M9.5 11.5h5" />
-                <path pathLength={100} d="M9.5 14.5h5" />
-                <path pathLength={100} d="M9.5 17.5h3" />
-            </g>
+            {FORMAS_DA_MARCA.map((forma, k) => (
+                <g key={forma.nome} className={`forma ${forma.nome}`} style={{ "--k": k } as React.CSSProperties}>
+                    {forma.tracos.map((t, i) => (
+                        <path key={i} pathLength={100} d={t.d} className={t.classe} style={{ "--i": i } as React.CSSProperties} />
+                    ))}
+                </g>
+            ))}
         </svg>
     );
 }
@@ -267,7 +278,7 @@ export default function CopilotButton() {
                     title="Assistente PCP OS"
                     className={`pcpos-botao group h-11 items-center rounded-full border border-zinc-800 bg-[#0b0c0f] text-sky-400 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.9)] transition-[border-color,box-shadow,color] duration-300 hover:border-zinc-700 hover:text-sky-300 hover:shadow-[0_8px_30px_-8px_rgba(56,189,248,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70 ${open ? 'hidden' : 'flex'}`}
                 >
-                    <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center">
+                    <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center transition-transform duration-300 ease-out group-hover:scale-110 group-active:scale-95">
                         <MarcaPcpOs tamanho={24} />
                     </span>
                     {/* O nome aparece ao passar o mouse ou focar; parado, fica só a marca */}
