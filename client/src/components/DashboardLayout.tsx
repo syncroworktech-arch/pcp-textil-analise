@@ -34,7 +34,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Mobile Header */}
       <header className="md:hidden flex items-center justify-between p-4 border-b border-zinc-900 bg-[#0a0a0b] z-20 print:hidden">
         <div className="flex items-center gap-3">
-          <img src="/logo-syncrowork.png" alt="Sincrowork" className="h-10 object-contain mix-blend-screen" />
+          <Link href="/app" onClick={() => setSidebarOpen(false)} aria-label="Ir para o Início" title="Ir para o Início" className="cursor-pointer"><img src="/logo-syncrowork.png" alt="Sincrowork" className="h-10 object-contain mix-blend-screen" /></Link>
         </div>
         <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(!sidebarOpen)} className="text-zinc-400 hover:text-white">
           {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -49,7 +49,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         )}
       >
         <div className="p-6 border-b border-zinc-900 hidden md:flex flex-col items-center justify-center h-[120px] relative">
-          <img src="/logo-syncrowork.png" alt="Sincrowork" className="h-24 object-contain opacity-90 drop-shadow-md mix-blend-screen" />
+          <Link href="/app" aria-label="Ir para o Início" title="Ir para o Início" className="cursor-pointer transition-opacity hover:opacity-80"><img src="/logo-syncrowork.png" alt="Sincrowork" className="h-24 object-contain opacity-90 drop-shadow-md mix-blend-screen" /></Link>
         </div>
 
         <ScrollArea className="flex-1 py-6">
