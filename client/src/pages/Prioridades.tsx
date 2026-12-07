@@ -239,7 +239,7 @@ function SortableCardPrioridade({
           <div className="text-xs font-mono text-white/80 uppercase font-bold">
             Máquina <span className="hidden cartao-prioridade-status">· {prioridade.status === "urgente" ? "URGENTE" : "PRIORIDADE"}</span>
           </div>
-          <div className="font-mono font-black text-4xl sm:text-5xl lg:text-6xl text-white drop-shadow-sm cartao-prioridade-nome">
+          <div className="font-mono font-black text-3xl sm:text-5xl lg:text-6xl whitespace-nowrap text-white drop-shadow-sm cartao-prioridade-nome">
             {tearNome}
           </div>
         </div>

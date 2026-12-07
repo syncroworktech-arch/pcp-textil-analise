@@ -54,9 +54,9 @@ export default function ConfiguracoesSeguranca() {
                 <CardDescription>Gerencie a segurança da sua conta e suas senhas de acesso</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="flex items-center justify-between p-4 border-2 border-border/50 bg-[#192E40]/10 rounded-sm mb-8">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-2 border-border/50 bg-[#192E40]/10 rounded-sm mb-8">
                     <div className="flex items-center gap-4">
-                        <div className="bg-[#11AEBF]/10 p-3 rounded-full">
+                        <div className="bg-[#11AEBF]/10 p-3 rounded-full shrink-0">
                             <ShieldCheck className="w-8 h-8 text-[#05F2DB]" />
                         </div>
                         <div>
@@ -66,7 +66,7 @@ export default function ConfiguracoesSeguranca() {
                             </p>
                         </div>
                     </div>
-                    <div className="px-3 py-1 bg-green-900/40 border border-green-500/50 text-green-400 rounded-sm font-mono text-sm font-bold shadow-[0_0_15px_rgba(34,197,94,0.2)]">
+                    <div className="self-start sm:self-auto shrink-0 whitespace-nowrap px-3 py-1 bg-green-900/40 border border-green-500/50 text-green-400 rounded-sm font-mono text-sm font-bold shadow-[0_0_15px_rgba(34,197,94,0.2)]">
                         CONTA ATIVA
                     </div>
                 </div>

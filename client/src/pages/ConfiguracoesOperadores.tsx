@@ -67,15 +67,15 @@ export default function ConfiguracoesOperadores() {
         
         <div className="space-y-3 p-4 bg-[#0D0D0D]/50 border-2 border-border/50 rounded-sm">
           <h3 className="text-sm font-bold text-zinc-200">Registrar Novo Operador</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Input 
               placeholder="Nome do operador..." 
-              className="bg-zinc-950/50 border-zinc-700/50 text-sm max-w-sm" 
+              className="bg-zinc-950/50 border-zinc-700/50 text-base sm:text-sm h-11 sm:h-9 sm:max-w-sm" 
               value={novoOperador} 
               onChange={e => setNovoOperador(e.target.value)} 
             />
             <Button 
-              className="bg-[#11AEBF] hover:bg-[#11AEBF]/80 text-[#0D0D0D] font-bold px-6 shrink-0" 
+              className="bg-[#11AEBF] hover:bg-[#11AEBF]/80 text-[#0D0D0D] font-bold px-6 shrink-0 h-11 sm:h-9" 
               onClick={() => novoOperador.trim() && criarOperador.mutate({ nome: novoOperador.trim() })}
               disabled={criarOperador.isPending || !novoOperador.trim()}
             >
@@ -111,11 +111,11 @@ export default function ConfiguracoesOperadores() {
                     </div>
                   ) : (
                     <>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-zinc-200 ml-1">{op.nome}</span>
+                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                        <span className="font-bold text-zinc-200 ml-1 break-words">{op.nome}</span>
                         <span className="text-[10px] uppercase font-bold tracking-widest text-[#05F2DB] bg-[#05F2DB]/10 px-2 py-1 rounded">Ativo</span>
                       </div>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1 shrink-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                         <Button size="icon" variant="ghost" className="h-8 w-8 text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10" onClick={() => handleEdit(op)}>
                           <Edit2 className="h-4 w-4" />
                         </Button>

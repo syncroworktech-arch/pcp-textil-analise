@@ -9,7 +9,7 @@ import { useOrdens, OrdemProducao } from "@/contexts/OrdensContext";
 import { trpc } from "@/lib/trpc";
 
 import { Download, GripVertical, Printer, Save, Trash2, X, Plus, Copy, ChevronUp, ChevronDown } from "lucide-react";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { alertasDeEntrega } from "@/lib/alertasEntrega";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -238,6 +238,89 @@ export default function ProgramacaoDiaria() {
         atualizarOrdem(ordem.id, updates);
       }
     });
+  };
+
+  // ── Arrastar a linha com o dedo (celular e tablet) ──
+  // O arrastar nativo do navegador não funciona em tela de toque, então aqui o
+  // movimento do dedo é acompanhado à mão. Começa na hora pela alça, ou
+  // segurando o dedo parado sobre a linha por um instante.
+  const moverLinhaRef = useRef(moverLinhaPara);
+  moverLinhaRef.current = moverLinhaPara;
+  const toqueRef = useRef<{ ativo: boolean } | null>(null);
+
+  const iniciarToque = (e: React.TouchEvent, ordemId: number | string, tearId: string, peloPuxador: boolean) => {
+    if (e.touches.length !== 1 || toqueRef.current) return;
+    const origem = e.target as HTMLElement;
+    // Tocar num campo, botão ou lista é para editar, não para arrastar
+    if (!peloPuxador && origem.closest('input, textarea, select, button, [role="button"], [role="combobox"], [data-alca]')) return;
+
+    const linha = origem.closest('tr') as HTMLElement | null;
+    // Quem rola a tela: o primeiro bloco com rolagem vertical acima da linha, ou a janela
+    let rolador: HTMLElement | null = linha?.parentElement || null;
+    while (rolador) {
+      const estilo = getComputedStyle(rolador);
+      if (/(auto|scroll)/.test(estilo.overflowY) && rolador.scrollHeight > rolador.clientHeight + 4) break;
+      rolador = rolador.parentElement;
+    }
+    const rolar = (dy: number) => (rolador ? rolador.scrollBy(0, dy) : window.scrollBy(0, dy));
+
+    const inicio = e.touches[0];
+    const estado = { ativo: false, alvoId: null as string | null, x: inicio.clientX, y: inicio.clientY, timer: 0 };
+    toqueRef.current = estado;
+
+    const ativar = () => {
+      estado.ativo = true;
+      setDraggedItem({ id: ordemId, tearId });
+      document.body.style.userSelect = 'none';
+      try { navigator.vibrate?.(30); } catch { /* sem vibração */ }
+    };
+
+    const encerrar = (soltar: boolean) => {
+      window.clearTimeout(estado.timer);
+      document.removeEventListener('touchmove', aoMover);
+      document.removeEventListener('touchend', aoSoltar);
+      document.removeEventListener('touchcancel', aoCancelar);
+      if (estado.ativo) {
+        document.body.style.userSelect = '';
+        if (soltar && estado.alvoId && String(estado.alvoId) !== String(ordemId)) {
+          moverLinhaRef.current(ordemId, estado.alvoId, tearId);
+        }
+        setDraggedItem(null);
+        setDragOverItem(null);
+      }
+      toqueRef.current = null;
+    };
+
+    const aoMover = (ev: TouchEvent) => {
+      const p = ev.touches[0];
+      if (!p) return;
+      if (!estado.ativo) {
+        // O dedo andou antes de "pegar" a linha: a pessoa está rolando a tela
+        if (Math.hypot(p.clientX - estado.x, p.clientY - estado.y) > 10) encerrar(false);
+        return;
+      }
+      ev.preventDefault(); // a tela não rola enquanto a linha está na mão
+      const sob = document.elementFromPoint(p.clientX, p.clientY)?.closest('tr[data-ordem-id]') as HTMLElement | null;
+      if (sob && sob.dataset.tearId === String(tearId) && sob.dataset.ordemId && sob.dataset.ordemId !== estado.alvoId) {
+        estado.alvoId = sob.dataset.ordemId;
+        setDragOverItem({ id: sob.dataset.ordemId, tearId });
+      }
+      // Perto da borda de cima ou de baixo, a tela acompanha
+      if (p.clientY < 90) rolar(-14);
+      else if (p.clientY > window.innerHeight - 90) rolar(14);
+    };
+    const aoSoltar = (ev: TouchEvent) => {
+      if (estado.ativo && ev.cancelable) ev.preventDefault(); // não abre a edição da célula ao soltar
+      encerrar(true);
+    };
+    const aoCancelar = () => encerrar(false);
+
+    document.addEventListener('touchmove', aoMover, { passive: false });
+    document.addEventListener('touchend', aoSoltar, { passive: false });
+    document.addEventListener('touchcancel', aoCancelar);
+
+    if (peloPuxador) ativar();
+    else estado.timer = window.setTimeout(ativar, 350);
   };
 
   // Extrair valor bruto sem formatação
@@ -705,10 +788,19 @@ export default function ProgramacaoDiaria() {
   return (
     <DashboardLayout>
       <div className="space-y-4 animate-in fade-in duration-500 p-4 print:space-y-0 print:p-0">
+        {/* Aviso enquanto uma linha está sendo arrastada */}
+        {draggedItem && (
+          <div className="fixed top-3 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-lg print:hidden pointer-events-none whitespace-nowrap">
+            Movendo a linha · solte onde ela deve ficar
+          </div>
+        )}
         {/* Cabeçalho para tela */}
         <div className="border-b-2 border-border pb-3 print:hidden">
           <h1 className="text-2xl font-mono font-bold tracking-tight">PROGRAMAÇÃO DIÁRIA</h1>
-          <p className="text-muted-foreground font-mono text-xs mt-1">
+          <p className="text-muted-foreground font-mono text-xs mt-1 sm:hidden">
+            TOQUE NUMA CÉLULA PARA EDITAR · SEGURE O DEDO NUMA LINHA E ARRASTE PARA MUDAR DE LUGAR
+          </p>
+          <p className="text-muted-foreground font-mono text-xs mt-1 hidden sm:block">
             CLIQUE EM QUALQUER CÉLULA PARA EDITAR · ENTER GRAVA · TAB VAI AO PRÓXIMO CAMPO · ARRASTE PELA ALÇA OU USE AS SETAS PARA MUDAR A LINHA DE LUGAR
           </p>
           <p className="text-yellow-500 font-mono text-sm mt-2 font-bold">
@@ -919,13 +1011,17 @@ export default function ProgramacaoDiaria() {
                       {ordensDoTear.map((ordem, idx) => {
                         const isPrimeira = ehPrimeiraDaBoca(ordem, idx, ordensDoTear);
                         const isAzul = deveSerAzul(ordem);
-                        const isDragging = draggedItem?.id === ordem.id;
-                        const isDragOver = dragOverItem?.id === ordem.id;
+                        const isDragging = draggedItem !== null && String(draggedItem.id) === String(ordem.id);
+                        const isDragOver = dragOverItem !== null && String(dragOverItem.id) === String(ordem.id) && !isDragging;
 
                         return (
                           <motion.tr
                             key={ordem.id}
                             id={`ordem-${ordem.id}`}
+                            data-ordem-id={ordem.id}
+                            data-tear-id={tearId}
+                            onTouchStart={(e: React.TouchEvent) => iniciarToque(e, ordem.id, tearId, false)}
+                            onContextMenu={(e: React.MouseEvent) => { if (toqueRef.current) e.preventDefault(); }}
                             draggable={linhaArrastavel === ordem.id}
                             onDragStart={() => handleDragStart(ordem.id, tearId)}
                             onDragEnd={handleDragEnd}
@@ -941,7 +1037,7 @@ export default function ProgramacaoDiaria() {
                                 }
                                 : { scale: 1, backgroundColor: "#ffffff" }
                             }
-                            className={`border-b hover:bg-gray-100 transition-colors ${isDragging ? 'opacity-50 bg-yellow-100' : ''} ${isDragOver ? 'bg-green-100 border-b-4 border-green-500' : ''} ${ordem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (ordem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (ordem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((ordem.status === 'FINALIZADO' || ordem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (ordem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${isPrimeira && idx > 0 ? 'border-t-2 border-t-black' : 'border-b-gray-300'}`}
+                            className={`border-b hover:bg-gray-100 transition-colors ${isDragging ? 'opacity-60 outline outline-2 outline-blue-600' : ''} ${isDragOver ? 'outline outline-4 outline-green-600' : ''} ${ordem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (ordem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (ordem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((ordem.status === 'FINALIZADO' || ordem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (ordem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${isPrimeira && idx > 0 ? 'border-t-2 border-t-black' : 'border-b-gray-300'}`}
                           >
                             <td className="border border-black p-1 text-center print:hidden">
                               <div className="flex items-center justify-center gap-0.5">
@@ -949,8 +1045,10 @@ export default function ProgramacaoDiaria() {
                                   title="Segure e arraste para mudar a linha de lugar"
                                   onMouseDown={() => setLinhaArrastavel(ordem.id)}
                                   onMouseUp={() => setLinhaArrastavel(null)}
-                                  onTouchStart={() => setLinhaArrastavel(ordem.id)}
-                                  className="flex h-7 w-6 cursor-grab items-center justify-center rounded text-black hover:bg-gray-200 active:cursor-grabbing"
+                                  data-alca
+                                  onTouchStart={(e) => iniciarToque(e, ordem.id, tearId, true)}
+                                  style={{ touchAction: 'none' }}
+                                  className="flex h-9 w-8 sm:h-7 sm:w-6 cursor-grab items-center justify-center rounded text-black hover:bg-gray-200 active:cursor-grabbing"
                                 >
                                   <GripVertical className="h-4 w-4" />
                                 </span>

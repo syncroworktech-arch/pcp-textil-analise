@@ -41,8 +41,8 @@ export default function ConfiguracoesPerfil() {
                 <CardDescription>Gerencie suas informações pessoais e de contato.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="flex items-center gap-6 mb-8 p-4 bg-[#192E40]/10 rounded-sm border border-[#11AEBF]/15">
-                    <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center">
+                <div className="flex items-center gap-4 sm:gap-6 mb-8 p-4 bg-[#192E40]/10 rounded-sm border border-[#11AEBF]/15">
+                    <div className="w-14 h-14 sm:w-20 sm:h-20 shrink-0 rounded-full bg-primary/10 border-2 border-primary flex items-center justify-center">
                         <span className="text-4xl font-mono font-bold text-primary">
                             {name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || "U"}
                         </span>
