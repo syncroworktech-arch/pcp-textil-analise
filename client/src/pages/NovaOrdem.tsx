@@ -7,7 +7,7 @@ import { useOrdens } from '@/contexts/OrdensContext';
 import { useProdutos } from '@/contexts/ProdutosContext';
 import { calcularDataSaidaPorHoras } from '@/lib/dateUtils';
 import { getTodosTeares, calcularTempoProducao } from "@/data/teares";
-import { AlertCircle, Camera, CheckCircle2, ChevronDown, GraduationCap, History, Loader2, Plus, ScanLine, Search, Upload, X, Zap, RotateCcw } from "lucide-react";
+import { AlertCircle, Camera, CheckCircle2, ChevronDown, GraduationCap, History, Loader2, Plus, ScanLine, Search, Upload, X, Zap, RotateCcw, Lightbulb } from "lucide-react";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { calcularDistribuicaoBocas, dividirMetrosPorBocas } from "@/lib/bocasDistribution";
@@ -1209,53 +1209,64 @@ export default function NovaOrdem() {
           {recomendacao && (
             <div className="lg:col-span-3 space-y-4">
               {/* Tear Recomendado */}
-              <Card className="border-2 border-green-500 bg-[#05F2DB]/10">
-                <CardHeader className="bg-[#11AEBF]/10 border-b-2 border-[#11AEBF] p-3 md:p-4">
-                  <CardTitle className="font-mono text-base md:text-lg text-[#05F2DB] flex items-center gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-[#05F2DB]" />
-                    TEAR RECOMENDADO
-                  </CardTitle>
+              <Card className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/60 p-0 gap-0 shadow-sm">
+                <CardHeader className="flex flex-row items-center gap-3 border-b border-zinc-800 bg-zinc-900/50 p-4 sm:px-6">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 ring-1 ring-emerald-500/30">
+                    <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Tear recomendado</p>
+                    <CardTitle className="truncate text-lg font-bold leading-tight text-zinc-100 sm:text-xl">
+                      {tearSelecionado ? ((tearSelecionado as any).nome || `Tear ${(tearSelecionado as any).numero}`) : 'Escolha um tear'}
+                    </CardTitle>
+                  </div>
+                  {recomendacao.confianca !== undefined && (
+                    <div className="ml-auto shrink-0 text-right">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Confiança</p>
+                      <p className="text-lg font-bold leading-tight text-zinc-100">{recomendacao.confianca}%</p>
+                    </div>
+                  )}
                 </CardHeader>
-                <CardContent className="pt-6 space-y-4">
+                <CardContent className="space-y-5 p-4 sm:p-6">
                   {/* Reposição sem tear com o produto montado */}
                   {recomendacao.semTearParaReposicao && tipoProducao === 'REPOSICAO' && (
-                    <div role="alert" className="flex flex-col gap-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
-                      <div className="flex gap-2.5">
+                    <div role="alert" className="rounded-lg border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-4">
+                      <div className="flex gap-3">
                         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
-                        <div>
-                          <p className="text-sm font-semibold text-amber-100">Não há onde repor este produto</p>
-                          <p className="mt-1 text-sm text-amber-200/90">
-                            Nenhum tear está com {formData.referencia} na largura {formData.largura} mm montado.
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-amber-300">Não há onde repor este produto</p>
+                          <p className="mt-1 text-sm leading-relaxed text-zinc-300">
+                            Nenhum tear está com <strong className="font-semibold text-zinc-100">{formData.referencia}</strong> na largura <strong className="font-semibold text-zinc-100">{formData.largura} mm</strong> montado.
                             Reposição só entra em tear que já está com a mesma referência e largura. O tear abaixo é a melhor opção para montar.
                           </p>
+                          <button
+                            type="button"
+                            onClick={() => { setTipoProducao('MONTAGEM'); analisarOrdem('MONTAGEM'); }}
+                            className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-md bg-amber-500 px-4 text-sm font-semibold text-black transition-colors hover:bg-amber-400 sm:w-auto"
+                          >
+                            Mudar para montagem
+                          </button>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => { setTipoProducao('MONTAGEM'); analisarOrdem('MONTAGEM'); }}
-                        className="self-start rounded-md bg-amber-500 px-3.5 py-2 text-sm font-semibold text-black transition-colors hover:bg-amber-400"
-                      >
-                        Mudar para montagem
-                      </button>
                     </div>
                   )}
 
                   {/* Reposição que não cumpre o prazo */}
                   {recomendacao.prazoAtendido === false && tipoProducao === 'REPOSICAO' && (
-                    <div role="alert" className="flex gap-2.5 rounded-lg border border-rose-500/50 bg-rose-500/10 p-4">
+                    <div role="alert" className="flex gap-3 rounded-lg border border-rose-500/40 border-l-4 border-l-rose-500 bg-rose-500/10 p-4">
                       <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
-                      <p className="text-sm text-rose-100">
-                        <span className="font-semibold">A data de entrega não fecha.</span> Mesmo usando todas as bocas que estão com o produto, não dá para terminar antes da entrega. Veja o detalhe abaixo.
+                      <p className="text-sm leading-relaxed text-zinc-300">
+                        <span className="font-semibold text-rose-300">A data de entrega não fecha.</span> Mesmo usando todas as bocas que estão com o produto, não dá para terminar antes da entrega. Veja o detalhe abaixo.
                       </p>
                     </div>
                   )}
 
                   {/* Produção acima de 6 horas com as bocas escolhidas */}
                   {horasProducao > 6.01 && (
-                    <div role="alert" className="flex gap-2.5 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
+                    <div role="alert" className="flex gap-3 rounded-lg border border-amber-500/40 border-l-4 border-l-amber-500 bg-amber-500/10 p-4">
                       <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
-                      <p className="text-sm text-amber-100">
-                        <span className="font-semibold">Produção de {horasProducao.toFixed(1).replace('.', ',')} horas.</span>{' '}
+                      <p className="text-sm leading-relaxed text-zinc-300">
+                        <span className="font-semibold text-amber-300">Produção de {horasProducao.toFixed(1).replace('.', ',')} horas.</span>{' '}
                         A meta é de 3 a 6 horas por programação.{' '}
                         {recomendacao.horasForaDaFaixa
                           ? 'Não há bocas suficientes neste tear para chegar na meta.'
@@ -1265,39 +1276,45 @@ export default function NovaOrdem() {
                   )}
 
                   {/* Motivo da Recomendação */}
-                  {recomendacao && (
-                    <div className="p-3 bg-[#0D0D0D]/50 border-l-4 border-primary/50 rounded">
-                      <p className="font-mono text-sm text-blue-300">
-                        <strong>💡 Por quê:</strong> {recomendacao.motivo}
-                      </p>
-                      {recomendacao.motivosDetalhados && recomendacao.motivosDetalhados.length > 1 && (
-                        <div className="mt-2 space-y-1">
-                          {recomendacao.motivosDetalhados.slice(1).map((m: string, i: number) => (
-                            <p key={i} className="font-mono text-xs text-blue-400">• {m}</p>
-                          ))}
+                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+                    <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+                      <Lightbulb className="h-4 w-4" /> Por que este tear
+                    </p>
+                    <p className="mt-2 text-sm font-medium leading-relaxed text-zinc-100">{recomendacao.motivo}</p>
+                    {recomendacao.motivosDetalhados && recomendacao.motivosDetalhados.length > 1 && (
+                      <ul className="mt-3 space-y-1.5">
+                        {recomendacao.motivosDetalhados.slice(1).map((m: string, i: number) => (
+                          <li key={i} className="flex gap-2 text-[13px] leading-snug text-zinc-400">
+                            <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-zinc-500" />
+                            <span>{m}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {(recomendacao.sequenciaRecomendada || (recomendacao.bocasRecomendadas && recomendacao.bocasRecomendadas.length > 0)) && (
+                      <div className="mt-3 flex flex-wrap gap-2 border-t border-zinc-800 pt-3">
+                        {recomendacao.sequenciaRecomendada && (
+                          <span className="rounded-md border border-zinc-800 bg-zinc-950/60 px-2.5 py-1 text-xs font-medium text-zinc-300">
+                            {recomendacao.sequenciaRecomendada}
+                          </span>
+                        )}
+                        {recomendacao.bocasRecomendadas && recomendacao.bocasRecomendadas.length > 0 && (
+                          <span className="rounded-md border border-zinc-800 bg-zinc-950/60 px-2.5 py-1 text-xs font-medium text-zinc-300">
+                            Bocas (do meio para fora): <strong className="font-semibold text-zinc-100">{recomendacao.bocasRecomendadas.join(' → ')}</strong>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {recomendacao.confianca !== undefined && (
+                      <div className="mt-3 flex items-center gap-3">
+                        <span className="text-xs text-zinc-500">Confiança da IA</span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800">
+                          <div className="h-full rounded-full bg-sky-500" style={{ width: `${Math.max(0, Math.min(100, recomendacao.confianca))}%` }} />
                         </div>
-                      )}
-                      {recomendacao.sequenciaRecomendada && (
-                        <p className="font-mono text-xs text-blue-700 mt-2">
-                          📋 {recomendacao.sequenciaRecomendada}
-                        </p>
-                      )}
-                      {recomendacao.confianca !== undefined && (
-                        <div className="mt-2 flex items-center gap-2">
-                          <span className="font-mono text-xs text-blue-400">Confiança IA:</span>
-                          <div className="flex-1 bg-primary/15 rounded-full h-2 max-w-32">
-                            <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${Math.min(100, recomendacao.confianca)}%` }} />
-                          </div>
-                          <span className="font-mono text-xs font-bold text-blue-400">{recomendacao.confianca}%</span>
-                        </div>
-                      )}
-                      {recomendacao.bocasRecomendadas && recomendacao.bocasRecomendadas.length > 0 && (
-                        <p className="font-mono text-xs text-blue-700 mt-2">
-                          🔧 Bocas (meio→fora): {recomendacao.bocasRecomendadas.join(' → ')}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                        <span className="text-xs font-semibold text-zinc-300">{recomendacao.confianca}%</span>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Seleção de Tear */}
                   <div>
@@ -1318,10 +1335,10 @@ export default function NovaOrdem() {
 
                   {/* Informações do Tear */}
                   {tearSelecionado && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">BOCAS DISPONÍVEIS</Label>
-                        <p className="font-mono text-lg md:text-base">{tearSelecionado.bocas}</p>
+                        <p className="mt-1.5 flex h-11 items-center rounded-sm border border-zinc-800 bg-zinc-900/50 px-3 text-base font-semibold text-zinc-100">{tearSelecionado.bocas}</p>
                       </div>
                       <div>
                         <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">BOCAS A USAR</Label>
@@ -1331,7 +1348,7 @@ export default function NovaOrdem() {
                           max={tearSelecionado.bocas}
                           value={bocasEditadas || ''}
                           onChange={(e) => handleBocasChange(parseInt(e.target.value) || 1)}
-                          className="brutalist-input text-sm md:text-base h-10 md:h-9"
+                          className="brutalist-input mt-1.5 !h-11 text-base"
                         />
                       </div>
                     </div>
@@ -1340,11 +1357,11 @@ export default function NovaOrdem() {
                   {/* Ajuste manual mantido na reanálise */}
                   {ajusteMantido && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-3">
-                      <p className="text-sm text-sky-100">{ajusteMantido}</p>
+                      <p className="text-sm text-zinc-200">{ajusteMantido}</p>
                       <button
                         type="button"
                         onClick={() => analisarOrdem(undefined, true)}
-                        className="rounded-md border border-sky-400/60 px-3 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-sky-500/20"
+                        className="rounded-md border border-sky-500/50 px-3 py-1.5 text-xs font-semibold text-sky-400 transition-colors hover:bg-sky-500/15"
                       >
                         Usar a sugestão da IA
                       </button>
@@ -1352,16 +1369,16 @@ export default function NovaOrdem() {
                   )}
 
                   {/* Cálculos */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">HORAS DE PRODUÇÃO</Label>
-                      <p className="font-mono text-sm md:text-base bg-[#0D0D0D]/50 text-[#05F2DB] font-bold p-3 rounded-sm border border-[#11AEBF]/15 shadow-inner">
-                        {horasProducao.toFixed(2)} h
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 sm:p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Horas de produção</p>
+                      <p className={`mt-1 text-lg font-bold xl:text-2xl ${horasProducao > 6.01 ? 'text-amber-300' : 'text-zinc-100'}`}>
+                        {horasProducao.toFixed(2).replace('.', ',')} <span className="text-sm font-medium text-zinc-500">h</span>
                       </p>
                     </div>
-                    <div>
-                      <Label className="text-[12px] font-semibold uppercase tracking-wider text-zinc-400">DATA SAÍDA ESTIMADA</Label>
-                      <p className="font-mono text-sm md:text-base bg-yellow-500/10 text-yellow-500 font-bold p-3 rounded-sm border border-yellow-500/15 shadow-inner">
+                    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 sm:p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Saída estimada</p>
+                      <p className="mt-1 text-lg font-bold text-zinc-100 xl:text-2xl">
                         {dataSaidaCalculada ? dataSaidaCalculada.split('-').reverse().join('/') : 'Calculando...'}
                       </p>
                     </div>
@@ -1370,20 +1387,21 @@ export default function NovaOrdem() {
                   <button
                     onClick={confirmarProgramacao}
                     disabled={ordemConfirmada}
-                    className="w-full px-4 py-3 md:py-2 bg-[#05F2DB]/100 text-white font-mono font-bold text-sm md:text-base border-2 border-green-700 hover:bg-green-600 transition disabled:opacity-50 h-12 md:h-10 flex items-center justify-center"
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 sm:text-base"
                   >
-                    {ordemConfirmada ? '✓ CONFIRMADA' : 'CONFIRMAR PROGRAMAÇÃO'}
+                    <CheckCircle2 className="h-5 w-5" />
+                    {ordemConfirmada ? 'Programação confirmada' : 'Confirmar programação'}
                   </button>
                 </CardContent>
               </Card>
 
               {/* Preview da Programação */}
               {tearSelecionado && bocasEditadas && (
-                <Card className="border-2 border-primary/50 bg-[#0D0D0D]/50">
-                  <CardHeader className="bg-primary/10 border-b-2 border-primary/50">
-                    <CardTitle className="font-mono text-base">PREVIEW - PROGRAMAÇÃO DA MÁQUINA</CardTitle>
+                <Card className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/60 p-0 gap-0 shadow-sm">
+                  <CardHeader className="border-b border-zinc-800 bg-zinc-900/50 p-4 sm:px-6">
+                    <CardTitle className="text-sm font-semibold uppercase tracking-wider text-zinc-200">Prévia · Programação da máquina</CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-6">
+                  <CardContent className="p-4 sm:p-6">
                     <div className="overflow-x-auto">
                       <table className="paleta-original w-full text-xs font-mono border-collapse bg-white text-black border-2 border-black">
                         <thead>
@@ -1456,8 +1474,8 @@ export default function NovaOrdem() {
                         </tbody>
                       </table>
                     </div>
-                    <div className="mt-4 p-3 bg-primary/10 border border-primary/50 rounded">
-                      <p className="font-mono text-xs">
+                    <div className="mt-4 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+                      <p className="font-mono text-xs text-zinc-200">
                         <strong>RESUMO:</strong> {bocasDistribuidasEfetivas.length} boca(s) | {totalMetrosDigitado.toLocaleString('pt-BR')} metros | {horasProducao.toFixed(2)} horas | Saída: {dataSaidaCalculada ? dataSaidaCalculada.split('-').reverse().join('/') : ''}
                       </p>
                       <p className={`font-mono text-xs mt-1.5 ${somaDiferenteDoTotal ? 'text-amber-300 font-bold' : 'text-zinc-400'}`}>
@@ -1473,11 +1491,11 @@ export default function NovaOrdem() {
 
               {/* Preview da Montagem */}
               {tearSelecionado && bocasEditadas && tipoProducao === 'MONTAGEM' && (
-                <Card className="border-2 border-indigo-500/50 bg-[#0D0D0D]/50 mt-4">
-                  <CardHeader className="bg-indigo-500/10 border-b-2 border-indigo-500/50">
-                    <CardTitle className="font-mono text-base text-indigo-400">PREVIEW - PLANILHA DE MONTAGEM</CardTitle>
+                <Card className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/60 p-0 gap-0 shadow-sm mt-4">
+                  <CardHeader className="border-b border-zinc-800 bg-zinc-900/50 p-4 sm:px-6">
+                    <CardTitle className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-200"><span className="h-2 w-2 rounded-full bg-indigo-500" />Prévia · Planilha de montagem</CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-6">
+                  <CardContent className="p-4 sm:p-6">
                     <div className="overflow-x-auto">
                       <table className="paleta-original w-full text-xs font-mono border-collapse bg-white text-black border-2 border-black">
                         <thead>
