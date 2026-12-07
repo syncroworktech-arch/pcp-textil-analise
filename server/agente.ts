@@ -41,6 +41,13 @@ const diaIso = (d: Date | string | null | undefined) => {
 };
 export const hojeEmSaoPaulo = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+/** Data e hora de São Paulo, ex.: "07/12 15:42" */
+const horaLocal = (v: unknown): string | null => {
+  if (!v) return null;
+  const d = new Date(v as any);
+  if (isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d).replace(",", "");
+};
 const STATUS_ENCERRADOS = ["CONCLUÍDO", "FINALIZADO", "CANCELADA"];
 const ativa = (status: string | null | undefined) => !STATUS_ENCERRADOS.includes(String(status || ""));
 
@@ -88,7 +95,7 @@ async function carregarEntidade(entidade: Entidade, userId: number): Promise<Lin
           tipoProducao: o.tipoProducao, ativa: ativa(o.status),
           atrasada: ativa(o.status) && entrega !== null && entrega < hoje,
           dataEntrada: diaIso(o.dataEntrada), dataSaida: diaIso(o.dataSaida), dataEntrega: entrega,
-          criadaEm: diaIso(o.createdAt), atualizadaEm: diaIso(o.updatedAt),
+          criadaEm: diaIso(o.createdAt), criadaAs: horaLocal(o.createdAt), atualizadaEm: diaIso(o.updatedAt),
           anotacoes: o.observacoes, instrucoesProgramacao: o.instrucoesProgramacao,
         };
       });
@@ -257,6 +264,12 @@ export async function consultarDados(args: any, userId: number) {
     });
   }
 
+  // Sem ordem pedida: em aberto primeiro e, dentro disso, o que foi lançado por último.
+  // Assim uma ordem recém-programada nunca fica escondida atrás do limite de linhas.
+  if (!args.ordenarPor?.campo && linhas.length > 0 && typeof linhas[0].id === "number") {
+    linhas = [...linhas].sort((a, b) => Number(b.ativa ?? false) - Number(a.ativa ?? false) || b.id - a.id);
+  }
+
   const limite = Math.min(200, Math.max(1, Number(args.limite) || 50));
   let saida = linhas.slice(0, limite);
   if (Array.isArray(args.campos) && args.campos.length > 0) {
@@ -264,7 +277,7 @@ export async function consultarDados(args: any, userId: number) {
     saida = saida.map(l => Object.fromEntries(Object.entries(l).filter(([k]) => manter.has(k))));
   }
   return {
-    success: true, entidade, totalNoSistema, encontradas, mostrando: saida.length,
+    success: true, entidade, lidoDoBancoEm: new Date().toISOString(), totalNoSistema, encontradas, mostrando: saida.length,
     ...(encontradas > saida.length ? { aviso: `Há ${encontradas - saida.length} registro(s) além do limite. Refine os filtros, agrupe ou aumente o limite.` } : {}),
     metrosSomados: linhas.reduce((s, l) => s + (Number(l.metros) || 0), 0) || undefined,
     linhas: saida,
@@ -943,6 +956,30 @@ const NOMES_DAS_TELAS: Record<string, string> = {
   "/paradas": "Controle de Paradas", "/config": "Configurações", "/analise": "Tutorial",
 };
 
+/**
+ * Lista compacta das ordens em aberto, uma linha por OP em cada tear, da mais nova para a mais antiga.
+ * Vai no contexto de TODA mensagem, lida do banco na hora: é assim que o assistente enxerga
+ * uma ordem programada segundos antes, mesmo no meio de uma conversa antiga.
+ */
+export function listaDeOrdensAtivas(ativas: Record<string, any>[], maximo = 70): string {
+  const grupos = new Map<string, { op: string; cliente: string; referencia: string; tear: string; bocas: number[]; metros: number; status: Set<string>; entrega: string | null; criada: string | null; ultimoId: number }>();
+  for (const o of ativas) {
+    const chave = `${o.tear}|${o.op}`;
+    const g = grupos.get(chave) || { op: String(o.op), cliente: o.cliente || "-", referencia: o.referencia || "-", tear: o.tear || "sem tear", bocas: [] as number[], metros: 0, status: new Set<string>(), entrega: o.dataEntrega, criada: o.criadaAs ?? null, ultimoId: 0 };
+    if (o.boca) g.bocas.push(o.boca);
+    g.metros += Number(o.metros) || 0;
+    g.status.add(String(o.status));
+    g.ultimoId = Math.max(g.ultimoId, Number(o.id) || 0);
+    grupos.set(chave, g);
+  }
+  const lista = Array.from(grupos.values()).sort((a, b) => b.ultimoId - a.ultimoId);
+  if (lista.length === 0) return "- Nenhuma ordem em aberto.";
+  const linhas = lista.slice(0, maximo).map(g =>
+    `- OP ${g.op} · ${g.cliente} · ${g.referencia} · ${g.tear} · ${g.bocas.length ? `bocas ${g.bocas.sort((a, b) => a - b).join(",")}` : "sem boca"} · ${g.metros} m · ${Array.from(g.status).join("/")}${g.entrega ? ` · entrega ${g.entrega}` : ""}${g.criada ? ` · programada em ${g.criada}` : ""}`);
+  if (lista.length > maximo) linhas.push(`- (mais ${lista.length - maximo} OP(s) em aberto, mais antigas: consulte para ver)`);
+  return linhas.join("\n");
+}
+
 export async function montarInstrucoes(userId: number, pagina?: string): Promise<string> {
   const hoje = hojeEmSaoPaulo();
   const [empresa, teares, ordens, montagens, produtos, operadores, diagnostico] = await Promise.all([
@@ -955,6 +992,7 @@ export async function montarInstrucoes(userId: number, pagina?: string): Promise
   const pontos = (diagnostico?.alertas || []).filter(a => a.nivel !== "informativo").slice(0, 6);
   const ativas = ordens.filter(o => o.ativa);
   const atrasadas = ativas.filter(o => o.atrasada);
+  const ordensAgora = listaDeOrdensAtivas(ativas);
   const diaDaSemana = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long" }).format(new Date());
 
   return `Você é o PCP OS, o assistente de IA da produção de uma fábrica têxtil (elásticos e fitas). Você trabalha junto com o PCP: busca e organiza qualquer dado do sistema e executa ações nele.
@@ -979,6 +1017,8 @@ COMO TRABALHAR
 7. Para atualizar ou remover um registro específico, descubra o id com consultar_dados. Nunca mostre ids ao usuário.
 8. Depois de executar uma ação, confira o resultado devolvido. Se a ação mexe em prazo ou em fila, diga o efeito (ex.: nova saída prevista, o que ficou atrás).
 9. Se faltar dado para programar uma ordem, peça só o que falta, de uma vez. Não peça o que o cadastro do produto já tem (largura, cor, velocidade).
+11. O usuário mexe no sistema enquanto conversa com você (programa ordem, troca status, move de tear). Por isso: o que vale é a lista "ORDENS EM ABERTO AGORA" abaixo e o que as ferramentas devolverem NESTA resposta. Resultados de consultas de mensagens anteriores e o que você mesmo disse antes podem estar velhos: nunca os use para afirmar que algo existe, não existe ou está em tal situação.
+12. Nunca diga que não achou uma ordem sem conferir a lista "ORDENS EM ABERTO AGORA" e sem consultar de novo. "A ordem que acabei de programar", "a última", "a nova" = a primeira da lista (a mais recente), ou a mais recente do tear citado. Se o usuário der o tear e não a OP, ache a OP pela lista. Ao mudar status, use o número da OP exatamente como está na lista.
 10. Se o usuário pedir algo que o sistema não faz ou um dado que não existe, diga isso em uma frase e ofereça o mais próximo que dá para fazer.
 
 AÇÕES COM CONFIRMAÇÃO
@@ -1003,6 +1043,10 @@ Empresa: ${empresa[0]?.nomeEmpresa || "não configurada"} · ${empresa[0]?.horas
 Teares (${teares.length}): ${teares.map(t => `${t.nome} ${t.bocasOcupadas}/${t.bocas} bocas${t.parada ? ` PARADO (${t.motivoDaParada})` : ""}`).join("; ") || "nenhum"}.
 Ordens ativas: ${ativas.length} (${ativas.filter(o => o.status === "EM PRODUÇÃO").length} em produção, ${ativas.filter(o => o.status === "AGUARDANDO").length} aguardando) · ${ativas.reduce((s, o) => s + o.metros, 0)} m na fila · ${atrasadas.length} atrasada(s) · ${ativas.filter(o => o.dataEntrega === hoje).length} com entrega hoje.
 Montagens na fila: ${montagens.filter(m => m.ativa).length}.
+
+ORDENS EM ABERTO AGORA (lidas do banco às ${hora}, da mais recente para a mais antiga; uma linha por OP em cada tear)
+${ordensAgora}
+
 Produtos cadastrados: ${produtos.map(p => `${p.referencia} (${p.metrosPorHora || "?"} m/h)`).join(", ") || "nenhum"}.
 Operadores: ${operadores.filter(o => o.ativo !== false).map(o => o.nome).join(", ") || "nenhum"}.`;
 }
@@ -1049,10 +1093,12 @@ export async function rodarAgente(userId: number, mensagensDoUsuario: any[], pag
   const pendentes = ferramentasComPreviaPendente(limpas);
   // Resultados antigos de consulta podem ser grandes: encurta os de turnos anteriores
   const ultimoUsuario = limpas.map(m => m.role).lastIndexOf("user");
-  const historico = limpas.map((m, i) =>
-    m.role === "tool" && i < ultimoUsuario && typeof m.content === "string" && m.content.length > 1800
-      ? { ...m, content: m.content.slice(0, 1800) + " …[resultado antigo encurtado]" }
-      : m);
+  const AVISO_ANTIGO = " [CONSULTA DE MENSAGEM ANTERIOR: pode estar desatualizada. Consulte de novo antes de afirmar ou alterar algo.]";
+  const historico = limpas.map((m, i) => {
+    if (m.role !== "tool" || i >= ultimoUsuario || typeof m.content !== "string") return m;
+    const texto = m.content.length > 1800 ? m.content.slice(0, 1800) + " …[resultado antigo encurtado]" : m.content;
+    return { ...m, content: texto + AVISO_ANTIGO };
+  });
 
   // O anexo entra só na última fala do usuário, como imagem ou PDF para o modelo ler
   if (anexo && ultimoUsuario >= 0) {

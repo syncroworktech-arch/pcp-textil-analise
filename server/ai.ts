@@ -302,26 +302,56 @@ export async function executeToolCall(toolCall: any, userId: number) {
     const name = toolCall.function.name;
 
     try {
+        // Deixa a OP comparável: sem "OP", sem espaços, sem acento, minúscula
+        const normalizarOp = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase().replace(/^\s*(op|ordem)\s*[:#nº°.-]*\s*/i, "").replace(/\s+/g, "").trim();
+        const encerrada = (s: unknown) => ["CONCLUÍDO", "FINALIZADO", "CANCELADA"].includes(String(s || ""));
+
         const resolveOrdem = async (op_ou_id: string | number) => {
             if (!op_ou_id) return undefined;
+            // Lê do banco NESTE instante: uma ordem programada há poucos segundos já aparece aqui
             const ordens = await getOrdensPorUsuario(userId);
             const str = String(op_ou_id).trim();
-            
-            // Busca TODAS as ordens com a OP informada (todas as bocas)
+            const alvo = normalizarOp(str);
+
+            // 1) OP igual (todas as bocas), ignorando maiúsculas, espaços e o prefixo "OP"
             let matching = ordens.filter(o => String(o.op) === str);
-            
-            // Se não encontrou por OP, tenta achar a ordem específica pelo ID
+            if (matching.length === 0 && alvo) matching = ordens.filter(o => normalizarOp(o.op) === alvo);
+
+            // 2) Id da linha
             if (matching.length === 0) {
                 const byId = ordens.find(o => String(o.id) === str);
                 if (byId) matching = [byId];
             }
-            
+
+            // 3) OP parecida (ex.: "18340" para "18340-A"), só se apontar para UMA única OP em aberto
+            if (matching.length === 0 && alvo.length >= 3) {
+                const parecidas = ordens.filter(o => !encerrada(o.status) && normalizarOp(o.op).includes(alvo));
+                if (new Set(parecidas.map(o => normalizarOp(o.op))).size === 1) matching = parecidas;
+            }
+
             return matching.length > 0 ? matching : undefined;
+        };
+
+        /** Quando a OP não é achada: devolve as OPs em aberto, para o assistente se corrigir em vez de desistir */
+        const opsEmAberto = async () => {
+            const [ordens, maquinas] = await Promise.all([getOrdensPorUsuario(userId), getMaquinasPorUsuario(userId)]);
+            const vistas = new Map<string, string>();
+            [...ordens].sort((a, b) => b.id - a.id).filter(o => !encerrada(o.status)).forEach(o => {
+                const chave = `${o.op}|${o.maquinaId}`;
+                if (!vistas.has(chave)) vistas.set(chave, `OP ${o.op} (${o.cliente || "-"}, ${maquinas.find(m => m.id === o.maquinaId)?.nome || "sem tear"}, ${o.status})`);
+            });
+            return Array.from(vistas.values()).slice(0, 40);
         };
 
         if (name === "atualizar_status_ordem") {
             const ordens = await resolveOrdem(args.op_ou_id || args.ordemId);
-            if (!ordens) return { success: false, message: `Ordem ou OP '${args.op_ou_id || args.ordemId}' não encontrada.` };
+            if (!ordens) return {
+                success: false,
+                message: `Não existe OP '${args.op_ou_id || args.ordemId}' com esse número exato.`,
+                opsEmAbertoAgora: await opsEmAberto(),
+                instrucao: "Confira na lista acima (lida do banco agora) qual é a OP que o usuário quis dizer e tente de novo com o número exato. Só diga que não achou se ela realmente não estiver na lista.",
+            };
 
             await Promise.all(ordens.map(o => atualizarOrdem(o.id, {
                 status: args.novoStatus
