@@ -108,3 +108,6 @@ temp/
 
 # Vercel
 .vercel/
+
+# Variáveis para colar na Vercel (contém segredos)
+.env.vercel

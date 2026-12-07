@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { trpc } from '@/lib/trpc';
+import { useAuth } from '@/_core/hooks/useAuth';
 
 export interface Produto {
   id?: number;
@@ -30,7 +31,9 @@ export function ProdutosProvider({ children }: { children: React.ReactNode }) {
   const [produtos, setProdutos] = useState<Record<string, Produto>>({});
 
   const [carregando, setCarregando] = useState(true);
-  const { data: produtosBD } = trpc.produtos.listar.useQuery();
+  // Só busca os produtos com o usuário logado
+  const { isAuthenticated } = useAuth();
+  const { data: produtosBD } = trpc.produtos.listar.useQuery(undefined, { enabled: isAuthenticated });
 
   // Sincronizar produtos do banco de dados com o estado local
   useEffect(() => {

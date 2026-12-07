@@ -8,7 +8,14 @@ import App from "./App";
 import { getLoginUrl } from "./const";
 import "./index.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Sem login não adianta tentar de novo
+      retry: (falhas, erro) => !(erro instanceof TRPCClientError && erro.message === UNAUTHED_ERR_MSG) && falhas < 3,
+    },
+  },
+});
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError)) return;
@@ -17,6 +24,11 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
   const isUnauthorized = error.message === UNAUTHED_ERR_MSG;
 
   if (!isUnauthorized) return;
+
+  // Nas páginas públicas (início, login, cadastro) não há para onde mandar:
+  // recarregar ali faria a tela de login ficar se atualizando sem parar.
+  const caminho = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (["/", "/login", "/register"].includes(caminho)) return;
 
   window.location.href = getLoginUrl();
 };

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { trpc } from '@/lib/trpc';
 import { toast } from 'sonner';
+import { useAuth } from '@/_core/hooks/useAuth';
 
 export interface OrdemProducao {
   id: number | string; // number do banco, string para compatibilidade temporária
@@ -87,7 +88,12 @@ export function OrdensProvider({ children }: { children: React.ReactNode }) {
 
   // tRPC hooks
   const utils = trpc.useUtils();
-  const { data: ordensDb, isLoading, refetch } = trpc.ordens.listar.useQuery(undefined, { refetchInterval: 2500 });
+  // Só busca as ordens com o usuário logado (nas páginas públicas, como o login, não há sessão)
+  const { isAuthenticated } = useAuth();
+  const { data: ordensDb, isLoading, refetch } = trpc.ordens.listar.useQuery(undefined, {
+    enabled: isAuthenticated,
+    refetchInterval: isAuthenticated ? 2500 : false,
+  });
 
   const criarOrdemMutation = trpc.ordens.criar.useMutation({
     onSuccess: () => {
