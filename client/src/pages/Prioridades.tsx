@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { imprimirPagina } from '@/lib/imprimir';
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
 import { Printer, GripVertical, Trash2, Check, Plus } from "lucide-react";
@@ -519,7 +520,7 @@ export default function Prioridades() {
           </div>
 
           <Button
-            onClick={() => window.print()}
+            onClick={() => imprimirPagina()}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-mono font-bold h-12 px-6 shadow-sm"
           >
             <Printer className="w-5 h-5" />

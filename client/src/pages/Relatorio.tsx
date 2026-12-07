@@ -1,6 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { imprimirPagina } from '@/lib/imprimir';
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -515,8 +516,7 @@ export default function Relatorio() {
       
       const doc = await gerarWordRelatorio(ordensFormatadas, tearsSelecionados.map(String));
       const nomeArquivo = `Relatorio-${new Date().toISOString().split('T')[0]}.docx`;
-      window.print();
-      toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
+      imprimirPagina();
     } catch (error) {
       console.error('Erro ao gerar Word:', error);
       toast.error('Erro ao gerar relatório');
@@ -592,8 +592,7 @@ export default function Relatorio() {
                 <Button
                   onClick={async () => {
                     // Abrir visualização de impressão diretamente
-                    window.print();
-                    toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
+                    imprimirPagina();
                   }}
                   className="brutalist-btn h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold ml-auto"
                 >

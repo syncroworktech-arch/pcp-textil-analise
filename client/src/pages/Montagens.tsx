@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { imprimirPagina } from '@/lib/imprimir';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Copy, Trash2, Download, Printer, GripVertical, Save, Play, Pause, RotateCw, CheckCircle2, Clock } from "lucide-react";
 import React, { useState, useEffect, useCallback, Fragment } from "react";
@@ -843,8 +844,7 @@ export default function Montagens() {
           <Button
             onClick={() => {
               // Abrir visualização de impressão diretamente
-              window.print();
-              toast.success('Visualização de impressão aberta - Use Ctrl+P para imprimir');
+              imprimirPagina();
             }}
             variant="outline"
             size="sm"
