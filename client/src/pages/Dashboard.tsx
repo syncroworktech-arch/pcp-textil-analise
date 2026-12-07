@@ -6,6 +6,8 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ComposedChar
 import { useOrdens } from "@/contexts/OrdensContext";
 import { trpc } from "@/lib/trpc";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import KanbanOrdens, { type GrupoDeOrdem, type ColunaId } from "@/components/KanbanOrdens";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { startOfDay, endOfDay, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear, format } from "date-fns";
@@ -93,7 +95,7 @@ export default function Dashboard() {
     };
   }, [periodoRaw, dateRange]);
 
-  const { ordens } = useOrdens();
+  const { ordens, atualizarOrdem } = useOrdens();
   const { data: maquinasDb } = trpc.maquinas.listar.useQuery();
   const { data: historicoConcluidasDb } = trpc.ordens.listarConcluidasHistorico.useQuery(
     periodoRaw === "tudo" ? undefined : { inicio, fim },
@@ -303,6 +305,27 @@ export default function Dashboard() {
     };
   }, [ordensDetalhes, searchOrdens]);
 
+
+  // Kanban da aba Ordens: só dá para arrastar a OP cujas linhas ainda estão na planilha
+  // (uma concluída antiga, que só existe no histórico, não volta arrastando).
+  const linhasNaPlanilha = (grupo: GrupoDeOrdem) =>
+    grupo.ordensIndividuais.filter(o => ordens.some(x => String(x.id) === String(o.id)));
+
+  const podeMoverOp = (grupo: GrupoDeOrdem, _de: ColunaId) =>
+    linhasNaPlanilha(grupo).length === grupo.ordensIndividuais.length && grupo.ordensIndividuais.length > 0;
+
+  const moverOpDeColuna = (grupo: GrupoDeOrdem, _de: ColunaId, novoStatus: string, tituloDestino: string) => {
+    const linhas = linhasNaPlanilha(grupo);
+    if (linhas.length === 0) return;
+    const quantas = linhas.length === 1 ? "1 linha" : `${linhas.length} linhas`;
+    if (novoStatus === "CONCLUÍDO" && !window.confirm(`Concluir a OP ${grupo.op} (${quantas})?
+
+Ela sai da produção em todas as planilhas.`)) return;
+    linhas.forEach(o => atualizarOrdem(o.id, { status: novoStatus as any }));
+    toast.success(`OP ${grupo.op} agora está em "${tituloDestino}"`, { description: `${quantas} atualizada(s) nas planilhas.` });
+    // As concluídas também vêm do histórico: recarrega depois de gravar
+    setTimeout(() => { utils.ordens.listarConcluidasHistorico.invalidate(); }, 1200);
+  };
 
   // Calculos para MONTAGEM
   const registrosConcluidos = useMemo(() => {
@@ -579,167 +602,13 @@ export default function Dashboard() {
             ABA ORDENS (LOTE) - Executive Styling
         ========================================= */}
         {activeTab === 'ordens' && (
-          <div className={`grid grid-cols-1 gap-6 mt-4 ${ordensFiltradasPesquisa.pausadas.length > 0 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-            
-            {/* COLUNA: EM PRODUÇÃO */}
-            <div className="bg-zinc-950/60 rounded-lg border border-zinc-800/80 p-5 flex flex-col h-[750px]">
-              <div className="flex justify-between items-center mb-5 border-b border-white/20 pb-3">
-                <h3 className="text-white font-semibold text-sm uppercase tracking-wide flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-white"></span>
-                  Em Produção
-                </h3>
-                <span className="bg-white/10 px-2.5 py-1 rounded-lg text-xs font-bold text-white/80">{ordensFiltradasPesquisa.emProducao.length}</span>
-              </div>
-              <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensFiltradasPesquisa.emProducao.map(grupo => (
-                  <Dialog key={`prod-${grupo.op}`}>
-                    <DialogTrigger asChild>
-                      <div className="bg-white/5 border border-white/10 rounded-lg p-4 hover:border-white/30 transition-colors cursor-pointer flex flex-col gap-2">
-                        <div className="flex justify-between items-center">
-                          <span className="font-bold text-sm text-zinc-100 truncate w-2/3" title={grupo.cliente}>{grupo.cliente || 'Sem Cliente'}</span>
-                          <span className="font-semibold text-xs text-zinc-500 bg-zinc-900 px-1.5 py-0.5 rounded-lg">{grupo.op}</span>
-                        </div>
-                        <div className="text-xs text-zinc-400 truncate mt-1">Ref: {grupo.referencia}</div>
-                        <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
-                           <span className="text-[11px] font-medium text-zinc-500 uppercase">{nomesDosTeares(grupo.tearesAlocados)}</span>
-                           <span className="text-[11px] font-medium text-emerald-500/80 uppercase">Bocas: {grupo.bocasUtilizadas.size}</span>
-                        </div>
-                      </div>
-                    </DialogTrigger>
-                    {/* Reutilizando Dialog Template padrão Executivo */}
-                    <OrderDialogTemplate grupo={grupo} teares={teares} status="PRODUÇÃO" />
-                  </Dialog>
-                ))}
-                {ordensFiltradasPesquisa.emProducao.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
-              </div>
-            </div>
-
-            {/* COLUNA: AGUARDANDO */}
-            <div className="bg-zinc-950/60 rounded-lg border border-zinc-800/80 p-5 flex flex-col h-[750px]">
-              <div className="flex justify-between items-center mb-5 border-b border-blue-500/20 pb-3">
-                <h3 className="text-blue-400 font-semibold text-sm uppercase tracking-wide flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                  Aguardando
-                </h3>
-                <span className="bg-blue-500/10 px-2.5 py-1 rounded-lg text-xs font-bold text-blue-400">{ordensFiltradasPesquisa.aguardando.length}</span>
-              </div>
-              <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensFiltradasPesquisa.aguardando.map(grupo => (
-                  <Dialog key={`wait-${grupo.op}`}>
-                    <DialogTrigger asChild>
-                      <div className="bg-blue-500/5 border border-blue-500/20 rounded-lg p-4 hover:border-blue-500/50 transition-colors cursor-pointer flex flex-col gap-2">
-                        <div className="flex justify-between items-center">
-                          <span className="font-bold text-sm text-zinc-100 truncate w-2/3" title={grupo.cliente}>{grupo.cliente || 'Sem Cliente'}</span>
-                          <span className="font-semibold text-xs text-zinc-500 bg-zinc-900 px-1.5 py-0.5 rounded-lg">{grupo.op}</span>
-                        </div>
-                        <div className="text-xs text-zinc-400 truncate mt-1">Ref: {grupo.referencia}</div>
-                        <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
-                           <span className="text-[11px] font-medium text-zinc-500 uppercase">{nomesDosTeares(grupo.tearesAlocados)}</span>
-                           <span className="text-[11px] font-medium text-amber-500/80 uppercase">Bocas: {grupo.bocasUtilizadas.size}</span>
-                        </div>
-                      </div>
-                    </DialogTrigger>
-                    <OrderDialogTemplate grupo={grupo} teares={teares} status="AGUARDANDO" />
-                  </Dialog>
-                ))}
-                {ordensFiltradasPesquisa.aguardando.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
-              </div>
-            </div>
-
-            {/* COLUNA: PAUSADAS (só aparece quando existe alguma) */}
-            {ordensFiltradasPesquisa.pausadas.length > 0 && (
-            <div className="bg-zinc-950/60 rounded-lg border border-zinc-800/80 p-5 flex flex-col h-[750px]">
-              <div className="flex justify-between items-center mb-5 border-b border-amber-500/20 pb-3">
-                <h3 className="text-amber-400 font-semibold text-sm uppercase tracking-wide flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                  Pausadas
-                </h3>
-                <span className="bg-amber-500/10 px-2.5 py-1 rounded-lg text-xs font-bold text-amber-400">{ordensFiltradasPesquisa.pausadas.length}</span>
-              </div>
-              <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensFiltradasPesquisa.pausadas.map(grupo => (
-                  <Dialog key={`pausa-${grupo.op}`}>
-                    <DialogTrigger asChild>
-                      <div className="bg-amber-500/5 border border-amber-500/20 rounded-lg p-4 hover:border-amber-500/50 transition-colors cursor-pointer flex flex-col gap-2">
-                        <div className="flex justify-between items-center">
-                          <span className="font-bold text-sm text-zinc-100 truncate w-2/3" title={grupo.cliente}>{grupo.cliente || 'Sem Cliente'}</span>
-                          <span className="font-semibold text-xs text-zinc-500 bg-zinc-900 px-1.5 py-0.5 rounded-lg">{grupo.op}</span>
-                        </div>
-                        <div className="text-xs text-zinc-400 truncate mt-1">Ref: {grupo.referencia}</div>
-                        <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
-                           <span className="text-[11px] font-medium text-zinc-500 uppercase">{nomesDosTeares(grupo.tearesAlocados)}</span>
-                           <span className="text-[11px] font-medium text-amber-500/80 uppercase">Bocas: {grupo.bocasUtilizadas.size}</span>
-                        </div>
-                      </div>
-                    </DialogTrigger>
-                    <OrderDialogTemplate grupo={grupo} teares={teares} status="PAUSADO" />
-                  </Dialog>
-                ))}
-              </div>
-            </div>
-            )}
-
-            {/* COLUNA: CONCLUÍDAS */}
-            <div className="bg-zinc-950/60 rounded-lg border border-zinc-800/80 p-5 flex flex-col h-[750px] opacity-90">
-              <div className="flex justify-between items-center mb-5 border-b border-emerald-500/20 pb-3">
-                <h3 className="text-emerald-400 font-semibold text-sm uppercase tracking-wide flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  Concluídas
-                </h3>
-                <span className="bg-emerald-500/10 px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-400">{ordensFiltradasPesquisa.concluidas.length}</span>
-              </div>
-              <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensFiltradasPesquisa.concluidas.map(grupo => (
-                  <Dialog key={`conc-${grupo.op}`}>
-                    <DialogTrigger asChild>
-                      <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-lg p-4 hover:border-emerald-500/50 transition-colors cursor-pointer flex flex-col gap-2">
-                        <div className="flex justify-between items-center">
-                          <span className="font-bold text-sm text-zinc-300 truncate w-2/3" title={grupo.cliente}>{grupo.cliente || 'Sem Cliente'}</span>
-                          <span className="font-semibold text-xs text-zinc-500 bg-zinc-900 px-1.5 py-0.5 rounded-lg">{grupo.op}</span>
-                        </div>
-                        <div className="text-xs text-zinc-500 truncate mt-1">Ref: {grupo.referencia}</div>
-                        <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
-                           <span className="text-[11px] font-medium text-zinc-500 uppercase">{grupo.metrosTotais} metros</span>
-                           <span className="text-[11px] font-medium text-zinc-400 uppercase">{nomesDosTeares(grupo.tearesAlocados)}</span>
-                        </div>
-                      </div>
-                    </DialogTrigger>
-                    <OrderDialogTemplate grupo={grupo} teares={teares} status="CONCLUÍDO" />
-                  </Dialog>
-                ))}
-                {ordensFiltradasPesquisa.concluidas.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
-              </div>
-            </div>
-
-            {/* COLUNA: CANCELADAS */}
-            <div className="bg-zinc-950/60 rounded-lg border border-zinc-800/80 p-5 flex flex-col h-[750px] opacity-70 hover:opacity-100 transition-opacity">
-              <div className="flex justify-between items-center mb-5 border-b border-red-500/20 pb-3">
-                <h3 className="text-red-400 font-semibold text-sm uppercase tracking-wide flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                  Canceladas
-                </h3>
-                <span className="bg-red-500/10 px-2.5 py-1 rounded-lg text-xs font-bold text-red-500">{ordensFiltradasPesquisa.canceladas.length}</span>
-              </div>
-              <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
-                {ordensFiltradasPesquisa.canceladas.map(grupo => (
-                  <Dialog key={`canc-${grupo.op}`}>
-                    <DialogTrigger asChild>
-                      <div className="bg-red-500/5 border border-red-500/20 rounded-lg p-4 hover:border-red-500/50 transition-colors cursor-pointer flex flex-col gap-2">
-                        <div className="flex justify-between items-center">
-                          <span className="font-bold text-sm text-zinc-400 truncate w-2/3" title={grupo.cliente}>{grupo.cliente || 'Sem Cliente'}</span>
-                          <span className="font-semibold text-xs text-zinc-600 bg-zinc-900 px-1.5 py-0.5 rounded-lg">{grupo.op}</span>
-                        </div>
-                        <div className="text-xs text-zinc-600 truncate mt-1">Ref: {grupo.referencia}</div>
-                      </div>
-                    </DialogTrigger>
-                    <OrderDialogTemplate grupo={grupo} teares={teares} status="CANCELADA" />
-                  </Dialog>
-                ))}
-                {ordensFiltradasPesquisa.canceladas.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
-              </div>
-            </div>
-
-          </div>
+          <KanbanOrdens
+            listas={ordensFiltradasPesquisa}
+            nomesDosTeares={nomesDosTeares}
+            podeMover={podeMoverOp}
+            onMover={moverOpDeColuna}
+            renderDetalhe={(grupo, rotulo) => <OrderDialogTemplate grupo={grupo} teares={teares} status={rotulo} />}
+          />
         )}
 
         {/* =========================================
