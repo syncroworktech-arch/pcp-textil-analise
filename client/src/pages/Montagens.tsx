@@ -740,15 +740,10 @@ export default function Montagens() {
             <h1>PLANILHA DE MONTAGENS{filtroTear !== "todos" ? ` · ${String(nomeDoTear(filtroTear)).toUpperCase()}` : ""}</h1>
             <p>
               Impresso em {new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-              {ultimaAlteracaoDaFolha ? ` · Última alteração: ${ultimaAlteracaoDaFolha.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ""}
+              {" · "}{montagensDaFolha.length} {montagensDaFolha.length === 1 ? "montagem" : "montagens"}
+              {" · "}{tearesDaFolha} {tearesDaFolha === 1 ? "tear" : "teares"}
+              {" · "}{metrosDaFolha.toLocaleString('pt-BR')} m
             </p>
-          </div>
-          <div className="montagens-resumo-impressao">
-            <div><strong>{montagensDaFolha.length}</strong><span>Montagens</span></div>
-            <div><strong>{tearesDaFolha}</strong><span>{tearesDaFolha === 1 ? "Tear" : "Teares"}</span></div>
-            <div><strong>{metrosDaFolha.toLocaleString('pt-BR')} m</strong><span>Metros</span></div>
-            <div><strong>{urgentesDaFolha}</strong><span>Prioridade 1°</span></div>
-            <div><strong>{atrasadasDaFolha}</strong><span>Início atrasado</span></div>
           </div>
         </div>
 
@@ -920,7 +915,6 @@ export default function Montagens() {
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
                     ENTREGA
                   </th>
-                  <th className="hidden so-impressao">INICIA</th>
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
                     ANOTAÇÕES
                   </th>
@@ -958,11 +952,6 @@ export default function Montagens() {
                           <tr className="hidden so-impressao linha-tear-impressao">
                             <td colSpan={16}>
                               {String(nomeDoTear(mId)).toUpperCase()}
-                              <span>
-                                {doTear.length} {doTear.length === 1 ? "boca" : "bocas"} · {doTear.reduce((s, m) => s + (Number(m.metros) || 0), 0).toLocaleString('pt-BR')} m
-                                {proximoInicioDoTear ? ` · início mais próximo: ${proximoInicioDoTear.slice(8, 10)}/${proximoInicioDoTear.slice(5, 7)}` : ""}
-                                {montagemAtivaDesseTear ? ` · montagem em andamento` : ""}
-                              </span>
                             </td>
                           </tr>
                         )}
@@ -1045,7 +1034,7 @@ export default function Montagens() {
                             }
                             : { scale: 1, backgroundColor: "#ffffff" }
                         }
-                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300 ${linhaUrgente ? 'linha-urgente' : ''} ${isPrimeiroDoTear && idx > 0 ? '[&>td]:!border-t-[4px] [&>td]:!border-t-red-600' : ''}`}
+                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300 ${linhaUrgente ? 'linha-urgente' : ''} ${isPrimeiroDoTear && idx > 0 ? 'not-print:[&>td]:!border-t-[4px] not-print:[&>td]:!border-t-red-600' : ''}`}
                       >
                         <td className="border border-black px-2 py-1 sm:py-2 text-center no-print">
                           <input
@@ -1092,7 +1081,6 @@ export default function Montagens() {
                         <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs" data-field="entrega" data-short-date={montagem.entrega ? (() => { const d = formatarData(montagem.entrega); return d ? d.substring(0, 5) : ''; })() : ''}>
                           {renderCelula(montagem, "entrega")}
                         </td>
-                        <td className="hidden so-impressao col-prazo col-centro">{textoDoPrazo(diasInicio)}</td>
                         <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs col-anotacoes">
                           {renderCelula(montagem, "anotacoes")}
                         </td>
@@ -1126,16 +1114,15 @@ export default function Montagens() {
         <div className="hidden montagens-fim-impressao">
           {alertasDaFolha.length > 0 && (
             <div className="alerta-entrega-impressao">
-              <p className="alerta-entrega-titulo">
-                ATENÇÃO: {alertasDaFolha.length === 1 ? "1 MONTAGEM PRECISA SER FEITA LOGO" : `${alertasDaFolha.length} MONTAGENS PRECISAM SER FEITAS LOGO`} (INÍCIO DA PRODUÇÃO PRÓXIMO)
-              </p>
+              <p className="alerta-entrega-titulo">Montar logo · início da produção próximo</p>
               <ul>
                 {alertasDaFolha.map(a => (
                   <li key={`${a.op}-${a.cliente}-${a.dataInicio}`}>
-                    <strong>{a.texto}</strong>{" "}
+                    <strong>{a.dias < 0 ? "ATRASADA" : a.dias === 0 ? "HOJE" : a.dias === 1 ? "AMANHÃ" : `EM ${a.dias} DIAS`}</strong>
                     <span>
-                      {tearesDaOp(a.op)}{a.referencia ? `, ${a.referencia}` : ""}, {a.metros.toLocaleString('pt-BR')} m
-                      {a.bocas.length > 0 ? `, ${a.bocas.length === 1 ? "boca" : "bocas"} ${a.bocas.join(", ")}` : ""}.
+                      {tearesDaOp(a.op)} · OP {a.op} · {a.cliente}
+                      {a.bocas.length > 0 ? ` · ${a.bocas.length === 1 ? "boca" : "bocas"} ${a.bocas.join(", ")}` : ""}
+                      {a.dataInicio ? ` · início ${a.dataInicio.slice(8, 10)}/${a.dataInicio.slice(5, 7)}` : ""}
                     </span>
                   </li>
                 ))}
@@ -1144,7 +1131,6 @@ export default function Montagens() {
           )}
           <div className="montagens-rodape-impressao">
             <span>PCP OS · Planilha de Montagens</span>
-            <span>Linha cinza = produção começa em até 2 dias ou já devia ter começado · Prioridade: 1° urgente, 2° alta, 3° média, 4° baixa</span>
           </div>
         </div>
       </div>

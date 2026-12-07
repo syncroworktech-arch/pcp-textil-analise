@@ -112,6 +112,14 @@ export default function Dashboard() {
   });
 
   const teares = maquinasDb || [];
+
+  // Nome dos teares de uma OP (ex.: "Tear 02" ou "Tear 01, Tear 02"), em vez de só a quantidade
+  const nomesDosTeares = (ids: Set<number>) => {
+    const nomes = Array.from(ids)
+      .map(id => teares.find(t => t.id === id)?.nome || `Máquina ${id}`)
+      .sort((x, y) => x.localeCompare(y, "pt-BR", { numeric: true }));
+    return nomes.length ? nomes.join(", ") : "Sem tear";
+  };
   const historicoConcluidas = historicoConcluidasDb || [];
 
   const stats = useMemo(() => {
@@ -593,7 +601,7 @@ export default function Dashboard() {
                         </div>
                         <div className="text-xs text-zinc-400 truncate mt-1">Ref: {grupo.referencia}</div>
                         <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
-                           <span className="text-[11px] font-medium text-zinc-500 uppercase">Teares: {grupo.tearesAlocados.size}</span>
+                           <span className="text-[11px] font-medium text-zinc-500 uppercase">{nomesDosTeares(grupo.tearesAlocados)}</span>
                            <span className="text-[11px] font-medium text-emerald-500/80 uppercase">Bocas: {grupo.bocasUtilizadas.size}</span>
                         </div>
                       </div>
@@ -626,7 +634,7 @@ export default function Dashboard() {
                         </div>
                         <div className="text-xs text-zinc-400 truncate mt-1">Ref: {grupo.referencia}</div>
                         <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
-                           <span className="text-[11px] font-medium text-zinc-500 uppercase">Teares: {grupo.tearesAlocados.size}</span>
+                           <span className="text-[11px] font-medium text-zinc-500 uppercase">{nomesDosTeares(grupo.tearesAlocados)}</span>
                            <span className="text-[11px] font-medium text-amber-500/80 uppercase">Bocas: {grupo.bocasUtilizadas.size}</span>
                         </div>
                       </div>
@@ -659,7 +667,7 @@ export default function Dashboard() {
                         </div>
                         <div className="text-xs text-zinc-400 truncate mt-1">Ref: {grupo.referencia}</div>
                         <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
-                           <span className="text-[11px] font-medium text-zinc-500 uppercase">Teares: {grupo.tearesAlocados.size}</span>
+                           <span className="text-[11px] font-medium text-zinc-500 uppercase">{nomesDosTeares(grupo.tearesAlocados)}</span>
                            <span className="text-[11px] font-medium text-amber-500/80 uppercase">Bocas: {grupo.bocasUtilizadas.size}</span>
                         </div>
                       </div>
@@ -692,7 +700,7 @@ export default function Dashboard() {
                         <div className="text-xs text-zinc-500 truncate mt-1">Ref: {grupo.referencia}</div>
                         <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
                            <span className="text-[11px] font-medium text-zinc-500 uppercase">{grupo.metrosTotais} metros</span>
-                           <span className="text-[11px] font-medium text-zinc-400 uppercase">Teares: {grupo.tearesAlocados.size}</span>
+                           <span className="text-[11px] font-medium text-zinc-400 uppercase">{nomesDosTeares(grupo.tearesAlocados)}</span>
                         </div>
                       </div>
                     </DialogTrigger>

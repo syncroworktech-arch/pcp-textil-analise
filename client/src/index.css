@@ -533,6 +533,88 @@
     color: #000 !important;
   }
 
+  /* Folha de Montagens mais sóbria: linhas finas, sem preto chapado, sem faixas coloridas.
+   * (Vem depois das regras acima de propósito, para valer por último.) */
+  .montagens-cabecalho-impressao {
+    border-bottom: 1px solid #000;
+    align-items: baseline;
+  }
+
+  .montagens-cabecalho-impressao h1 {
+    font-size: 17px !important;
+    font-weight: 700 !important;
+  }
+
+  .montagens-cabecalho-impressao p {
+    font-size: 11px !important;
+    color: #333 !important;
+  }
+
+  .montagens-print-container tbody tr > td,
+  .montagens-print-container thead tr > th {
+    border: 1px solid #9ca3af !important;
+    font-weight: 500 !important;
+    padding: 5px 4px !important;
+  }
+
+  .montagens-print-container tbody tr > td * {
+    font-weight: 500 !important;
+  }
+
+  .montagens-print-container thead tr > th {
+    background-color: #f3f4f6 !important;
+    color: #000 !important;
+    font-weight: 700 !important;
+    font-size: 10px !important;
+    letter-spacing: 0.03em;
+    border-bottom: 1.5px solid #000 !important;
+  }
+
+  .montagens-print-container thead tr > th * {
+    color: #000 !important;
+    font-weight: 700 !important;
+  }
+
+  .montagens-print-container tbody tr.linha-tear-impressao > td {
+    background: #fff !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    padding: 7px 4px 4px 4px !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    border-bottom: 1.5px solid #000 !important;
+  }
+
+  .montagens-print-container tbody tr.linha-urgente > td {
+    background: #fff !important;
+  }
+
+  .folha-montagens .alerta-entrega-impressao {
+    border: 1px solid #000 !important;
+    background: #fff !important;
+    font-size: 12px !important;
+    padding: 2.5mm 3.5mm !important;
+  }
+
+  .folha-montagens .alerta-entrega-impressao .alerta-entrega-titulo {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+    text-transform: uppercase;
+  }
+
+  .folha-montagens .alerta-entrega-impressao li strong {
+    display: inline-block;
+    min-width: 24mm;
+    font-weight: 700 !important;
+  }
+
+  .folha-montagens .montagens-rodape-impressao {
+    font-size: 9px !important;
+    color: #555 !important;
+  }
+
   /* Relatório Diário - otimizado para impressão */
   .relatorio-print-container {
     width: 100%;
