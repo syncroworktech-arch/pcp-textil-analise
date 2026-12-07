@@ -41,6 +41,43 @@ function textoDoPrazo(dias: number | null): string {
   return `em ${dias} dias`;
 }
 
+const PESO_DA_PRIORIDADE: Record<string, number> = { "1°": 1, "2°": 2, "3°": 3, "4°": 4 };
+
+/** Identifica o "serviço" de uma linha: mesma OP (pelo número, como aparece na planilha) e mesmo produto */
+export function chaveDoServico(m: { op?: any; referencia?: any }): string {
+  const op = String(m.op ?? "").trim();
+  const numero = op.match(/^(d+)/)?.[1] ?? op;
+  return `${numero}|${String(m.referencia ?? "").trim().toUpperCase()}`;
+}
+
+/**
+ * Ordem das linhas na planilha de montagens.
+ * Dentro de cada tear, as linhas da mesma OP/produto ficam JUNTAS (nunca intercaladas
+ * com as de outra OP). O bloco com a prioridade mais alta vem em cima; depois os de
+ * prioridade menor. Dentro do bloco, a ordem é pela boca.
+ */
+export function ordenarMontagens<T extends { maquinaId: number; op?: any; referencia?: any; prioridade?: string; boca?: number | null }>(lista: T[]): T[] {
+  const blocos = new Map<string, { peso: number; menorBoca: number }>();
+  for (const m of lista) {
+    const chave = `${m.maquinaId}#${chaveDoServico(m)}`;
+    const peso = PESO_DA_PRIORIDADE[m.prioridade ?? ""] ?? 4;
+    const boca = m.boca || 0;
+    const atual = blocos.get(chave);
+    if (!atual) blocos.set(chave, { peso, menorBoca: boca });
+    else { atual.peso = Math.min(atual.peso, peso); atual.menorBoca = Math.min(atual.menorBoca, boca); }
+  }
+  return [...lista].sort((a, b) => {
+    if (a.maquinaId !== b.maquinaId) return a.maquinaId - b.maquinaId;
+    const ca = chaveDoServico(a), cb = chaveDoServico(b);
+    if (ca !== cb) {
+      const ba = blocos.get(`${a.maquinaId}#${ca}`)!, bb = blocos.get(`${b.maquinaId}#${cb}`)!;
+      return ba.peso - bb.peso || ba.menorBoca - bb.menorBoca || ca.localeCompare(cb, "pt-BR", { numeric: true });
+    }
+    return (a.boca || 0) - (b.boca || 0)
+      || (PESO_DA_PRIORIDADE[a.prioridade ?? ""] ?? 4) - (PESO_DA_PRIORIDADE[b.prioridade ?? ""] ?? 4);
+  });
+}
+
 interface Montagem {
   id: number;
   maquinaId: number;
@@ -662,7 +699,7 @@ export default function Montagens() {
   const downloadExcel = () => {
     const csv = [
       ["TEAR", "PRIORIDADE", "BOCA", "CLIENTE", "OP", "REFERÊNCIA", "LARGURA", "COR", "METROS", "INÍCIO", "FINAL", "ENTREGA", "ANOTAÇÕES"],
-      ...montagens.map((m) => {
+      ...ordenarMontagens(montagens).map((m) => {
         const opMatch = String(m.op).match(/^(\d+)/);
         const opNum = opMatch ? opMatch[1] : m.op;
         const nomeMaquinaExportado = maquinasDb?.find(t => t.id === m.maquinaId)?.nome || m.maquinaId;
@@ -926,16 +963,16 @@ export default function Montagens() {
               <tbody>
                 {(() => {
                   const montagensFiltradas = montagens.filter(m => filtroTear === "todos" || String(m.maquinaId) === filtroTear);
-                  // Ordenar por maquinaId para agrupar teares quando filtro "todos"
-                  const montagemsOrdenadas = filtroTear === "todos"
-                    ? [...montagensFiltradas].sort((a, b) => a.maquinaId - b.maquinaId || (a.boca || 0) - (b.boca || 0))
-                    : [...montagensFiltradas].sort((a, b) => (a.boca || 0) - (b.boca || 0));
+                  // Por tear; dentro do tear, cada OP/produto fica junta e a de maior prioridade vem em cima
+                  const montagemsOrdenadas = ordenarMontagens(montagensFiltradas);
 
                   return montagemsOrdenadas.map((montagem, idx) => {
                     const tearAnterior = idx > 0 ? montagemsOrdenadas[idx - 1].maquinaId : null;
                     const isTearDiferente = filtroTear === "todos" && tearAnterior !== null && tearAnterior !== montagem.maquinaId;
                     const isPrimeiroDoTear = idx === 0 || tearAnterior !== montagem.maquinaId;
                     const mId = montagem.maquinaId;
+                    // Começo de outra OP/produto dentro do mesmo tear: ganha uma linha divisória mais forte
+                    const mudouDeServico = !isPrimeiroDoTear && idx > 0 && chaveDoServico(montagemsOrdenadas[idx - 1]) !== chaveDoServico(montagem);
                     const montagemAtivaDesseTear = montagensAtivas.find(m => m.maquinaId === mId) || null;
                     const opSelecionado = operadoresSelecionados[mId] || "";
 
@@ -1034,7 +1071,7 @@ export default function Montagens() {
                             }
                             : { scale: 1, backgroundColor: "#ffffff" }
                         }
-                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300 ${linhaUrgente ? 'linha-urgente' : ''} ${isPrimeiroDoTear && idx > 0 ? 'not-print:[&>td]:!border-t-[4px] not-print:[&>td]:!border-t-red-600' : ''}`}
+                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300 ${linhaUrgente ? 'linha-urgente' : ''} ${mudouDeServico ? '[&>td]:!border-t-[3px] [&>td]:!border-t-zinc-700' : ''} ${isPrimeiroDoTear && idx > 0 ? 'not-print:[&>td]:!border-t-[4px] not-print:[&>td]:!border-t-red-600' : ''}`}
                       >
                         <td className="border border-black px-2 py-1 sm:py-2 text-center no-print">
                           <input
