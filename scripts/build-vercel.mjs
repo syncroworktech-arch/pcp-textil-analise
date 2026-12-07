@@ -66,6 +66,18 @@ fs.writeFileSync(
     {
       version: 3,
       routes: [
+        // Cabeçalhos de segurança em todas as páginas
+        {
+          src: "^/(.*)$",
+          headers: {
+            "x-content-type-options": "nosniff",
+            "x-frame-options": "DENY",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "permissions-policy": "camera=(self), microphone=(self), geolocation=()",
+            "strict-transport-security": "max-age=63072000; includeSubDomains",
+          },
+          continue: true,
+        },
         { src: "^/api(/.*)?$", dest: "/api" },
         {
           src: "^/assets/(.*)$",

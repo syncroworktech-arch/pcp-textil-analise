@@ -7,11 +7,13 @@ import { useOrdens } from '@/contexts/OrdensContext';
 import { useProdutos } from '@/contexts/ProdutosContext';
 import { calcularDataSaidaPorHoras } from '@/lib/dateUtils';
 import { getTodosTeares, calcularTempoProducao } from "@/data/teares";
-import { AlertCircle, CheckCircle2, ChevronDown, History, Plus, Search, X, Zap, RotateCcw } from "lucide-react";
+import { AlertCircle, Camera, CheckCircle2, ChevronDown, GraduationCap, History, Loader2, Plus, ScanLine, Search, Upload, X, Zap, RotateCcw } from "lucide-react";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { calcularDistribuicaoBocas, dividirMetrosPorBocas } from "@/lib/bocasDistribution";
 import { recomendarTearInteligente } from "@/lib/recomendadorInteligente";
+import { aprenderComPcp, preferenciaParaOrdem, MINIMO_PARA_APRENDER } from "@/lib/aprendizadoPcp";
+import { prepararArquivoParaLeitura } from "@/lib/arquivoParaLeitura";
 import { parseInstrucoesBocas, aplicarInstrucoesBocas } from "@/lib/instrucoesBocasParser";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
@@ -24,8 +26,11 @@ export default function NovaOrdem() {
   const registrarDecisaoMutation = trpc.ia.registrarDecisao.useMutation();
   const utilsTrpc = trpc.useUtils();
   const { data: historico } = trpc.programacoes.listar.useQuery(undefined, { refetchInterval: 15000 });
+  // Aprendizado: o que a IA sugeriu x o que o PCP deixou valendo em cada programação
+  const { data: observacoesPcp } = trpc.programacoes.observacoes.useQuery(undefined, { refetchInterval: 30000 });
+  const aprendizado = useMemo(() => aprenderComPcp((observacoesPcp || []) as any), [observacoesPcp]);
   const criarProgramacaoMutation = trpc.programacoes.criar.useMutation({
-    onSuccess: () => utilsTrpc.programacoes.listar.invalidate(),
+    onSuccess: () => { utilsTrpc.programacoes.listar.invalidate(); utilsTrpc.programacoes.observacoes.invalidate(); },
     onError: (e) => toast.error(`A ordem foi lançada, mas o histórico não foi salvo: ${e.message}`),
   });
   const [historicoAberto, setHistoricoAberto] = useState<number | null>(null);
@@ -157,6 +162,10 @@ export default function NovaOrdem() {
     setBocasEditadas(null);
     escolhaManual.current = { tear: false, bocas: false, chave: '' };
     setAjusteMantido(null);
+    setLeitura({ estado: 'ocioso' });
+    setItensLidos(null);
+    setItemAplicado(null);
+    setAnalisarAposLeitura(false);
     setOrdemConfirmada(false);
     setHorasProducao(0);
     setPreviewEdicao(new Map());
@@ -450,6 +459,7 @@ export default function NovaOrdem() {
         dataEntrega: formData.dataEntrega,
         metrosPorHoraPorBoca: produto.velocidadeProducao || undefined,
         horasPorDia: perfilEmpresa?.metaProdutividadeDiaria || 12,
+        aprendizado: preferenciaParaOrdem(aprendizado, formData.referencia),
       }
     );
 
@@ -509,6 +519,88 @@ export default function NovaOrdem() {
     setErro('');
     calcularDataSaidaComBocas(bocasFinal);
   };
+
+  // ── LEITURA DA ORDEM POR ARQUIVO OU FOTO ─────────────────────────────────
+  type ItemLido = {
+    op: string | null; cliente: string | null; referencia: string | null; referenciaCadastrada: boolean;
+    largura: number | null; cor: string | null; corBorracha: string | null; metros: number | null;
+    dataEntrada: string | null; dataEntrega: string | null; observacoes: string | null;
+    camposFaltando: string[]; avisos: string[];
+  };
+  const inputArquivoRef = useRef<HTMLInputElement>(null);
+  const inputFotoRef = useRef<HTMLInputElement>(null);
+  const lerOrdemMutation = trpc.ai.lerOrdem.useMutation();
+  const [leitura, setLeitura] = useState<{ estado: 'ocioso' | 'lendo' | 'erro'; erro?: string; nome?: string; previa?: string }>({ estado: 'ocioso' });
+  const [itensLidos, setItensLidos] = useState<ItemLido[] | null>(null);
+  const [itemAplicado, setItemAplicado] = useState<ItemLido | null>(null);
+  const [analisarAposLeitura, setAnalisarAposLeitura] = useState(false);
+
+  const aplicarItemLido = (item: ItemLido) => {
+    // Nova ordem: descarta a análise e os ajustes da ordem anterior
+    setRecomendacao(null);
+    setTearEditado(null);
+    setBocasEditadas(null);
+    setPreviewEdicao(new Map());
+    setPreviewEditando(null);
+    setOrdemConfirmada(false);
+    setAjusteMantido(null);
+    escolhaManual.current = { tear: false, bocas: false, chave: '' };
+    setErro('');
+
+    setFormData(anterior => ({
+      ...anterior,
+      op: item.op || '',
+      cliente: item.cliente || '',
+      referencia: item.referencia || '',
+      largura: item.largura !== null ? String(item.largura) : '',
+      cor: item.cor || '',
+      metros: item.metros !== null ? String(item.metros) : '',
+      dataEntrada: item.dataEntrada || '',
+      dataEntrega: item.dataEntrega || '',
+    }));
+    setCorBorrachaFormData(item.corBorracha || '');
+    setItemAplicado(item);
+
+    // Só analisa sozinho quando a leitura veio completa e o produto existe no cadastro
+    setAnalisarAposLeitura(item.camposFaltando.length === 0 && item.referenciaCadastrada);
+  };
+
+  const lerArquivoDaOrdem = async (arquivo: File) => {
+    setItensLidos(null);
+    setItemAplicado(null);
+    setLeitura({ estado: 'lendo', nome: arquivo.name });
+    try {
+      const preparado = await prepararArquivoParaLeitura(arquivo);
+      setLeitura({ estado: 'lendo', nome: arquivo.name, previa: preparado.previa });
+      const agora = new Date();
+      const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+      const resultado = await lerOrdemMutation.mutateAsync({
+        arquivoBase64: preparado.arquivoBase64,
+        tipoMime: preparado.tipoMime,
+        nomeArquivo: preparado.nomeArquivo,
+        hoje,
+      });
+      if (!resultado.legivel || resultado.itens.length === 0) {
+        setLeitura({ estado: 'erro', erro: resultado.motivoIlegivel || 'Não encontrei uma ordem de produção neste arquivo.', previa: preparado.previa });
+        return;
+      }
+      setLeitura({ estado: 'ocioso', nome: arquivo.name, previa: preparado.previa });
+      setItensLidos(resultado.itens);
+      if (resultado.itens.length === 1) aplicarItemLido(resultado.itens[0]);
+    } catch (e: any) {
+      setLeitura({ estado: 'erro', erro: e?.message || 'Não foi possível ler a ordem. Tente de novo.' });
+    }
+  };
+
+  // Depois que os campos lidos entram no formulário, roda a análise sozinho
+  useEffect(() => {
+    if (!analisarAposLeitura || !itemAplicado) return;
+    if (formData.op !== (itemAplicado.op || '') || formData.referencia !== (itemAplicado.referencia || '')) return;
+    if (maquinasDB === undefined || ordensDB === undefined || !obterProduto(formData.referencia)) return;
+    setAnalisarAposLeitura(false);
+    analisarOrdem();
+  }, [analisarAposLeitura, itemAplicado, formData, maquinasDB, ordensDB, produtos]);
+  // ─────────────────────────────────────────────────────────────────────────
 
   const handleTearChange = (novoTearId: string) => {
     escolhaManual.current.tear = true;
@@ -675,6 +767,8 @@ export default function NovaOrdem() {
         motivosDetalhados: recomendacao.motivosDetalhados || [],
         resumo: partesResumo.join(' '),
         ordemIds: idsCriados,
+        bocasSugeridas: recomendacao.bocas,
+        metrosPorHora: obterProduto(formData.referencia)?.velocidadeProducao || undefined,
       });
     }
 
@@ -743,6 +837,128 @@ export default function NovaOrdem() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-5 p-5 md:p-6">
+                {/* Preencher pela ordem de produção (arquivo ou foto) */}
+                <div className="rounded-lg border border-sky-500/30 bg-sky-500/[0.06] p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-400">
+                      <ScanLine className="h-[18px] w-[18px]" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white">Preencher pela ordem de produção</p>
+                      <p className="mt-0.5 text-[13px] leading-snug text-zinc-400">Envie o PDF ou uma foto da OP. O sistema lê, preenche os campos e já analisa. Você confere e confirma.</p>
+                    </div>
+                  </div>
+
+                  <input
+                    ref={inputArquivoRef}
+                    type="file"
+                    accept="image/*,application/pdf"
+                    className="hidden"
+                    onChange={(e) => { const arq = e.target.files?.[0]; e.target.value = ''; if (arq) lerArquivoDaOrdem(arq); }}
+                  />
+                  <input
+                    ref={inputFotoRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => { const arq = e.target.files?.[0]; e.target.value = ''; if (arq) lerArquivoDaOrdem(arq); }}
+                  />
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={leitura.estado === 'lendo'}
+                      onClick={() => inputArquivoRef.current?.click()}
+                      className="flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-[#0a0a0b] text-sm font-semibold text-zinc-100 transition-colors hover:border-sky-500/60 hover:text-white disabled:opacity-50"
+                    >
+                      <Upload className="h-4 w-4" /> Enviar arquivo
+                    </button>
+                    <button
+                      type="button"
+                      disabled={leitura.estado === 'lendo'}
+                      onClick={() => inputFotoRef.current?.click()}
+                      className="flex h-11 items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-[#0a0a0b] text-sm font-semibold text-zinc-100 transition-colors hover:border-sky-500/60 hover:text-white disabled:opacity-50"
+                    >
+                      <Camera className="h-4 w-4" /> Tirar foto
+                    </button>
+                  </div>
+
+                  <div aria-live="polite">
+                    {leitura.estado === 'lendo' && (
+                      <div className="mt-3 flex items-center gap-3 text-sm text-sky-100">
+                        {leitura.previa && <img src={leitura.previa} alt="" className="h-12 w-12 rounded-md border border-zinc-700 object-cover" />}
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-400" />
+                        <span>Lendo {leitura.nome || 'a ordem'}... leva alguns segundos.</span>
+                      </div>
+                    )}
+
+                    {leitura.estado === 'erro' && (
+                      <div role="alert" className="mt-3 flex gap-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                        <p className="text-sm text-rose-100">{leitura.erro}</p>
+                      </div>
+                    )}
+
+                    {/* Ordem com várias linhas de produto: o PCP escolhe qual carregar */}
+                    {itensLidos && itensLidos.length > 1 && (
+                      <div className="mt-3">
+                        <p className="text-sm text-zinc-200">Esta ordem tem {itensLidos.length} produtos. Escolha qual programar agora:</p>
+                        <ul className="mt-2 space-y-1.5">
+                          {itensLidos.map((item, i) => (
+                            <li key={i}>
+                              <button
+                                type="button"
+                                onClick={() => aplicarItemLido(item)}
+                                className={`w-full rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${itemAplicado === item ? 'border-sky-500/70 bg-sky-500/10 text-white' : 'border-zinc-800 bg-[#0a0a0b] text-zinc-200 hover:border-sky-500/50'}`}
+                              >
+                                <span className="font-semibold">{item.referencia || 'Sem referência'}</span>
+                                <span className="text-zinc-400"> · {item.largura ? `${item.largura} mm` : 'largura ?'} · {item.cor || 'cor ?'} · {item.metros ? `${item.metros.toLocaleString('pt-BR')} m` : 'metros ?'}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {itemAplicado && (
+                      <div className="mt-3 space-y-2">
+                        <div className="flex items-start gap-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
+                          {leitura.previa && <img src={leitura.previa} alt="Ordem enviada" className="h-12 w-12 shrink-0 rounded-md border border-zinc-700 object-cover" />}
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-emerald-100">Campos preenchidos pela leitura</p>
+                            <p className="mt-0.5 text-[13px] text-emerald-200/90">Confira com o documento antes de confirmar a programação. Nada é lançado sozinho.</p>
+                          </div>
+                        </div>
+
+                        {itemAplicado.camposFaltando.length > 0 && (
+                          <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3">
+                            <p className="text-sm font-semibold text-rose-100">Não encontrei no documento: {itemAplicado.camposFaltando.join(', ')}</p>
+                            <p className="mt-0.5 text-[13px] text-rose-200/90">Preencha esses campos e clique em Analisar ordem.</p>
+                          </div>
+                        )}
+
+                        {itemAplicado.avisos.length > 0 && (
+                          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+                            <p className="text-sm font-semibold text-amber-100">Para conferir</p>
+                            <ul className="mt-1 space-y-1">
+                              {itemAplicado.avisos.map((a, i) => (
+                                <li key={i} className="flex gap-2 text-[13px] text-amber-100/90"><span>•</span><span>{a}</span></li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {itemAplicado.observacoes && (
+                          <p className="rounded-lg border border-zinc-800 bg-[#0a0a0b] p-3 text-[13px] text-zinc-300">
+                            <span className="font-semibold text-zinc-200">Observações da ordem:</span> {itemAplicado.observacoes}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* OP e Cliente */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -1034,6 +1250,20 @@ export default function NovaOrdem() {
                     </div>
                   )}
 
+                  {/* Produção acima de 6 horas com as bocas escolhidas */}
+                  {horasProducao > 6.01 && (
+                    <div role="alert" className="flex gap-2.5 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+                      <p className="text-sm text-amber-100">
+                        <span className="font-semibold">Produção de {horasProducao.toFixed(1).replace('.', ',')} horas.</span>{' '}
+                        A meta é de 3 a 6 horas por programação.{' '}
+                        {recomendacao.horasForaDaFaixa
+                          ? 'Não há bocas suficientes neste tear para chegar na meta.'
+                          : 'Aumente as bocas a usar para reduzir o tempo.'}
+                      </p>
+                    </div>
+                  )}
+
                   {/* Motivo da Recomendação */}
                   {recomendacao && (
                     <div className="p-3 bg-[#0D0D0D]/50 border-l-4 border-primary/50 rounded">
@@ -1054,11 +1284,11 @@ export default function NovaOrdem() {
                       )}
                       {recomendacao.confianca !== undefined && (
                         <div className="mt-2 flex items-center gap-2">
-                          <span className="font-mono text-xs text-blue-700">Confiança IA:</span>
+                          <span className="font-mono text-xs text-blue-400">Confiança IA:</span>
                           <div className="flex-1 bg-primary/15 rounded-full h-2 max-w-32">
                             <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${Math.min(100, recomendacao.confianca)}%` }} />
                           </div>
-                          <span className="font-mono text-xs font-bold text-blue-900">{recomendacao.confianca}%</span>
+                          <span className="font-mono text-xs font-bold text-blue-400">{recomendacao.confianca}%</span>
                         </div>
                       )}
                       {recomendacao.bocasRecomendadas && recomendacao.bocasRecomendadas.length > 0 && (
@@ -1066,27 +1296,6 @@ export default function NovaOrdem() {
                           🔧 Bocas (meio→fora): {recomendacao.bocasRecomendadas.join(' → ')}
                         </p>
                       )}
-                    </div>
-                  )}
-
-                  {/* Estatísticas da IA */}
-                  {estatisticasIA && estatisticasIA.totalDecisoes > 0 && (
-                    <div className="p-4 bg-purple-900/10 border-l-4 border-purple-500 rounded-sm shadow-inner">
-                      <p className="font-mono text-sm text-purple-400 font-bold flex items-center gap-2">🧠 INTELIGÊNCIA ARTIFICIAL</p>
-                      <div className="grid grid-cols-3 gap-2 mt-2">
-                        <div className="text-center">
-                          <p className="font-mono text-lg font-bold text-purple-300">{estatisticasIA.totalDecisoes}</p>
-                          <p className="font-mono text-xs text-purple-400">Decisões</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="font-mono text-lg font-bold text-purple-300">{estatisticasIA.totalPadroes}</p>
-                          <p className="font-mono text-xs text-purple-400">Padrões</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="font-mono text-lg font-bold text-purple-300">{estatisticasIA.aceitacaoIA}%</p>
-                          <p className="font-mono text-xs text-purple-400">Aceitação</p>
-                        </div>
-                      </div>
                     </div>
                   )}
 
@@ -1176,7 +1385,7 @@ export default function NovaOrdem() {
                   </CardHeader>
                   <CardContent className="pt-6">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-xs font-mono border-collapse bg-white text-black border-2 border-black">
+                      <table className="paleta-original w-full text-xs font-mono border-collapse bg-white text-black border-2 border-black">
                         <thead>
                           <tr className="bg-primary/15 border-2 border-primary/50">
                             <th className="border-2 border-black bg-gray-100 font-bold p-2 text-left">BOCA</th>
@@ -1270,7 +1479,7 @@ export default function NovaOrdem() {
                   </CardHeader>
                   <CardContent className="pt-6">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-xs font-mono border-collapse bg-white text-black border-2 border-black">
+                      <table className="paleta-original w-full text-xs font-mono border-collapse bg-white text-black border-2 border-black">
                         <thead>
                           <tr className="bg-indigo-100 border-2 border-indigo-300">
                             <th className="border-2 border-black bg-indigo-200 font-bold p-2 text-left">TEAR</th>
@@ -1375,6 +1584,74 @@ export default function NovaOrdem() {
             </div>
           )}
         </div>
+
+        {/* O que o sistema aprendeu observando o PCP */}
+        <section className="max-w-7xl mx-auto mt-10" aria-labelledby="titulo-aprendizado">
+          <h2 id="titulo-aprendizado" className="text-xl font-bold tracking-tight text-white flex items-center gap-2.5">
+            <GraduationCap className="h-5 w-5 text-sky-400" />
+            O que o sistema aprendeu com você
+          </h2>
+          <p className="mt-1 text-sm text-zinc-400">
+            A cada programação lançada, o sistema compara o que sugeriu com o que você deixou valendo, inclusive trocas feitas depois. As mais recentes pesam mais.
+          </p>
+
+          {aprendizado.totalObservadas === 0 ? (
+            <div className="mt-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-900/20 p-6">
+              <p className="text-sm font-semibold text-zinc-200">Ainda não há programações para aprender</p>
+              <p className="mt-1 text-sm text-zinc-500">
+                O aprendizado começa na primeira ordem lançada por esta tela. Com {MINIMO_PARA_APRENDER} programações da mesma referência, o sistema passa a sugerir o tear e o ritmo de horas que você costuma usar.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 rounded-xl border border-zinc-800 bg-[#0d0e11] overflow-hidden">
+              <dl className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-zinc-800">
+                {[
+                  ['Programações observadas', String(aprendizado.totalObservadas), 'base do aprendizado'],
+                  ['Tear sugerido mantido', aprendizado.acertoTear === null ? '-' : `${aprendizado.acertoTear}%`,
+                    aprendizado.acertoTearRecente === null ? 'das programações' : `${aprendizado.acertoTearRecente}% nas 10 mais recentes`],
+                  ['Bocas sugeridas mantidas', aprendizado.acertoBocas === null ? '-' : `${aprendizado.acertoBocas}%`, 'das programações'],
+                  ['Seu ritmo de produção', aprendizado.horasHabituais === null ? '-' : `${aprendizado.horasHabituais.toFixed(1).replace('.', ',')} h`,
+                    aprendizado.horasHabituais === null ? `a partir de ${MINIMO_PARA_APRENDER} programações` : 'por programação, em geral'],
+                ].map(([rotulo, valor, apoio]) => (
+                  <div key={rotulo} className="px-5 py-4">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{rotulo}</dt>
+                    <dd className="mt-1.5 text-2xl font-bold text-white tabular-nums">{valor}</dd>
+                    <p className="mt-0.5 text-xs text-zinc-500">{apoio}</p>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="border-t border-zinc-800 overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="text-[11px] uppercase tracking-wider text-zinc-400">
+                    <tr>
+                      <th className="px-5 py-3 font-semibold whitespace-nowrap">Referência</th>
+                      <th className="px-5 py-3 font-semibold whitespace-nowrap">Programações</th>
+                      <th className="px-5 py-3 font-semibold whitespace-nowrap">Tear que você costuma usar</th>
+                      <th className="px-5 py-3 font-semibold whitespace-nowrap">Bocas</th>
+                      <th className="px-5 py-3 font-semibold whitespace-nowrap">Horas</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800/70">
+                    {aprendizado.referencias.slice(0, 12).map(r => (
+                      <tr key={r.referencia}>
+                        <td className="px-5 py-3 font-medium text-white whitespace-nowrap">{r.referencia}</td>
+                        <td className="px-5 py-3 text-zinc-300 tabular-nums">{r.total}</td>
+                        <td className="px-5 py-3 text-zinc-300">
+                          {r.tearPreferido
+                            ? <span><span className="font-semibold text-sky-300">{r.tearPreferido.nome}</span> <span className="text-zinc-500">({r.tearPreferido.vezes} de {r.tearPreferido.total})</span></span>
+                            : <span className="text-zinc-500">{r.total < MINIMO_PARA_APRENDER ? `Aprendendo (${r.total} de ${MINIMO_PARA_APRENDER})` : 'Sem tear fixo'}</span>}
+                        </td>
+                        <td className="px-5 py-3 text-zinc-300 tabular-nums">{r.bocasHabituais ?? <span className="text-zinc-500">-</span>}</td>
+                        <td className="px-5 py-3 text-zinc-300 tabular-nums">{r.horasHabituais !== undefined ? `${r.horasHabituais.toFixed(1).replace('.', ',')} h` : <span className="text-zinc-500">-</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
 
         {/* Histórico de programações criadas nesta tela */}
         <section className="max-w-7xl mx-auto mt-10" aria-labelledby="titulo-historico">

@@ -1,7 +1,8 @@
-import { OrdemProducao } from "@/contexts/OrdensContext";
+import type { OrdemProducao } from "@/contexts/OrdensContext";
 import { getTodosTeares } from "@/data/teares";
 import { gerarSequenciaMeioParaFora, calcularBocasDisponiveis } from "./bocasDistribution";
 import { calcularSimilaridadeCor, coresCompativeis, normalizarCor } from "./coresSimilares";
+import type { PreferenciaAprendida } from "./aprendizadoPcp";
 
 export interface RecomendacaoInteligente {
   tear: any;
@@ -22,6 +23,10 @@ export interface RecomendacaoInteligente {
   bocasReposicao?: number[];
   /** Reposição: false quando nem todas as bocas do produto cumprem a data de entrega. */
   prazoAtendido?: boolean;
+  /** Horas de produção com as bocas sugeridas. */
+  horasEstimadas?: number;
+  /** true quando nem usando todas as bocas possíveis a produção cabe em 6 horas. */
+  horasForaDaFaixa?: boolean;
 }
 
 export interface PadroesAprendidos {
@@ -129,7 +134,8 @@ export function recomendarTearInteligente(
 
     // Nenhum tear com o produto montado: avisa e indica o melhor tear para MONTAR.
     const paraMontagem = recomendarTearInteligente(
-      referencia, largura, cor, corBorracha, metros, cliente, ordens, padroesAprendidos, tearesFornecidos
+      referencia, largura, cor, corBorracha, metros, cliente, ordens, padroesAprendidos, tearesFornecidos,
+      { ...opcoes, tipoProducao: 'MONTAGEM' }
     );
     if (!paraMontagem) return null;
     const nomeTear = paraMontagem.tear?.nome || paraMontagem.tear?.id;
@@ -371,6 +377,21 @@ export function recomendarTearInteligente(
     }
 
     // ============================================================
+    // CRITÉRIO 6.5: TEAR PREFERIDO PELO PCP (aprendizado)
+    // Quando o PCP coloca esta referência quase sempre no mesmo tear, esse
+    // tear ganha da máquina vazia (15000), mas não de quem já está com a
+    // referência em produção (20000+).
+    // ============================================================
+    const preferido = opcoes?.aprendizado?.tearPreferido;
+    if (preferido && larguraCompativel) {
+      const idDoTear = typeof tear.id === 'string' ? parseInt(tear.id.replace(/\D/g, '')) : tear.id;
+      if (idDoTear === preferido.maquinaId) {
+        score += Math.round(6000 + 12000 * preferido.participacao);
+        motivosDetalhados.unshift(`Aprendido com o PCP: em ${preferido.vezes} das últimas ${preferido.total} programações de ${referencia} você usou o ${preferido.nome}`);
+      }
+    }
+
+    // ============================================================
     // CRITÉRIO 7: DISPONIBILIDADE (tear com menos carga)
     // Sempre aplica como bônus/penalidade
     // ============================================================
@@ -390,10 +411,34 @@ export function recomendarTearInteligente(
       if (o.numeroBoca) bocasOcupadas.add(o.numeroBoca);
     });
 
-    const bocasRecomendadas = Math.min(
-      Math.max(1, Math.ceil(metros / 500)),
-      tear.bocas
-    );
+    // Quantidade de bocas: a menor que deixa a produção em até 6 horas
+    // (meta de 3 a 6 h). Sem os metros por hora do produto, usa a regra antiga.
+    let bocasRecomendadas: number;
+    let horasEstimadas: number | undefined;
+    let horasForaDaFaixa: boolean | undefined;
+    const velocidadeBoca = opcoes?.metrosPorHoraPorBoca;
+    if (velocidadeBoca && velocidadeBoca > 0) {
+      const faixa = calcularBocasPelaFaixaDeHoras(metros, velocidadeBoca, tear.bocas, opcoes?.horasMaximas, opcoes?.aprendizado?.horasAlvo);
+      bocasRecomendadas = faixa.bocas;
+      horasEstimadas = faixa.horas;
+      horasForaDaFaixa = !faixa.dentroDaFaixa;
+      const livres = tear.bocas - bocasOcupadas.size;
+      if (faixa.dentroDaFaixa) {
+        motivosDetalhados.push(`${faixa.bocas} boca(s) para produzir ${metros} m em cerca de ${formatarHoras(faixa.horas)} (meta: 3 a 6 h; ${velocidadeBoca} m/h por boca)`);
+        if (livres >= faixa.bocas) score += 1500;
+        if (faixa.usouAlvo && opcoes?.aprendizado?.horasAlvo) {
+          motivosDetalhados.push(`Aprendido com o PCP: suas programações costumam ficar em cerca de ${formatarHoras(opcoes.aprendizado.horasAlvo)} (base: ${opcoes.aprendizado.baseDasHoras ?? 0} programações)`);
+        }
+      } else {
+        score -= 2000;
+        motivosDetalhados.push(`ATENÇÃO: mesmo com as ${tear.bocas} bocas deste tear a produção leva cerca de ${formatarHoras(faixa.horas)} (acima das 6 h)`);
+      }
+      if (livres < faixa.bocas && livres > 0) {
+        motivosDetalhados.push(`Só ${livres} boca(s) livre(s) neste tear; as demais entram na fila`);
+      }
+    } else {
+      bocasRecomendadas = Math.min(Math.max(1, Math.ceil(metros / 500)), tear.bocas);
+    }
 
     let bocasParaUsar: number[];
     if (bocaSugeridaAgrupamento) {
@@ -431,6 +476,8 @@ export function recomendarTearInteligente(
       sequenciaSugerida: sequenciaSugeridaAgrupamento,
       bocasRecomendadas: bocasParaUsar,
       confianca,
+      horasEstimadas,
+      horasForaDaFaixa,
     });
   }
 
@@ -454,7 +501,8 @@ export function obterTopRecomendacoes(
   ordens: OrdemProducao[],
   padroesAprendidos?: PadroesAprendidos[],
   topN: number = 3,
-  tearesFornecidos?: any[]
+  tearesFornecidos?: any[],
+  opcoes?: OpcoesRecomendacao
 ): RecomendacaoInteligente[] {
   const teares = tearesFornecidos || getTodosTeares();
   const recomendacoes: RecomendacaoInteligente[] = [];
@@ -463,7 +511,7 @@ export function obterTopRecomendacoes(
     // Criar um array com apenas este tear para avaliar individualmente
     const rec = recomendarTearInteligente(
       referencia, largura, cor, corBorracha, metros, cliente,
-      ordens, padroesAprendidos, [tear]
+      ordens, padroesAprendidos, [tear], opcoes
     );
     if (rec) recomendacoes.push(rec);
   }
@@ -512,6 +560,10 @@ export interface OpcoesRecomendacao {
   metrosPorHoraPorBoca?: number;
   /** Horas de produção por dia. */
   horasPorDia?: number;
+  /** Teto de horas de produção por programação. Padrão: 6. */
+  horasMaximas?: number;
+  /** O que o sistema aprendeu observando o PCP (tear preferido e ritmo de horas). */
+  aprendizado?: PreferenciaAprendida;
   /** YYYY-MM-DD; só para testes. Padrão: hoje. */
   hoje?: string;
 }
@@ -608,8 +660,17 @@ function recomendarReposicao(
 
   if (candidatos.length === 0) return null;
 
+  // O tear preferido pelo PCP só decide quando dois teares liberam no mesmo dia:
+  // a regra "libera antes" continua valendo primeiro.
+  const idPreferido = opcoes.aprendizado?.tearPreferido?.maquinaId;
+  const ehPreferido = (t: any) => {
+    if (idPreferido === undefined) return 0;
+    const id = typeof t.id === 'string' ? parseInt(t.id.replace(/\D/g, '')) : t.id;
+    return id === idPreferido ? 1 : 0;
+  };
   candidatos.sort((a, b) =>
     a.libera.localeCompare(b.libera)
+    || ehPreferido(b.tear) - ehPreferido(a.tear)
     || b.bocas.filter(x => x.mesmaCor).length - a.bocas.filter(x => x.mesmaCor).length
     || a.cargaTotal - b.cargaTotal
   );
@@ -641,8 +702,30 @@ function recomendarReposicao(
         `ATENÇÃO: mesmo usando as ${qtdBocas} boca(s) com o produto, cabem cerca de ${Math.round(capacidade)} m até ${dataBr(opcoes.dataEntrega)} — faltam ${Math.round(metros - capacidade)} m`
       );
     }
+  }
+
+  // Além do prazo, a produção deve ficar em até 6 horas (meta de 3 a 6 h):
+  // usa mais bocas com o produto se for preciso.
+  const faixa = calcularBocasPelaFaixaDeHoras(metros, velocidade, escolhido.bocas.length, opcoes.horasMaximas, opcoes.aprendizado?.horasAlvo);
+  if (faixa.bocas > qtdBocas) qtdBocas = faixa.bocas;
+  qtdBocas = Math.max(1, Math.min(qtdBocas, escolhido.bocas.length));
+  const horasEstimadas = metros / (velocidade * qtdBocas);
+  const horasForaDaFaixa = horasEstimadas > (opcoes.horasMaximas || HORAS_MAXIMAS_PADRAO) + 1e-9;
+  if (horasForaDaFaixa) {
+    motivoBocas.push(
+      `ATENÇÃO: só ${escolhido.bocas.length} boca(s) deste tear estão com o produto; com elas a produção leva cerca de ${formatarHoras(horasEstimadas)} (acima das 6 h)`
+    );
   } else {
-    motivoBocas.push('Sem data de entrega: sugerida 1 boca');
+    motivoBocas.push(
+      `${qtdBocas} boca(s) para produzir ${metros} m em cerca de ${formatarHoras(horasEstimadas)} (meta: 3 a 6 h; ${velocidade} m/h por boca)`
+    );
+  }
+
+  if (faixa.usouAlvo && !horasForaDaFaixa && opcoes.aprendizado?.horasAlvo) {
+    motivoBocas.push(`Aprendido com o PCP: suas programações costumam ficar em cerca de ${formatarHoras(opcoes.aprendizado.horasAlvo)} (base: ${opcoes.aprendizado.baseDasHoras ?? 0} programações)`);
+  }
+  if (ehPreferido(escolhido.tear) && candidatos.length > 1 && candidatos[1].libera === escolhido.libera) {
+    motivoBocas.push(`Aprendido com o PCP: entre teares que liberam no mesmo dia, você costuma usar o ${nome(escolhido.tear)} para ${referencia}`);
   }
 
   const usadas = escolhido.bocas.slice(0, Math.max(1, qtdBocas));
@@ -673,6 +756,61 @@ function recomendarReposicao(
     bocasRecomendadas: usadas.map(b => b.boca),
     bocasReposicao: escolhido.bocas.map(b => b.boca),
     prazoAtendido,
-    confianca: prazoAtendido ? 95 : 70,
+    horasEstimadas,
+    horasForaDaFaixa,
+    confianca: prazoAtendido && !horasForaDaFaixa ? 95 : 70,
   };
+}
+// ============================================================
+// FAIXA DE HORAS DE PRODUÇÃO
+// Uma programação deve levar de 3 a 6 horas. Em vez de sugerir 1 boca e
+// deixar a produção com 25 horas, o sistema sugere a MENOR quantidade de
+// bocas que traz a produção para até 6 horas.
+//   horas = metros / (metros por hora de uma boca x quantidade de bocas)
+// ============================================================
+export const HORAS_MAXIMAS_PADRAO = 6;
+export const HORAS_MINIMAS_PADRAO = 3;
+
+export function calcularBocasPelaFaixaDeHoras(
+  metros: number,
+  metrosPorHoraPorBoca: number,
+  bocasDoTear: number,
+  horasMaximas: number = HORAS_MAXIMAS_PADRAO,
+  /** Ritmo que o PCP costuma usar (aprendido). Sem ele, vale a menor quantidade de bocas. */
+  horasAlvo?: number
+): { bocas: number; horas: number; dentroDaFaixa: boolean; usouAlvo?: boolean } {
+  const teto = horasMaximas && horasMaximas > 0 ? horasMaximas : HORAS_MAXIMAS_PADRAO;
+  const limiteBocas = Math.max(1, Math.floor(bocasDoTear) || 1);
+  if (!(metros > 0) || !(metrosPorHoraPorBoca > 0)) {
+    return { bocas: 1, horas: 0, dentroDaFaixa: true };
+  }
+  // 1e-9 evita que erro de ponto flutuante peça uma boca a mais em contas exatas
+  const necessarias = Math.max(1, Math.ceil(metros / (metrosPorHoraPorBoca * teto) - 1e-9));
+  let bocas = Math.min(necessarias, limiteBocas);
+  let usouAlvo = false;
+
+  // Com um ritmo aprendido, procura a quantidade de bocas que deixa a produção
+  // mais perto dele, sem sair da meta (nem acima do teto, nem abaixo de 3 horas).
+  if (horasAlvo && horasAlvo > 0 && necessarias <= limiteBocas) {
+    const alvo = Math.min(teto, Math.max(HORAS_MINIMAS_PADRAO, horasAlvo));
+    const horasCom = (n: number) => metros / (metrosPorHoraPorBoca * n);
+    let melhor = bocas;
+    for (let n = bocas + 1; n <= limiteBocas; n++) {
+      if (horasCom(n) < HORAS_MINIMAS_PADRAO - 1e-9) break;
+      if (Math.abs(horasCom(n) - alvo) < Math.abs(horasCom(melhor) - alvo) - 1e-9) melhor = n;
+    }
+    usouAlvo = melhor !== bocas;
+    bocas = melhor;
+  }
+
+  const horas = metros / (metrosPorHoraPorBoca * bocas);
+  return { bocas, horas, dentroDaFaixa: horas <= teto + 1e-9, usouAlvo };
+}
+
+function formatarHoras(horas: number): string {
+  const minutosTotais = Math.round(horas * 60);
+  const h = Math.floor(minutosTotais / 60);
+  const m = minutosTotais % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
 }

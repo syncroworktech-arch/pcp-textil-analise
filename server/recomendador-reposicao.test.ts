@@ -81,20 +81,41 @@ describe('Recomendador - reposição', () => {
   it('usa a menor quantidade de bocas que cumpre a entrega', () => {
     // 3 bocas com o produto, todas livres em 07/12 (seg). Entrega 14/12 => 5 dias úteis.
     // Cada boca: 5 dias x 12 h x 10 m/h = 600 m.
+    // horasMaximas alto para isolar a regra do prazo da regra das 6 horas.
     const ordens = [1, 2, 3].map(b => ordem({ id: b, maquinaId: 2, numeroBoca: b, dataSaida: '2026-12-05' }));
+    const soPrazo = { dataEntrega: '2026-12-14', horasMaximas: 1000 };
 
-    const pouca = recomendar(ordens, { dataEntrega: '2026-12-14' }, { metros: 500 });
+    const pouca = recomendar(ordens, soPrazo, { metros: 500 });
     expect(pouca!.bocas).toBe(1);
     expect(pouca!.prazoAtendido).toBe(true);
 
-    const media = recomendar(ordens, { dataEntrega: '2026-12-14' }, { metros: 1100 });
+    const media = recomendar(ordens, soPrazo, { metros: 1100 });
     expect(media!.bocas).toBe(2);
     expect(media!.bocasRecomendadas).toHaveLength(2);
 
-    const muita = recomendar(ordens, { dataEntrega: '2026-12-14' }, { metros: 5000 });
+    const muita = recomendar(ordens, soPrazo, { metros: 5000 });
     expect(muita!.bocas).toBe(3); // usa todas
     expect(muita!.prazoAtendido).toBe(false);
     expect(muita!.motivosDetalhados.join(' ')).toContain('ATENÇÃO');
+  });
+
+  it('aumenta as bocas para a produção ficar em até 6 horas', () => {
+    // 8 bocas com o produto; 10 m/h por boca. 400 m em 1 boca seriam 40 h.
+    const ordens = [1, 2, 3, 4, 5, 6, 7, 8].map(b => ordem({ id: b, maquinaId: 2, numeroBoca: b, dataSaida: '2026-12-05' }));
+    const rec = recomendar(ordens, { dataEntrega: '2026-12-30' }, { metros: 400 });
+    // 400 / (10 x 6) = 6,67 -> 7 bocas -> 5 h 43
+    expect(rec!.bocas).toBe(7);
+    expect(rec!.horasEstimadas!).toBeLessThanOrEqual(6);
+    expect(rec!.horasEstimadas!).toBeGreaterThan(3);
+    expect(rec!.horasForaDaFaixa).toBe(false);
+  });
+
+  it('avisa quando as bocas com o produto não bastam para as 6 horas', () => {
+    const ordens = [1, 2].map(b => ordem({ id: b, maquinaId: 2, numeroBoca: b, dataSaida: '2026-12-05' }));
+    const rec = recomendar(ordens, { dataEntrega: '2026-12-30' }, { metros: 400 });
+    expect(rec!.bocas).toBe(2); // só 2 bocas têm o produto: 20 h
+    expect(rec!.horasForaDaFaixa).toBe(true);
+    expect(rec!.motivosDetalhados.join(' ')).toContain('acima das 6 h');
   });
 
   it('sem tear com o produto: avisa e indica tear para montagem', () => {

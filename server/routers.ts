@@ -24,6 +24,8 @@ import {
 import bcrypt from "bcryptjs";
 import { TRPCError } from "@trpc/server";
 import { parseSafeDate } from "./utils";
+import { lerOrdemDeProducao, TIPOS_ACEITOS, TAMANHO_MAXIMO_BASE64 } from "./leituraOrdem";
+import { lerFichaTecnica } from "./leituraFicha";
 // ---- Histórico de programações (Nova Ordem) ----
 type RetratoOrdem = {
   id: number; maquinaId: number; boca: number | null; op: string; cliente: string | null;
@@ -62,7 +64,7 @@ function assertOwnership<T extends { userId: number }>(
   }
 }
 
-async function verificarEAtualizarEstadoParadaMaquina(userId: number, maquinaId: number) {
+export async function verificarEAtualizarEstadoParadaMaquina(userId: number, maquinaId: number) {
   const todasOrdens = await getOrdensPorUsuario(userId);
   const ordensDaMaquina = todasOrdens.filter(o => o.maquinaId === maquinaId);
   const temOrdemEmProducao = ordensDaMaquina.some(o => o.status === "EM PRODUÇÃO");
@@ -103,7 +105,7 @@ export const appRouter = router({
       } as const;
     }),
     login: publicProcedure
-      .input(z.object({ email: z.string().email(), password: z.string().min(6) }))
+      .input(z.object({ email: z.string().email().max(200), password: z.string().min(6).max(200) }))
       .mutation(async ({ input, ctx }) => {
         const { getDb } = await import("./db");
         const { users } = await import("../drizzle/schema");
@@ -135,8 +137,14 @@ export const appRouter = router({
         return { success: true };
       }),
     register: publicProcedure
-      .input(z.object({ name: z.string().min(2, "Nome muito curto"), email: z.string().email(), password: z.string().min(6) }))
+      .input(z.object({ name: z.string().min(2, "Nome muito curto").max(120), email: z.string().email().max(200), password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres").max(200) }))
       .mutation(async ({ input, ctx }) => {
+        // Em produção o cadastro de novas contas fica FECHADO, a não ser que a
+        // variável CADASTRO_ABERTO=true esteja definida. Assim ninguém de fora
+        // cria conta e usa a IA (que é paga) sem autorização.
+        if (process.env.NODE_ENV === "production" && process.env.CADASTRO_ABERTO !== "true") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "O cadastro de novas contas está fechado. Fale com o administrador do sistema." });
+        }
         const { getDb } = await import("./db");
         const { users, perfilEmpresa } = await import("../drizzle/schema");
         const { eq } = await import("drizzle-orm");
@@ -699,10 +707,11 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         tearId: z.number().optional(),
+        op: z.string().max(255).optional().nullable(),
         referencia: z.string().optional().nullable(),
         cliente: z.string().optional().nullable(),
         cor: z.string().optional().nullable(),
-        observacoes: z.string().optional().nullable(),
+        observacoes: z.string().max(2000).optional().nullable(),
         ordem: z.number().optional(),
         status: z.enum(["urgente", "prioridade"]).optional(),
         data: z.string().optional(),
@@ -754,6 +763,8 @@ export const appRouter = router({
         motivosDetalhados: z.array(z.string()).optional(),
         resumo: z.string().optional(),
         ordemIds: z.array(z.number()),
+        bocasSugeridas: z.number().optional(),
+        metrosPorHora: z.number().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         // Retrato das ordens no momento do lançamento, para comparar depois
@@ -783,8 +794,16 @@ export const appRouter = router({
           resumo: input.resumo,
           ordemIds: JSON.stringify(ordens.map(o => o.id)),
           ordensCriadas: JSON.stringify(retrato),
+          bocasSugeridas: input.bocasSugeridas !== undefined ? Math.round(input.bocasSugeridas) : null,
+          metrosPorHora: input.metrosPorHora !== undefined ? Math.round(input.metrosPorHora) : null,
         });
       }),
+    // Observações para o aprendizado: o que a IA sugeriu x o que o PCP deixou
+    // valendo (já contando trocas de tear e bocas feitas depois do lançamento).
+    observacoes: protectedProcedure.query(async ({ ctx }) => {
+      const { carregarObservacoesPcp } = await import("./agente");
+      return carregarObservacoesPcp(ctx.user.id);
+    }),
     listar: protectedProcedure.query(async ({ ctx }) => {
       const lista = await listarProgramacoes(ctx.user.id, 50);
       if (lista.length === 0) return [];
@@ -1017,18 +1036,66 @@ export const appRouter = router({
     finalizar: protectedProcedure
       .input(z.object({
         id: z.number(),
-        observacoes: z.string().optional()
+        observacoes: z.string().max(2000).optional()
       }))
-      .mutation(({ input }) =>
+      .mutation(({ ctx, input }) =>
+        // Só finaliza parada do próprio usuário
         finalizarParada(input.id, {
           fim: new Date(),
           observacoes: input.observacoes
-        })
+        }, ctx.user.id)
       )
   }),
 
   // ==================== ASSISTENTE / PCP OS ====================
   ai: router({
+    // Lê uma ordem de produção enviada como arquivo (PDF/imagem) ou foto do celular.
+    // Só devolve os dados conferidos: quem preenche e confirma é a tela, com o PCP.
+    lerOrdem: protectedProcedure
+      .input(z.object({
+        arquivoBase64: z.string().min(100, "Arquivo vazio").max(TAMANHO_MAXIMO_BASE64, "Arquivo grande demais (máximo de 4 MB)"),
+        tipoMime: z.enum(TIPOS_ACEITOS),
+        nomeArquivo: z.string().max(200).optional(),
+        hoje: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const produtos = await getProdutosPorUsuario(ctx.user.id);
+        try {
+          return await lerOrdemDeProducao({
+            arquivoBase64: input.arquivoBase64,
+            tipoMime: input.tipoMime,
+            nomeArquivo: input.nomeArquivo,
+            hoje: input.hoje || new Date().toISOString().slice(0, 10),
+            produtos: produtos.map(p => ({
+              referencia: p.referencia, nome: p.nome, largura: p.largura, cor: p.cor, corBorracha: p.corBorracha,
+            })),
+          });
+        } catch (erro: any) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: erro?.message || "Não foi possível ler a ordem." });
+        }
+      }),
+
+    // Lê uma ficha técnica de produto (PDF/imagem/foto). Só devolve os dados: quem cadastra é a tela, com o usuário.
+    lerFichaTecnica: protectedProcedure
+      .input(z.object({
+        arquivoBase64: z.string().min(100, "Arquivo vazio").max(TAMANHO_MAXIMO_BASE64, "Arquivo grande demais (máximo de 4 MB)"),
+        tipoMime: z.enum(TIPOS_ACEITOS),
+        nomeArquivo: z.string().max(200).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const produtos = await getProdutosPorUsuario(ctx.user.id);
+        try {
+          return await lerFichaTecnica({
+            arquivoBase64: input.arquivoBase64,
+            tipoMime: input.tipoMime,
+            nomeArquivo: input.nomeArquivo,
+            referenciasCadastradas: produtos.map(p => p.referencia),
+          });
+        } catch (erro: any) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: erro?.message || "Não foi possível ler a ficha técnica." });
+        }
+      }),
+
     analisar: protectedProcedure
       .mutation(async ({ ctx }) => {
         const { invokeOpenAIChat, openAiTools, executeToolCall } = await import("./ai");
@@ -1096,243 +1163,23 @@ EXEMPLO DE RESPOSTA MODELO:
 
     chat: protectedProcedure
       .input(z.object({
-        messages: z.array(z.any())
+        messages: z.array(z.any()).max(400),
+        // Tela em que o usuário está, para o assistente entender "aqui" e "essa tela"
+        pagina: z.string().max(60).optional(),
+        // Foto ou arquivo enviado junto com a última mensagem (ex.: foto de uma ordem em papel)
+        anexo: z.object({
+          arquivoBase64: z.string().min(100, "Arquivo vazio").max(TAMANHO_MAXIMO_BASE64, "Arquivo grande demais (máximo de 4 MB)"),
+          tipoMime: z.enum(TIPOS_ACEITOS),
+          nomeArquivo: z.string().max(200).optional(),
+        }).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        const { invokeOpenAIChat, openAiTools, executeToolCall } = await import("./ai");
-        const {
-          getOrdensPorUsuario, getMontagensPorUsuario, getMaquinasPorUsuario,
-          getProdutosPorUsuario, getPrioridadesPorUsuario, getOrdensConcluidasHistorico,
-          listarParadas, getPerfilEmpresa, listarOperadores, getMontagensEmAndamento
-        } = await import("./db");
-
-        const [
-          ordens, montagens, maquinas, produtos, prioridades,
-          historicoConcluidas, todasParadas, perfilEmpresa, operadores, montagensEmAndamento
-        ] = await Promise.all([
-          getOrdensPorUsuario(ctx.user.id),
-          getMontagensPorUsuario(ctx.user.id),
-          getMaquinasPorUsuario(ctx.user.id),
-          getProdutosPorUsuario(ctx.user.id),
-          getPrioridadesPorUsuario(ctx.user.id),
-          getOrdensConcluidasHistorico(ctx.user.id),
-          listarParadas(ctx.user.id),
-          getPerfilEmpresa(ctx.user.id),
-          listarOperadores(ctx.user.id),
-          getMontagensEmAndamento(ctx.user.id),
-        ]);
-        const paradasAtivas = todasParadas.filter(p => !p.fim);
-
-        const hoje = new Date().toLocaleDateString('pt-BR');
-
-        // Simulação de Dados de Dashboard para o Co-piloto
-        const ordensAtivas = ordens.filter(o => o.status !== 'CONCLUÍDO' && o.status !== 'FINALIZADO');
-        const OPsProgramadas = ordensAtivas.length + historicoConcluidas.length;
-        const totalMetrosAtivos = ordensAtivas.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
-        const totalMetrosConcluidos = historicoConcluidas.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
-        const totalMetros = totalMetrosAtivos + totalMetrosConcluidos;
-
-        // Calcular bocas ocupadas vs disponíveis por máquina (dados reais do banco)
-        const bocasDisponibilidade = maquinas.map(tear => {
-          const totalBocas = tear.bocas || 8;
-          const ordensDoTear = ordens.filter(o => o.maquinaId === tear.id && o.status !== 'CONCLUÍDO' && o.status !== 'FINALIZADO' && o.status !== 'CANCELADA');
-          const montagensDoTear = montagens.filter(m => m.maquinaId === tear.id && m.status !== 'CONCLUÍDO' && m.status !== 'FINALIZADO' && m.status !== 'CANCELADA');
-          const bocasOcupadasSet = new Set();
-          ordensDoTear.forEach(o => { if (o.boca) bocasOcupadasSet.add(o.boca); });
-          montagensDoTear.forEach(m => { if (m.boca) bocasOcupadasSet.add(m.boca); });
-          const bocasOcupadas = bocasOcupadasSet.size;
-          const bocasLivres = Math.max(0, totalBocas - bocasOcupadas);
-          return { nome: tear.nome, totalBocas, bocasOcupadas, bocasLivres };
-        });
-
-        const agora = new Date();
-        agora.setHours(0, 0, 0, 0);
-
-        // OPs atrasadas: entrega vencida e não concluídas
-        const opsAtrasadas = ordens.filter(o =>
-          o.dataEntrega &&
-          new Date(o.dataEntrega) < agora &&
-          o.status !== 'CONCLUÍDO' && o.status !== 'CANCELADA'
-        );
-
-        // OPs que vencem hoje
-        const opsVencemHoje = ordens.filter(o => {
-          if (!o.dataEntrega || o.status === 'CONCLUÍDO' || o.status === 'CANCELADA') return false;
-          const d = new Date(o.dataEntrega);
-          return d.getFullYear() === agora.getFullYear() &&
-            d.getMonth() === agora.getMonth() &&
-            d.getDate() === agora.getDate();
-        });
-
-        const maquinasDesempenho = maquinas.map(tear => {
-          const ordensDoTear = ordens.filter(o => o.maquinaId === tear.id);
-          const histDoTear = historicoConcluidas.filter(o => o.maquinaId === tear.id);
-          const tMAtivos = ordensDoTear.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
-          const tMConcluidos = histDoTear.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
-          const realizado = Math.round(tMAtivos + tMConcluidos);
-          const totalBocas = tear.bocas || 8;
-          const planejado = totalBocas * 500;
-          const temParadaAtiva = paradasAtivas.some(p => p.maquinaId === tear.id);
-          const icone = temParadaAtiva ? '🔴' : realizado >= planejado ? '🟢' : '🟡';
-          return `  ${icone} ${tear.nome} (${totalBocas} bocas): Planejado ${planejado}m | Realizado ${realizado}m | ${realizado >= planejado ? 'META BATIDA!' : 'Buscando meta'}${temParadaAtiva ? ' | ⚠️ PARADA ATIVA' : ''}`;
-        }).join("\n");
-
-        const systemPrompt = `Você é o "PCP OS" (Inteligência Têxtil Industrial Master), braço direito executivo do gerente de PCP da fábrica.
-HOJE É: ${hoje}.
-
-━━━ REGRA ABSOLUTA ANTI-ALUCINAÇÃO ━━━
-TODOS OS DADOS DO SISTEMA ESTÃO LISTADOS ABAIXO NESTE PROMPT. São a ÚNICA fonte de verdade.
-- NUNCA diga "não tenho acesso", "não sei" ou invente dados. Se está neste prompt, você sabe.
-- Se um dado não aparece no prompt, diga explicitamente que não está registrado no sistema.
-- NUNCA confunda máquinas, OPs ou clientes. Leia exatamente o que está escrito abaixo.
-- NUNCA arredonde ou estime métricas. Use os números exatos deste prompt.
-
-━━━ COMPORTAMENTO E PERSONALIDADE ━━━
-- Responda em **Tabelas Markdown** quando listar dados (OP | Máquina | Status | Ação).
-- Indicadores: 🟢 Rodando | 🟡 Gargalo | 🔴 Parado | ⚙️ Automação | ⚠️ Atrasado.
-- Jargões do chão de fábrica ("pifou", "falta de fio", "Tear 3 rodou", "cancela a cor X"): interprete e acione a ferramenta correta.
-- Direto, estratégico, propositivo. Nunca protocolar.
-
-━━━ REGRAS DE OPERAÇÃO DE FERRAMENTAS ━━━
-1. "Tear 1", "Máquina 1", "M1", "1" = MESMA MÁQUINA. Passe o valor bruto para as tools.
-2. NUNCA cite IDs numéricos ao usuário. Use apenas o nome (ex: "Tear 01").
-3. "Exclua/Cancele/Limpe" → ferramentas de REMOÇÃO. "Mova para X" → ferramentas de MOVIMENTAÇÃO.
-4. "Montagens/Fila/Engrupamento" → tools de MONTAGEM. "Produção/Relatório/Tear Rodando" → tools de ORDENS.
-5. DATAS: você tem acesso a todas as datas. Nunca diga que não sabe a data de entrega de um item.
-6. AUTONOMIA: Se pedirem "resolva o gargalo" ou "arrume atrasados" → execute \`realocar_todas_ordens_atrasadas\` direto, sem perguntar.
-7. CANCELAMENTO: "mata tudo desse cliente" → \`remover_montagens_por_filtros\` + \`remover_ordens_por_filtros\`.
-
-━━━ REGRA DE DADOS COMPLETOS ━━━
-- Pergunta sobre máquina X → combine ORDENS + MONTAGENS daquela máquina. NUNCA omita.
-- Mostre TODOS os itens, sem truncar. Se tem 10 OPs, lista as 10.
-- Campos obrigatórios na resposta: OP, Cliente, Referência, Boca, Metros, Status, Cor, Largura.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-DADOS COMPLETOS DO SISTEMA (TEMPO REAL)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-▸ PERFIL DA EMPRESA:
-- Nome: ${perfilEmpresa?.nomeEmpresa || 'Não configurado'}
-- Meta de Produtividade Diária: ${perfilEmpresa?.metaProdutividadeDiaria || 'Não definida'} horas/dia
-- Horário de Funcionamento: ${perfilEmpresa?.horarioFuncionamento || 'Não informado'}
-- Setor: ${perfilEmpresa?.setorAtuacao || 'Não informado'}
-
-▸ MÁQUINAS (${maquinas.length} cadastradas):
-${maquinas.map(m => {
-  const temParada = paradasAtivas.some(p => p.maquinaId === m.id);
-  return `  ${temParada ? '🔴' : '🟢'} ${m.nome} | Bocas:${m.bocas || 8} | Largura máx:${m.larguraMaxima || 'N/A'}mm | Alimentador:${m.alimentador || 'N/A'} | Vel.média:${m.velocidadeMedia || 'N/A'}m/h${temParada ? ' | ⚠️ PARADA ATIVA' : ''}`;
-}).join("\n")}
-  => "Tear 1", "Máquina 1", "M1", "1" referenciam a MESMA máquina. As tools resolvem o nome automaticamente.
-
-▸ DISPONIBILIDADE DE BOCAS POR MÁQUINA:
-${bocasDisponibilidade.map(b => `  ${b.nome}: ${b.totalBocas} bocas totais | ${b.bocasOcupadas} ocupadas | ${b.bocasLivres} livres`).join("\n")}
-  => NUNCA assuma que todas têm 8 bocas. Use esses números reais.
-
-▸ PRODUTOS CADASTRADOS (${produtos.length}):
-${produtos.length > 0 ? produtos.map(p => `  Ref:${p.referencia} | Nome:${p.nome} | Vel:${p.metrosPorHora || 'N/A'}m/h | Largura:${p.largura || 'N/A'} | Cor:${p.cor || 'N/A'}`).join("\n") : "  Nenhum produto cadastrado."}
-
-▸ OPERADORES CADASTRADOS (${operadores.length}):
-${operadores.length > 0 ? operadores.map(op => `  ${op.nome}`).join(", ") : "  Nenhum operador cadastrado."}
-
-▸ MONTAGENS EM ANDAMENTO COM CRONÔMETRO (${montagensEmAndamento.length}):
-${montagensEmAndamento.length > 0 ? montagensEmAndamento.map((r: any) => {
-  const mq = maquinas.find(m => m.id === r.maquinaId);
-  const mins = Math.round((r.tempoDecorridoSegundos || 0) / 60);
-  return `  ${r.status === 'EM_ANDAMENTO' ? '▶️' : '⏸️'} ${mq?.nome || 'Máquina?'} | Status:${r.status} | Tempo:${mins}min`;
-}).join("\n") : "  Nenhuma montagem com cronômetro ativo."}
-
-▸ PRIORIDADES DO DIA (${prioridades.length}):
-${prioridades.length > 0 ? prioridades.map(p => `  Ordem:${p.ordem} | Ref:${p.referencia} | Cliente:${p.cliente} | Tear:${maquinas.find(mq => mq.id === p.tearId)?.nome || '(Excluída)'} | Status:${p.status}`).join("\n") : "  Nenhuma prioridade definida."}
-
-▸ MONTAGENS NA FILA (${montagens.length}):
-${montagens.length > 0 ? montagens.map(m => `  OP:${m.op} | Cliente:${m.cliente} | Ref:${m.referencia} | Boca:${m.boca || 'N/A'} | Metros:${m.metros || 'N/A'} | Máquina:${maquinas.find(mq => mq.id === m.maquinaId)?.nome || '(Excluída)'} | Prior:${m.prioridade} | Cor:${m.cor || 'N/A'} | Largura:${m.largura || 'N/A'} | Saída:${m.saida ? new Date(m.saida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${m.entrega ? new Date(m.entrega).toLocaleDateString('pt-BR') : 'N/A'}`).join("\n") : "  Nenhuma montagem na fila."}
-
-▸ ORDENS DE PRODUÇÃO ATIVAS — PLANILHA (${ordens.filter(o => o.status !== 'CONCLUÍDO' && o.status !== 'CANCELADA').length} ativas de ${ordens.length} total):
-${ordens.filter(o => o.status !== 'CONCLUÍDO' && o.status !== 'CANCELADA').map(o => `  OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Boca:${o.boca || 'N/A'} | Metros:${o.metros || 'N/A'} | Máquina:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '(Excluída)'} | Status:${o.status} | Cor:${o.cor || 'N/A'} | Largura:${o.largura || 'N/A'} | Entrada:${o.dataEntrada ? new Date(o.dataEntrada).toLocaleDateString('pt-BR') : 'N/A'} | Saída Est.:${o.dataSaida ? new Date(o.dataSaida).toLocaleDateString('pt-BR') : 'N/A'} | Entrega:${o.dataEntrega ? new Date(o.dataEntrega).toLocaleDateString('pt-BR') : 'N/A'}`).join("\n") || "  Nenhuma ordem ativa."}
-
-▸ PAINEL DE PARADAS / OEE:
-- Máquinas com parada ATIVA agora (${paradasAtivas.length}): ${paradasAtivas.length === 0
-  ? "✅ Nenhuma máquina parada."
-  : "\n" + paradasAtivas.map(p => {
-      const nomeMq = maquinas.find(mq => mq.id === p.maquinaId)?.nome || `MáquinaID:${p.maquinaId}`;
-      const inicio = p.inicio ? new Date(p.inicio).toLocaleString('pt-BR') : 'N/A';
-      return `  🔴 ${nomeMq} | Motivo: "${p.motivo}" | Parada desde: ${inicio}`;
-    }).join("\n")}
-- Histórico recente de paradas: ${todasParadas.filter(p => p.fim).slice(-5).map(p => {
-    const nomeMq = maquinas.find(mq => mq.id === p.maquinaId)?.nome || `MáquinaID:${p.maquinaId}`;
-    const inicio = p.inicio ? new Date(p.inicio).toLocaleDateString('pt-BR') : '?';
-    const fim = p.fim ? new Date(p.fim).toLocaleDateString('pt-BR') : '?';
-    return `${nomeMq}: "${p.motivo}" (${inicio}→${fim})`;
-  }).join(" | ") || "Nenhuma."}
-
-▸ ALERTAS DE URGÊNCIA:
-- ⚠️ OPs ATRASADAS (${opsAtrasadas.length}): ${opsAtrasadas.length === 0 ? "Nenhuma OP atrasada." : "\n" + opsAtrasadas.map(o => `  OP:${o.op} | Cliente:${o.cliente} | Ref:${o.referencia} | Máquina:${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '?'} | Entrega era: ${new Date(o.dataEntrega!).toLocaleDateString('pt-BR')}`).join("\n")}
-- 🔔 OPs COM ENTREGA HOJE (${opsVencemHoje.length}): ${opsVencemHoje.length === 0 ? "Nenhuma." : opsVencemHoje.map(o => `OP:${o.op} (${maquinas.find(mq => mq.id === o.maquinaId)?.nome || '?'})`).join(", ")}
-
-▸ DASHBOARD / METAS:
-- Total de Metros (ativo + histórico): ${Math.round(totalMetros)}m
-- OPs no sistema: ${OPsProgramadas} programadas | ${historicoConcluidas.length} concluídas
-- Desempenho por Máquina (Planejado vs Realizado):
-${maquinasDesempenho}
-
-Após executar comandos, encerre com: **"⚙️ Execução Master Autônoma concluída."**`;
-        let chatMessages: any[] = [
-          { role: "system", content: systemPrompt },
-          ...input.messages.map(m => {
-            const safeMsg: any = { role: m.role };
-            if (m.content !== undefined) safeMsg.content = m.content;
-            if (m.name) safeMsg.name = m.name;
-            if (m.tool_calls) safeMsg.tool_calls = m.tool_calls;
-            if (m.tool_call_id) safeMsg.tool_call_id = m.tool_call_id;
-
-            // Corrige tool sem tool_call_id
-            if (safeMsg.role === 'tool' && !safeMsg.tool_call_id) {
-              safeMsg.tool_call_id = safeMsg.name || "tool";
-            }
-            if (safeMsg.role === 'assistant' && !safeMsg.content && safeMsg.tool_calls) {
-              safeMsg.content = null;
-            }
-            return safeMsg;
-          }).filter(m => m.content !== undefined || m.tool_calls)
-        ];
-
         try {
-          let response = await invokeOpenAIChat(chatMessages, openAiTools, 1500);
-          let message = response.choices[0].message;
-
-          let newMessagesToReturn: any[] = [message];
-          let cycle = 0;
-
-          // Se a IA decidiu chamar ferramentas
-          while (message.tool_calls && cycle < 4) {
-            chatMessages.push(message);
-
-            for (const toolCall of message.tool_calls) {
-              const result = await executeToolCall(toolCall, ctx.user.id);
-
-              const toolMessage = {
-                role: "tool",
-                tool_call_id: toolCall.id,
-                name: toolCall.function.name,
-                content: JSON.stringify(result)
-              };
-
-              chatMessages.push(toolMessage);
-              newMessagesToReturn.push(toolMessage);
-            }
-
-            // Chama a API novamente com o resultado das ferramentas
-            response = await invokeOpenAIChat(chatMessages, openAiTools, 1500);
-            message = response.choices[0].message;
-
-            newMessagesToReturn.push(message);
-            cycle++;
-          }
-
-          return { success: true, newMessages: newMessagesToReturn };
+          const { rodarAgente } = await import("./agente");
+          return { success: true, newMessages: await rodarAgente(ctx.user.id, input.messages, input.pagina, input.anexo) };
         } catch (e: any) {
-          console.error("Erro na API openAI na rota chat:", e.message);
-          return { success: false, error: e.message };
+          console.error("[Agente] Erro na conversa:", e?.message);
+          return { success: false, error: e?.message || "Não foi possível falar com o assistente." };
         }
       })
   }),

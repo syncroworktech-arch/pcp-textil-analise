@@ -186,7 +186,7 @@ export default function Inicio() {
     <DashboardLayout>
       <div className="space-y-0 animate-in fade-in duration-700">
         {/* Hero - Painel Executivo */}
-        <section className="relative isolate overflow-hidden border-b border-white/5">
+        <section className="sempre-escuro relative isolate overflow-hidden border-b border-white/5">
           {/* Fundo de video: textura, nunca protagonista */}
           <video
             autoPlay

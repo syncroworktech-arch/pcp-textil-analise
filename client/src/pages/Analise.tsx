@@ -6,7 +6,7 @@ import {
   CheckCircle, Clock, BarChart3, User, BookOpen, Zap, Target,
   ArrowRight, Info, Star, Shield, Lightbulb, TrendingUp, Package,
   Home, Bell, Keyboard, Brain, FileText, Printer, Download,
-  GripVertical, MousePointer, Eye, RefreshCw, Search
+  GripVertical, MousePointer, Eye, RefreshCw, Search, Sparkles, SunMoon, Camera
 } from "lucide-react";
 
 interface Section {
@@ -19,15 +19,17 @@ interface Section {
 }
 
 const sections: Section[] = [
-  { id: "inicio", icon: Home, color: "text-sky-400 border-sky-500/30 bg-sky-500/10", title: "Tela Inicial (Central de Comando)", subtitle: "Visão geral do sistema ao entrar", badge: "Começo" },
-  { id: "nova-ordem", icon: Plus, color: "text-blue-400 border-blue-500/30 bg-blue-500/10", title: "Nova Ordem de Produção", subtitle: "Como programar uma ordem no sistema", badge: "Início Rápido" },
+  { id: "novidades", icon: Sparkles, color: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10", title: "O que há de novo", subtitle: "Resumo das melhorias mais recentes do PCP OS", badge: "Novo" },
+  { id: "inicio", icon: Home, color: "text-sky-400 border-sky-500/30 bg-sky-500/10", title: "Tela Inicial (Central de Comando)", subtitle: "Entrada no sistema e visão geral", badge: "Começo" },
+  { id: "nova-ordem", icon: Plus, color: "text-blue-400 border-blue-500/30 bg-blue-500/10", title: "Nova Ordem de Produção", subtitle: "Leitura da OP por foto ou PDF, recomendação de tear e bocas, histórico", badge: "Início Rápido" },
   { id: "programacao", icon: Calendar, color: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10", title: "Programação Diária", subtitle: "Gerencie a produção boca a boca no tear" },
   { id: "montagens", icon: Box, color: "text-amber-400 border-amber-500/30 bg-amber-500/10", title: "Planilha de Montagens", subtitle: "Controle de kits, conjuntos e prioridades" },
   { id: "prioridades", icon: Flame, color: "text-red-400 border-red-500/30 bg-red-500/10", title: "Quadro de Prioridades", subtitle: "Painel visual de alertas e urgências do dia" },
   { id: "paradas", icon: PauseCircle, color: "text-orange-400 border-orange-500/30 bg-orange-500/10", title: "Controle de Paradas (OEE)", subtitle: "Registre e monitore paradas de máquinas" },
   { id: "dashboard", icon: LayoutDashboard, color: "text-purple-400 border-purple-500/30 bg-purple-500/10", title: "Dashboard PCP", subtitle: "Visão executiva da operação completa" },
-  { id: "notificacoes", icon: Bell, color: "text-pink-400 border-pink-500/30 bg-pink-500/10", title: "Central de Notificações", subtitle: "Alertas automáticos de atrasos e paradas" },
-  { id: "copiloto", icon: MessageSquare, color: "text-violet-400 border-violet-500/30 bg-violet-500/10", title: "PCP OS IA (PCP inteligente)", subtitle: "O assistente autônomo de comando de voz e texto", badge: "IA Avançada" },
+  { id: "notificacoes", icon: Bell, color: "text-pink-400 border-pink-500/30 bg-pink-500/10", title: "Alertas inteligentes (sino)", subtitle: "O que precisa de atenção agora, com o que fazer em cada caso" },
+  { id: "copiloto", icon: MessageSquare, color: "text-violet-400 border-violet-500/30 bg-violet-500/10", title: "PCP OS IA (assistente)", subtitle: "Pergunte, peça simulações, programe ordens e envie foto de uma OP", badge: "IA Avançada" },
+  { id: "tema", icon: SunMoon, color: "text-indigo-400 border-indigo-500/30 bg-indigo-500/10", title: "Tema claro e tema escuro", subtitle: "Escolha a aparência que cansa menos a vista" },
   { id: "configuracoes", icon: Settings, color: "text-zinc-400 border-zinc-500/30 bg-zinc-500/10", title: "Configurações e Cadastros", subtitle: "Máquinas, produtos, operadores e sistema" },
   { id: "conceitos", icon: BookOpen, color: "text-cyan-400 border-cyan-500/30 bg-cyan-500/10", title: "Conceitos e Glossário", subtitle: "Terminologia essencial para dominar o sistema" },
   { id: "atalhos", icon: Keyboard, color: "text-teal-400 border-teal-500/30 bg-teal-500/10", title: "Atalhos e Dicas Rápidas", subtitle: "Truques para usar o sistema com velocidade máxima" },
@@ -36,7 +38,7 @@ const sections: Section[] = [
 
 function Tip({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 bg-amber-500/5 border border-amber-500/20 rounded p-3 text-sm text-amber-200/80">
+    <div className="flex items-start gap-2 bg-amber-500/5 border border-amber-500/20 rounded p-3 text-sm text-amber-300/90">
       <Lightbulb className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
       <span>{children}</span>
     </div>
@@ -45,7 +47,7 @@ function Tip({ children }: { children: React.ReactNode }) {
 
 function Alert({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 bg-red-500/5 border border-red-500/20 rounded p-3 text-sm text-red-200/80">
+    <div className="flex items-start gap-2 bg-red-500/5 border border-red-500/20 rounded p-3 text-sm text-red-300/90">
       <AlertTriangle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
       <span>{children}</span>
     </div>
@@ -63,7 +65,7 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 
 function CommandExample({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-2 bg-violet-500/5 border-l-2 border-violet-500 pl-3 py-1.5 rounded-r text-sm text-gray-300 italic">
+    <div className="flex items-start gap-2 bg-violet-500/5 border-l-2 border-violet-500 pl-3 py-1.5 rounded-r text-sm text-zinc-300 italic">
       <MessageSquare className="w-3.5 h-3.5 text-violet-400 mt-0.5 shrink-0" />
       <span>"{text}"</span>
     </div>
@@ -106,8 +108,8 @@ export default function Analise() {
           </div>
           <div className="mt-4 p-4 bg-zinc-900 border border-zinc-800 rounded grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { icon: Package, label: "11 Módulos", sub: "cobertos neste guia" },
-              { icon: Zap, label: "PCP OS IA", sub: "assistente autônomo" },
+              { icon: Package, label: `${sections.length} capítulos`, sub: "cobertos neste guia" },
+              { icon: Zap, label: "PCP OS IA", sub: "assistente que lê até foto de OP" },
               { icon: Target, label: "Tempo real", sub: "dados sincronizados" },
               { icon: Brain, label: "IA Aprendizado", sub: "aprende com suas decisões" },
             ].map(({ icon: Icon, label, sub }) => (
@@ -150,11 +152,59 @@ export default function Analise() {
                 {isOpen && (
                   <div className="px-4 pb-5 space-y-5 border-t border-zinc-800 pt-4">
 
+                    {/* NOVIDADES */}
+                    {id === "novidades" && (
+                      <>
+                        <p className="text-sm text-zinc-400 leading-relaxed">
+                          Um resumo do que mudou no <strong className="text-zinc-200">PCP OS</strong>. Cada item é explicado com calma no capítulo correspondente, mais abaixo.
+                        </p>
+                        <div className="grid grid-cols-1 gap-3">
+                          {[
+                            { icon: Camera, color: "text-blue-400", title: "Nova Ordem lê a OP por foto ou PDF", desc: "Envie a foto ou o PDF da ordem: o sistema preenche os campos e já analisa. Você só confere e confirma." },
+                            { icon: Brain, color: "text-emerald-400", title: "Recomendação mais esperta de tear e bocas", desc: "Reposição só entra em tear que já está com o mesmo produto. As bocas são calculadas para a produção ficar entre 3 e 6 horas, e o sistema aprende o seu jeito de programar." },
+                            { icon: FileText, color: "text-amber-400", title: "Histórico de programações", desc: "Tudo o que foi lançado pela Nova Ordem fica guardado: dados, instruções, como a programação foi feita e o que mudou depois." },
+                            { icon: Bell, color: "text-pink-400", title: "Alertas inteligentes no sino", desc: "O sino mostra o que precisa de atenção agora (atraso, entrega chegando, tear parado, tear livre) e diz o que fazer em cada caso." },
+                            { icon: Printer, color: "text-orange-400", title: "Aviso de entrega na folha impressa", desc: "A Programação Diária impressa traz, no rodapé, as entregas atrasadas e as que vencem em até 2 dias." },
+                            { icon: AlertTriangle, color: "text-red-400", title: "Alerta de montagem pelo início da produção", desc: "Na Planilha de Montagens o alerta avisa quando a produção está para começar (ou já devia ter começado) e o tear ainda não foi montado." },
+                            { icon: FileText, color: "text-sky-400", title: "Cadastro de produto pela ficha técnica", desc: "Em Configurações → Produtos, envie o PDF ou tire uma foto da ficha técnica e a IA preenche o cadastro para você conferir." },
+                            { icon: MessageSquare, color: "text-violet-400", title: "Assistente PCP OS IA renovado", desc: "Novo ícone, diagnóstico do dia, simulação de onde encaixar uma ordem, programação com confirmação e leitura de foto de OP." },
+                            { icon: LayoutDashboard, color: "text-purple-400", title: "Dashboard revisado", desc: "Os números contam ordens (OPs), não linhas: uma OP em 6 bocas conta como uma ordem só." },
+                            { icon: SunMoon, color: "text-indigo-400", title: "Tema claro e tema escuro", desc: "Troque a aparência no botão que fica no rodapé do menu lateral." },
+                            { icon: Shield, color: "text-sky-400", title: "Entrada por e-mail e senha", desc: "O acesso ao sistema é feito com o e-mail e a senha cadastrados." },
+                          ].map(({ icon: NIcon, color, title, desc }) => (
+                            <div key={title} className="flex items-start gap-3 bg-zinc-800/40 border border-zinc-800 rounded p-3">
+                              <NIcon className={`w-4 h-4 shrink-0 mt-0.5 ${color}`} />
+                              <div>
+                                <p className="text-sm font-medium text-zinc-200">{title}</p>
+                                <p className="text-xs text-zinc-500 mt-0.5">{desc}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {/* TEMA */}
+                    {id === "tema" && (
+                      <>
+                        <p className="text-sm text-zinc-400 leading-relaxed">
+                          O sistema pode ser usado no <strong className="text-zinc-200">tema escuro</strong> (o padrão) ou no <strong className="text-zinc-200">tema claro</strong>. Muda só a aparência: os dados e as funções são os mesmos.
+                        </p>
+                        <div className="space-y-3">
+                          <Step n={1}>No <strong>rodapé do menu lateral</strong>, logo acima do nome do usuário, fica o botão <strong>"Tema escuro / Tema claro"</strong>.</Step>
+                          <Step n={2}>Clique nele para trocar. A mudança é na hora, em todas as telas.</Step>
+                          <Step n={3}>A escolha fica <strong>guardada neste aparelho</strong>: na próxima vez que você abrir o sistema, ele já vem no tema escolhido.</Step>
+                        </div>
+                        <Tip>O tema claro costuma ser melhor em ambiente muito iluminado, como o chão de fábrica de dia. O escuro cansa menos em sala com pouca luz.</Tip>
+                        <Tip>A impressão sai sempre igual, em fundo branco, seja qual for o tema. A página de apresentação e as telas de entrada e cadastro ficam sempre escuras.</Tip>
+                      </>
+                    )}
+
                     {/* TELA INICIAL */}
                     {id === "inicio" && (
                       <>
                         <p className="text-sm text-zinc-400 leading-relaxed">
-                          A <strong className="text-zinc-200">Tela Inicial</strong> é a primeira tela que você vê ao fazer login. Funciona como a <em>Central de Comando</em> do sistema, apresentando um panorama executivo da situação atual da fábrica.
+                          Para entrar no sistema, informe o <strong className="text-zinc-200">e-mail e a senha</strong> cadastrados. A <strong className="text-zinc-200">Tela Inicial</strong> é a primeira tela que você vê depois de entrar. Funciona como a <em>Central de Comando</em> do sistema, apresentando um panorama executivo da situação atual da fábrica.
                         </p>
                         <div className="space-y-2">
                           <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">O que você encontra nesta tela</p>
@@ -188,7 +238,8 @@ export default function Analise() {
                             ))}
                           </div>
                         </div>
-                        <Tip>No celular, o menu lateral fica escondido. Toque no ícone ☰ no canto superior esquerdo para abri-lo.</Tip>
+                        <Tip>No celular, o menu lateral fica escondido. Toque no ícone ☰ no canto superior para abri-lo.</Tip>
+                        <Tip>Em todas as telas você tem três ajudas sempre à mão: o <strong>sino</strong> de alertas (canto superior direito), o botão redondo do <strong>PCP OS IA</strong> (canto inferior direito) e o botão de <strong>tema claro/escuro</strong> (rodapé do menu lateral).</Tip>
                       </>
                     )}
 
@@ -202,23 +253,46 @@ export default function Analise() {
                           <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Passo a passo</p>
                           <div className="space-y-3">
                             <Step n={1}>Clique em <strong>"Nova Ordem"</strong> no menu lateral esquerdo.</Step>
-                            <Step n={2}>Preencha o <strong>Nome do Cliente</strong> e o número da <strong>OP (Ordem de Produção)</strong>. Esses campos são identificadores únicos do pedido.</Step>
-                            <Step n={3}>Escolha o <strong>Produto</strong> na lista suspensa. O produto já deve estar cadastrado em Configurações → Produtos.</Step>
-                            <Step n={4}>Defina a quantidade em <strong>Metros</strong>. O sistema usa velocidade cadastrada (m/h) para calcular automaticamente o tempo necessário.</Step>
-                            <Step n={5}>Escolha o <strong>Tipo de Produção</strong>: <em>Reposição</em> (vai para Programação Diária) ou <em>Montagem</em> (vai para Planilha de Montagens).</Step>
-                            <Step n={6}>Selecione a <strong>Máquina (Tear)</strong> desejada. A IA analisa o histórico e sugere a mais adequada automaticamente.</Step>
-                            <Step n={7}>Defina a <strong>Boca</strong> onde o produto será colocado. Um tear pode ter até 8 bocas simultâneas.</Step>
-                            <Step n={8}>Informe a <strong>Data de Entrada</strong>. O sistema calcula a previsão de saída automaticamente, pulando sábados e domingos.</Step>
-                            <Step n={9}>Clique em <strong>"Confirmar Programação"</strong> para salvar.</Step>
+                            <Step n={2}><strong>Jeito rápido:</strong> em <strong>"Preencher pela ordem de produção"</strong>, envie o <strong>PDF</strong> ou uma <strong>foto</strong> da OP (no celular dá para fotografar na hora). O sistema lê o documento, preenche os campos e já faz a análise.</Step>
+                            <Step n={3}><strong>Jeito manual:</strong> preencha cliente, OP, referência, largura, cor, cor da borracha (quando houver), metros, tipo de produção, data de entrada e data de entrega.</Step>
+                            <Step n={4}>Escolha o <strong>Tipo de Produção</strong>: <em>Reposição</em> (vai para a Programação Diária) ou <em>Montagem</em> (vai para a Planilha de Montagens).</Step>
+                            <Step n={5}>Se quiser, escreva <strong>Instruções de programação</strong> (por exemplo, um tear obrigatório ou uma observação do cliente). Elas ficam guardadas no histórico.</Step>
+                            <Step n={6}>Clique em <strong>"Analisar ordem"</strong>. A recomendação aparece ao lado: tear indicado, bocas, horas de produção, data de saída estimada e a explicação do porquê.</Step>
+                            <Step n={7}>Confira a <strong>prévia</strong> de como a ordem vai ficar na máquina. Se preferir, troque o tear ou ajuste as bocas à mão: ao reanalisar, o sistema mantém o que você ajustou.</Step>
+                            <Step n={8}>Confirme a programação. A ordem é lançada, uma linha por boca, e entra no histórico.</Step>
                           </div>
                         </div>
-                        <Tip>A IA aprende com suas escolhas. Quanto mais você usa, mais precisas ficam as sugestões de máquina e boca.</Tip>
-                        <Alert>Se o produto ainda não está cadastrado, você precisa ir em Configurações → Produtos antes de criar a ordem. O formulário não permite criar produtos novos diretamente.</Alert>
+                        <Alert>Na leitura por foto ou PDF, <strong>nada é lançado sozinho</strong>. Os campos preenchidos pela leitura ficam marcados para você conferir com o documento antes de confirmar. Foto tremida ou escura pode ser lida errado.</Alert>
+                        <div className="bg-zinc-800/60 rounded border border-zinc-700 p-4 space-y-3">
+                          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Como o sistema escolhe o tear e as bocas</p>
+                          <div className="space-y-2 text-sm text-zinc-400">
+                            {[
+                              ["Reposição só em tear com o produto", "Uma reposição só entra em tear que já está com a mesma referência e largura. Se não existir nenhum, o sistema avisa que não há onde repor e mostra o melhor tear para montar."],
+                              ["Meta de 3 a 6 horas", "A quantidade de bocas é calculada para a produção ficar entre 3 e 6 horas: mais bocas quando a ordem é grande, menos quando é pequena."],
+                              ["Prazo de entrega", "Se a data de entrega não fecha com a fila do tear, o sistema avisa antes de você confirmar."],
+                              ["Seu jeito de trabalhar", "O sistema observa o que você deixa valendo (inclusive quando troca o tear ou as bocas sugeridas) e passa a sugerir do seu jeito."],
+                            ].map(([k, v]) => (
+                              <div key={k} className="flex items-start gap-2">
+                                <ArrowRight className="w-3.5 h-3.5 text-zinc-600 mt-1 shrink-0" />
+                                <span><strong className="text-zinc-300">{k}:</strong> {v}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="bg-zinc-800/60 rounded border border-zinc-700 p-4 space-y-2">
+                          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Abaixo do formulário</p>
+                          <div className="space-y-2 text-sm text-zinc-400">
+                            <div className="flex items-start gap-2"><Brain className="w-3.5 h-3.5 text-emerald-400 mt-1 shrink-0" /><span><strong className="text-zinc-300">O que o sistema aprendeu com você:</strong> o tear que você costuma usar para cada referência, quantas horas costuma deixar por programação e quantas vezes a sugestão da IA foi mantida. Começa a valer a partir de 3 programações da mesma referência, e as mais recentes pesam mais.</span></div>
+                            <div className="flex items-start gap-2"><FileText className="w-3.5 h-3.5 text-amber-400 mt-1 shrink-0" /><span><strong className="text-zinc-300">Histórico de programações:</strong> tudo o que foi lançado por esta tela, com os dados da ordem, as instruções, como a programação foi feita, o que a IA considerou e as alterações feitas depois do lançamento.</span></div>
+                          </div>
+                        </div>
+                        <Tip>O aprendizado não é "caixa preta": é contagem e média do seu próprio histórico. Quando uma sugestão é influenciada por ele, a explicação da recomendação diz isso.</Tip>
+                        <Alert>Se o produto ainda não está cadastrado, cadastre em Configurações → Produtos (com a velocidade em metros por hora) para o cálculo de horas e de prazo sair certo.</Alert>
                         <div className="bg-zinc-800/60 rounded border border-zinc-700 p-4 space-y-2">
                           <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Fórmula do cálculo de prazo</p>
                           <div className="bg-zinc-900 rounded p-3 font-mono text-xs text-emerald-400 space-y-1">
-                            <p>Horas necessárias = Metros ÷ Metros/Hora</p>
-                            <p>Dias úteis = Horas ÷ 8 (jornada diária)</p>
+                            <p>Horas necessárias = Metros ÷ Metros/Hora ÷ Bocas</p>
+                            <p>Dias úteis = Horas ÷ jornada diária</p>
                             <p>Data Saída = Data Entrada + Dias úteis</p>
                             <p className="text-zinc-500 mt-1">↳ Sábados e domingos são pulados automaticamente</p>
                           </div>
@@ -259,7 +333,7 @@ export default function Analise() {
                             <Step n={4}>Para mudar o <strong>status</strong>, clique na célula de status e escolha no dropdown: Aguardando, Em Produção, Concluído, Cancelada.</Step>
                             <Step n={5}>Use <strong>Drag-and-Drop</strong> para reordenar linhas arrastando pelo ícone de gripper (⠿) no início da linha. A sequência é atualizada automaticamente.</Step>
                             <Step n={6}>Use o campo de filtro por <strong>BOCA</strong> para ver somente as ordens de uma boca específica.</Step>
-                            <Step n={7}>Clique em <strong>"Imprimir"</strong> para gerar o relatório físico das tabelas de produção do dia.</Step>
+                            <Step n={7}>Clique em <strong>"Imprimir"</strong> para gerar a folha dos teares selecionados. No <strong>rodapé da folha</strong> sai um aviso com as entregas <strong>atrasadas</strong> e as que vencem <strong>hoje, amanhã ou em 2 dias</strong>, com OP, cliente e tear. Se não houver nenhuma nesse prazo, o aviso não aparece.</Step>
                           </div>
                         </div>
                         <div className="space-y-2">
@@ -300,7 +374,27 @@ export default function Analise() {
                           <Step n={4}>Para alterar a <strong>prioridade</strong>, clique na célula correspondente e selecione no dropdown. A tabela se reorganiza automaticamente.</Step>
                           <Step n={5}>Use o filtro <strong>"Filtrar por Tear"</strong> no topo para ver somente as montagens de um tear específico.</Step>
                           <Step n={6}>Marque montagens com as caixas de seleção e clique em <strong>"Excluir Selecionadas"</strong> para remover em lote.</Step>
-                          <Step n={7}>Clique em <strong>"Download Excel"</strong> para exportar os dados em CSV, ou <strong>"Imprimir"</strong> para gerar o relatório impresso.</Step>
+                          <Step n={7}>Clique em <strong>"Download Excel"</strong> para exportar os dados em CSV, ou <strong>"Imprimir"</strong> para gerar a folha. Sai o que estiver filtrado na tela.</Step>
+                        </div>
+                        <div className="bg-zinc-800/60 rounded border border-zinc-700 p-4 space-y-2">
+                          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">A folha impressa</p>
+                          <div className="space-y-2 text-sm text-zinc-400">
+                            {[
+                              "Sai com a folha de pé (A4) e letra maior, para ler de longe.",
+                              "No topo: data e hora da impressão e um resumo com total de montagens, teares, metros, prioridades 1° e montagens com início atrasado.",
+                              "Cada tear ganha uma faixa com o nome, a quantidade de bocas, os metros e o início de produção mais próximo.",
+                              "Além das colunas da tela, saem FINAL e INICIA (a produção começa hoje, amanhã, em quantos dias, ou há quantos dias já devia ter começado).",
+                              "Na montagem o alerta olha o INÍCIO DA PRODUÇÃO, não a entrega: se a produção começa em até 2 dias (ou já devia ter começado) e a montagem não foi concluída, a linha sai destacada em cinza.",
+                              "No rodapé sai o aviso das montagens que precisam ser feitas logo (início hoje, amanhã, em até 2 dias ou já atrasado), com OP, cliente, tear e bocas. O mesmo aviso aparece em vermelho no topo da tela. Sem nada nesse prazo, o aviso não aparece.",
+                            ].map(t => (
+                              <div key={t} className="flex items-start gap-2">
+                                <ArrowRight className="w-3.5 h-3.5 text-zinc-600 mt-1 shrink-0" />
+                                <span>{t}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="hidden">
                         </div>
                         <div className="space-y-2 mt-3">
                           <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Painel de cronômetro por operador</p>
@@ -334,11 +428,11 @@ export default function Analise() {
                         </p>
                         <div className="space-y-3">
                           <Step n={1}>Acesse <strong>"Prioridades"</strong> no menu. O quadro exibe todos os cartões adicionados para o dia.</Step>
-                          <Step n={2}>Clique em <strong>"+ Adicionar"</strong> para criar um novo cartão de alerta. Preencha: máquina, referência, cliente, observação e status.</Step>
-                          <Step n={3}>Os cartões têm 4 categorias de urgência: <strong>Urgente</strong> (vermelho), <strong>Alta</strong> (laranja), <strong>Prioridade</strong> (amarelo) e <strong>Padrão</strong> (cinza).</Step>
-                          <Step n={4}>Para editar um cartão, clique diretamente nele e altere os campos. As mudanças são salvas automaticamente.</Step>
-                          <Step n={5}>Para remover, clique no <strong>ícone de lixeira</strong> no canto superior direito do cartão.</Step>
-                          <Step n={6}>Use <strong>"Limpar Dia"</strong> para remover todos os cartões ao final do expediente e preparar o quadro para o próximo dia.</Step>
+                          <Step n={2}>Em <strong>"Selecionar máquinas"</strong>, clique na máquina para colocá-la nas prioridades do dia. Clique de novo para tirar.</Step>
+                          <Step n={3}>No cartão da máquina, escolha se ela é <strong>Urgente</strong> (vermelho) ou <strong>Prioridade</strong> (amarelo).</Step>
+                          <Step n={4}>Em <strong>"OP prioritária desta máquina"</strong>, escolha a OP entre as ordens em aberto daquele tear. O cartão passa a mostrar OP, cliente, referência, largura, cor, cor da borracha, metros, bocas e entrega, sempre atualizados pela programação.</Step>
+                          <Step n={5}>Em <strong>"Informações desta máquina"</strong>, escreva o recado para a equipe. Grava sozinho ao sair do campo.</Step>
+                          <Step n={6}>Arraste o cartão pela alça para mudar a ordem, use a <strong>lixeira</strong> para tirar a máquina e <strong>"Imprimir"</strong> para gerar a folha com a OP e as informações de cada máquina.</Step>
                         </div>
                         <div className="bg-zinc-800/60 rounded border border-zinc-700 p-4">
                           <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">Quando usar o Quadro de Prioridades</p>
@@ -408,12 +502,10 @@ export default function Analise() {
                           <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Painéis disponíveis</p>
                           <div className="grid grid-cols-1 gap-3">
                             {[
-                              { icon: TrendingUp, color: "text-emerald-400", title: "Produtividade Geral", desc: "Total de metros produzidos vs. meta diária. Mostra a taxa de conclusão em tempo real." },
-                              { icon: BarChart3, color: "text-blue-400", title: "Gestão por Máquina", desc: "Exibe quantas OPs cada tear tem ativa, concluída e atrasada, com uso por boca." },
-                              { icon: Clock, color: "text-amber-400", title: "Gestão Setorial — Montagem", desc: "Cards de performance por operador: tempo total por sessão, quantidade de bocas montadas e média de tempo por boca." },
-                              { icon: AlertTriangle, color: "text-red-400", title: "Alertas de Atraso", desc: "Ordens que ultrapassaram a data de entrega são destacadas para ação imediata." },
-                              { icon: User, color: "text-purple-400", title: "Ranking de Montadores", desc: "Classifica operadores por produtividade com base nos registros de tempo das sessões de montagem." },
-                              { icon: Star, color: "text-yellow-400", title: "Histórico de Ordens Concluídas", desc: "Consulta de todas as ordens já finalizadas com filtro por data." },
+                              { icon: TrendingUp, color: "text-emerald-400", title: "Visão geral", desc: "Ordens finalizadas no período, quantas foram entregues no prazo e a situação de agora: em produção, aguardando e canceladas." },
+                              { icon: BarChart3, color: "text-blue-400", title: "Metros por tear", desc: "Quanto cada tear tem programado, para enxergar de relance qual está carregado e qual tem folga." },
+                              { icon: Target, color: "text-sky-400", title: "Teares", desc: "A situação de cada tear e das ordens que estão nele. Clique para ver o detalhe da operação." },
+                              { icon: Clock, color: "text-amber-400", title: "Montagens concluídas", desc: "Cada sessão de montagem com o montador, o tempo total e a média de tempo por boca." },
                             ].map(({ icon: DIcon, color, title, desc }) => (
                               <div key={title} className="flex items-start gap-3 bg-zinc-800/40 border border-zinc-800 rounded p-3">
                                 <DIcon className={`w-4 h-4 shrink-0 mt-0.5 ${color}`} />
@@ -430,11 +522,11 @@ export default function Analise() {
                           <div className="space-y-3">
                             <Step n={1}>Acesse <strong>"Dashboard PCP"</strong> pelo menu lateral.</Step>
                             <Step n={2}>Use os <strong>filtros de data</strong> no topo para definir o período de análise (início e fim).</Step>
-                            <Step n={3}>Role a página para ver cada seção: produtividade, gestão por máquina, montagens e histórico.</Step>
-                            <Step n={4}>Na seção <strong>"Gestão Setorial"</strong>, os cards mostram cada sessão de montagem concluída com tempo total, bocas montadas e média por boca.</Step>
-                            <Step n={5}>Na seção <strong>"Histórico"</strong>, veja todas as ordens finalizadas filtradas pelo período selecionado.</Step>
+                            <Step n={3}>Role a página para ver cada seção: visão geral, metros por tear, teares e montagens concluídas.</Step>
+                            <Step n={4}>Em <strong>"Montagens concluídas"</strong>, os cards mostram cada sessão com tempo total e média por boca.</Step>
                           </div>
                         </div>
+                        <Alert>Os números do Dashboard contam <strong>ordens (OPs)</strong>, não linhas. Uma OP lançada em 6 bocas conta como <strong>uma</strong> ordem; a quantidade de bocas aparece à parte.</Alert>
                         <Tip>O Dashboard é atualizado automaticamente a cada poucos segundos. Não é necessário recarregar a página para ver dados novos.</Tip>
                         <Tip>Os cards de montagem mostram o tempo que cada operador levou por sessão. Use esses dados para identificar gargalos e otimizar a produtividade da equipe.</Tip>
                       </>
@@ -444,132 +536,142 @@ export default function Analise() {
                     {id === "notificacoes" && (
                       <>
                         <p className="text-sm text-zinc-400 leading-relaxed">
-                          A <strong className="text-zinc-200">Central de Notificações</strong> é o sistema de alertas inteligentes do PCP. Ela monitora automaticamente todas as ordens e montagens, gerando avisos quando detecta atrasos ou problemas.
+                          O <strong className="text-zinc-200">sino</strong> no canto superior direito é o seu ajudante ao longo do dia. Ele olha as ordens, as paradas e os teares o tempo todo e mostra só o que precisa de atenção <em>agora</em>, já dizendo o que fazer.
                         </p>
                         <div className="space-y-2">
                           <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Como funciona</p>
                           <div className="space-y-3">
-                            <Step n={1}>O ícone de <strong>sino (🔔)</strong> no canto superior direito mostra o contador de notificações pendentes.</Step>
-                            <Step n={2}>Clique no sino para abrir o <strong>painel de Notificações</strong> com todos os alertas ativos.</Step>
-                            <Step n={3}>As notificações são <strong>agrupadas por OP</strong> — se uma OP tiver múltiplas bocas atrasadas, elas aparecem consolidadas num único alerta.</Step>
-                            <Step n={4}>Pop-ups aparecem automaticamente no canto inferior direito quando um novo alerta é gerado. Quando o pop-up desaparece, ele vai para o <strong>histórico de notificações</strong>.</Step>
-                            <Step n={5}>Clique em <strong>"Dispensar"</strong> em cada notificação para removê-la da lista ativa (ela continua salva no histórico).</Step>
+                            <Step n={1}>O número no sino mostra quantos alertas estão abertos. Clique nele para abrir o painel.</Step>
+                            <Step n={2}>A aba <strong>"Agora"</strong> começa com um <strong>resumo do dia</strong> (quantos casos críticos e de atenção, e por onde começar) e lista os alertas do mais urgente para o menos urgente.</Step>
+                            <Step n={3}>Cada alerta traz a OP, o cliente, o tear e um quadro <strong>"O que fazer"</strong> com a ação sugerida. Há um atalho para abrir a tela onde aquilo se resolve.</Step>
+                            <Step n={4}>Existe <strong>um alerta por OP</strong>: se a mesma ordem tem mais de um problema, aparece o mais grave e os outros vêm como observações.</Step>
+                            <Step n={5}>Clique em <strong>"Já vi"</strong> para tirar um alerta da lista. Ele só volta se a situação piorar ou mudar de dia.</Step>
+                            <Step n={6}>A aba <strong>"Histórico"</strong> guarda os avisos do sistema (confirmações, erros e mensagens que já sumiram da tela).</Step>
+                            <Step n={7}>Uma vez por dia, ao abrir o sistema, aparece o <strong>resumo do dia</strong> em destaque. Alertas novos também surgem em um aviso no canto inferior direito.</Step>
                           </div>
                         </div>
                         <div className="bg-zinc-800/60 rounded border border-zinc-700 p-4 space-y-2">
-                          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Tipos de notificação gerados</p>
+                          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">O que o sino avisa</p>
                           <div className="space-y-1.5 text-xs text-zinc-400">
-                            <div className="flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" /> <strong className="text-red-300">Atraso de Produção</strong> — OP ultrapassou a data de entrega prevista</div>
-                            <div className="flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-orange-400 shrink-0" /> <strong className="text-orange-300">Atraso de Montagem</strong> — Montagem ultrapassou a data de entrega</div>
-                            <div className="flex items-center gap-2"><CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> <strong className="text-emerald-300">Ação do Sistema</strong> — Confirmações de edições, exclusões e criações</div>
-                            <div className="flex items-center gap-2"><Info className="w-3.5 h-3.5 text-blue-400 shrink-0" /> <strong className="text-blue-300">Informativo</strong> — Avisos gerais e mensagens do sistema</div>
+                            <div className="flex items-start gap-2"><AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" /> <span><strong className="text-red-300">Crítico</strong>: ordem com entrega atrasada, entrega para hoje, ordem que não vai dar tempo de terminar até a entrega e tear parado.</span></div>
+                            <div className="flex items-start gap-2"><Clock className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" /> <span><strong className="text-amber-300">Atenção</strong>: entrega amanhã ou em 2 dias, ordem que já devia ter começado, ordem que já devia ter terminado, ordem pausada, ordem sem data e tear com paradas repetidas.</span></div>
+                            <div className="flex items-start gap-2"><Info className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" /> <span><strong className="text-blue-300">Informativo</strong>: teares livres, sem nada programado (aparecem juntos em um aviso só).</span></div>
                           </div>
                         </div>
-                        <Tip>Todas as notificações do sistema (toasts de sucesso, erro e info) são automaticamente salvas no histórico de notificações, mesmo após desaparecerem da tela.</Tip>
+                        <Tip>Se o navegador perguntar se pode mostrar notificações e você permitir, os alertas críticos também aparecem como aviso do computador, mesmo com o sistema em outra aba.</Tip>
+                        <Tip>O "Já vi" fica guardado neste aparelho. Em outro computador ou celular, os alertas aparecem de novo.</Tip>
+                        <Alert>O sino avisa, mas não muda nada sozinho. A decisão e a ação continuam com você.</Alert>
                       </>
                     )}
 
-                    {/* COPILOTO */}
+{/* COPILOTO */}
                     {id === "copiloto" && (
                       <>
                         <p className="text-sm text-zinc-400 leading-relaxed">
-                          O <strong className="text-zinc-200">PCP OS</strong> é um assistente de inteligência artificial integrado que entende linguagem natural e executa ações reais no sistema. Ele acessa os mesmos dados que você e pode operar em lote com um único comando.
+                          O <strong className="text-zinc-200">PCP OS IA</strong> é o assistente do sistema. Ele entende o que você escreve em linguagem do dia a dia, consulta os mesmos dados que você vê nas telas e pode executar ações de verdade, sempre pedindo a sua confirmação antes das que mexem em muita coisa.
                         </p>
-                        <p className="text-sm text-zinc-400">Para abrir o PCP OS, clique no <strong className="text-violet-400">botão roxo flutuante ✨ AI</strong> no canto inferior direito de qualquer tela do sistema.</p>
+                        <p className="text-sm text-zinc-400">Para abrir, clique no <strong className="text-violet-400">botão redondo no canto inferior direito</strong> de qualquer tela. O desenho dentro dele vai mudando de forma: uma <em>fita</em>, depois um <em>tear</em>, depois uma <em>ordem de produção</em>. Quando o assistente está pensando, a animação acelera.</p>
 
                         <div className="space-y-4">
 
                           <div className="border border-zinc-800 rounded p-4 space-y-3">
                             <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
-                              <BarChart3 className="w-4 h-4" />
-                              1. Consultas e Análises
+                              <Target className="w-4 h-4" />
+                              1. Diagnóstico do dia
                             </h3>
-                            <p className="text-xs text-zinc-500">Faça perguntas sobre o estado atual da fábrica. O PCP OS lê todos os dados em tempo real e responde com tabelas e resumos objetivos.</p>
+                            <p className="text-xs text-zinc-500">Peça um retrato da fábrica. O assistente cruza os alertas com a carga de cada tear e diz por onde começar.</p>
                             <div className="space-y-1.5">
-                              <CommandExample text="Analise a produção atual e me mostre os possíveis gargalos." />
-                              <CommandExample text="Temos alguma máquina parada neste exato momento?" />
-                              <CommandExample text="Me diga quantas montagens estão ativas para o cliente Dakota." />
-                              <CommandExample text="Qual máquina tem mais bocas disponíveis agora?" />
-                              <CommandExample text="Me dê um resumo das ordens atrasadas com nome do cliente e data prevista." />
+                              <CommandExample text="O que eu faço primeiro hoje?" />
+                              <CommandExample text="Alguma ordem vai atrasar se nada mudar?" />
+                              <CommandExample text="Qual tear libera antes e onde tem folga?" />
+                              <CommandExample text="Quantos metros cada cliente tem na fila?" />
+                              <CommandExample text="Quanto tempo cada tear ficou parado este mês?" />
+                            </div>
+                          </div>
+
+                          <div className="border border-zinc-800 rounded p-4 space-y-3">
+                            <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
+                              <Camera className="w-4 h-4" />
+                              2. Foto ou arquivo de uma ordem
+                            </h3>
+                            <p className="text-xs text-zinc-500">Ao lado do campo de texto ficam dois botões: o <strong className="text-zinc-300">clipe</strong> (anexar foto ou PDF) e a <strong className="text-zinc-300">câmera</strong> (tirar a foto na hora, no celular). Envie a ordem e pergunte o que quiser sobre ela.</p>
+                            <div className="space-y-2 text-xs text-zinc-400">
+                              <div className="flex items-start gap-2"><ArrowRight className="w-3 h-3 text-zinc-600 shrink-0 mt-0.5" /><span>O assistente diz o que <strong className="text-zinc-300">leu no anexo</strong> (OP, cliente, referência, metros, entrega).</span></div>
+                              <div className="flex items-start gap-2"><ArrowRight className="w-3 h-3 text-zinc-600 shrink-0 mt-0.5" /><span>Procura essa ordem no sistema e responde: <strong className="text-zinc-300">quando foi programada, em que tear e bocas está, e se está em produção, aguardando, pausada ou concluída</strong>.</span></div>
+                              <div className="flex items-start gap-2"><ArrowRight className="w-3 h-3 text-zinc-600 shrink-0 mt-0.5" /><span>Aponta as <strong className="text-zinc-300">diferenças entre o papel e o sistema</strong> (metros, data, cor), quando existem.</span></div>
+                              <div className="flex items-start gap-2"><ArrowRight className="w-3 h-3 text-zinc-600 shrink-0 mt-0.5" /><span>Se a ordem não estiver no sistema, avisa e mostra as ordens parecidas.</span></div>
+                            </div>
+                            <div className="space-y-1.5">
+                              <CommandExample text="(foto da OP) Em que tear está essa ordem e quando ela termina?" />
+                              <CommandExample text="(foto da OP) Essa ordem já foi programada? Está em produção?" />
+                            </div>
+                          </div>
+
+                          <div className="border border-zinc-800 rounded p-4 space-y-3">
+                            <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
+                              <Brain className="w-4 h-4" />
+                              3. Simular e programar ordens
+                            </h3>
+                            <p className="text-xs text-zinc-500">O assistente usa as mesmas regras da tela Nova Ordem: reposição só em tear com o produto, meta de 3 a 6 horas e o aprendizado do seu jeito de programar. Simular não grava nada. Programar grava, depois que você confirmar.</p>
+                            <div className="space-y-1.5">
+                              <CommandExample text="Onde eu colocaria 400 m de EL389 para entregar em 10 dias?" />
+                              <CommandExample text="Programe a OP 55120 do cliente Dakota, 600 m de EL373, entrega dia 20." />
+                              <CommandExample text="O que o sistema aprendeu comigo?" />
                             </div>
                           </div>
 
                           <div className="border border-zinc-800 rounded p-4 space-y-3">
                             <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
                               <Flame className="w-4 h-4" />
-                              2. Quadro de Prioridades (Comando Direto)
+                              4. Quadro de Prioridades
                             </h3>
-                            <p className="text-xs text-zinc-500">O PCP OS interage diretamente com o painel de Prioridades, adicionando, removendo e atualizando cartões pelo chat.</p>
+                            <p className="text-xs text-zinc-500">Adicione, remova e atualize cartões do quadro pelo chat.</p>
                             <div className="space-y-1.5">
                               <CommandExample text="Coloque a máquina 4 como URGENTE no quadro de prioridades do dia." />
-                              <CommandExample text="A máquina 8 quebrou. Remova ela do quadro de prioridades agora." />
-                              <CommandExample text="Adicione os tears 1, 2 e 5 no quadro com status Prioridade." />
-                              <CommandExample text="Passe o tear 3 e o tear 7 para URGENTE no quadro." />
+                              <CommandExample text="Adicione os teares 1, 2 e 5 no quadro com status Prioridade." />
                             </div>
                           </div>
 
                           <div className="border border-zinc-800 rounded p-4 space-y-3">
                             <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
                               <PauseCircle className="w-4 h-4" />
-                              3. Registro de Paradas (Chão de Fábrica)
+                              5. Registro de Paradas
                             </h3>
-                            <p className="text-xs text-zinc-500">Registre paradas pelo chat no momento exato em que o operador avisar. Dispensa navegação até o módulo de paradas.</p>
+                            <p className="text-xs text-zinc-500">Registre e finalize paradas no momento em que o operador avisar, sem sair da tela em que você está.</p>
                             <div className="space-y-1.5">
-                              <CommandExample text="Registre uma parada agora na máquina 4. Motivo: Falta de matéria-prima (Poliuretano)." />
-                              <CommandExample text="O tear 2 quebrou. Registre parada por manutenção severa." />
+                              <CommandExample text="Registre uma parada agora na máquina 4. Motivo: falta de matéria-prima." />
                               <CommandExample text="A máquina 4 voltou a operar. Finalize a parada dela." />
-                              <CommandExample text="O tear 1 está parado por falta de fios. Registre no sistema." />
-                            </div>
-                          </div>
-
-                          <div className="border border-zinc-800 rounded p-4 space-y-3">
-                            <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
-                              <Plus className="w-4 h-4" />
-                              4. Criação em Lote (Clone de OPs)
-                            </h3>
-                            <p className="text-xs text-zinc-500">Mande o PCP OS criar dezenas de montagens idênticas com um único comando. Poupa horas de cadastro manual.</p>
-                            <div className="space-y-1.5">
-                              <CommandExample text="Crie 5 montagens iguais ao último pedido do cliente Olympikus, todas na máquina 3." />
-                              <CommandExample text="Duplique a OP 10459 exatamente 8 vezes e coloque todas na máquina 1." />
-                              <CommandExample text="Faça 10 cópias da montagem do cliente Beira Rio e mande para o Tear 4." />
                             </div>
                           </div>
 
                           <div className="border border-zinc-800 rounded p-4 space-y-3">
                             <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
                               <Zap className="w-4 h-4" />
-                              5. Realocações e Cancelamentos em Lote
+                              6. Alterações em lote e cadastros
                             </h3>
-                            <p className="text-xs text-zinc-500">O PCP OS pode transferir, alterar status ou excluir dezenas de ordens usando filtros e raciocínio lógico com um único comando.</p>
+                            <p className="text-xs text-zinc-500">Mover, alterar, clonar ou remover várias ordens de uma vez, e cadastrar produtos e máquinas.</p>
                             <div className="space-y-1.5">
-                              <CommandExample text="Transfira todas as montagens da máquina 10 para a máquina 12. A máquina 10 vai entrar em manutenção." />
-                              <CommandExample text="Pause todas as ordens de produção do cliente Usaflex imediatamente (status: AGUARDANDO)." />
-                              <CommandExample text="Baixe a prioridade das montagens da Olympikus para 2° e coloque a Puma como 1° urgente." />
-                              <CommandExample text="Localize a OP 1492 e preencha nas observações: FALTA MATÉRIA-PRIMA VERDE. Depois pause a ordem." />
-                              <CommandExample text="Apague todas as montagens pendentes da OP 10459." />
-                            </div>
-                          </div>
-
-                          <div className="border border-zinc-800 rounded p-4 space-y-3">
-                            <h3 className="text-sm font-bold text-yellow-400 flex items-center gap-2">
-                              <Package className="w-4 h-4" />
-                              6. Cadastros Administrativos
-                            </h3>
-                            <p className="text-xs text-zinc-500">Crie e atualize produtos e máquinas pelo chat, sem precisar navegar até as telas de configuração.</p>
-                            <div className="space-y-1.5">
-                              <CommandExample text="Crie um novo produto com referência SPORT-X, velocidade 20m/h, ativo." />
-                              <CommandExample text="Altere a largura padrão do produto EL1000 para 16mm." />
-                              <CommandExample text="Apague a máquina 9 do sistema." />
-                              <CommandExample text="Atualize o produto TIRAS-Y para ter velocidade de 18 metros por hora." />
+                              <CommandExample text="Transfira todas as montagens da máquina 10 para a máquina 12." />
+                              <CommandExample text="Duplique a OP 10459 exatamente 8 vezes e coloque todas na máquina 1." />
+                              <CommandExample text="Localize a OP 1492 e escreva nas observações: FALTA MATÉRIA-PRIMA VERDE." />
+                              <CommandExample text="Crie um novo produto com referência SPORT-X, velocidade 20 m/h." />
                             </div>
                           </div>
 
                         </div>
-                        <Alert>O PCP OS executa ações reais e permanentes no banco de dados. Revise o que está pedindo antes de confirmar ações destrutivas (apagar, cancelar em lote).</Alert>
+
+                        <div className="bg-zinc-800/60 rounded border border-zinc-700 p-4 space-y-2">
+                          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-2"><Shield className="w-3.5 h-3.5" /> Confirmação antes de agir</p>
+                          <p className="text-sm text-zinc-400 leading-relaxed">
+                            Remover, mover ou alterar vários registros, clonar e programar ordem <strong className="text-zinc-200">nunca acontecem direto</strong>. O assistente primeiro mostra um resumo do que vai fazer (quantos registros, quais, e os avisos) e pergunta se você confirma. Só depois do seu "sim" a ação é executada. Se você disser "não", nada muda.
+                          </p>
+                        </div>
+                        <Tip>O assistente sabe em que tela você está. Na Programação Diária, por exemplo, "o que tem de urgente aqui?" já é entendido no contexto dessa tela.</Tip>
+                        <Alert>Leia o resumo antes de confirmar: depois do "sim", a ação é real e vale para todos que usam o sistema. Na leitura de foto, confira os números, porque foto tremida ou escura pode ser lida errado.</Alert>
                       </>
                     )}
 
-                    {/* CONFIGURAÇÕES */}
+{/* CONFIGURAÇÕES */}
                     {id === "configuracoes" && (
                       <>
                         <p className="text-sm text-zinc-400 leading-relaxed">
@@ -593,6 +695,15 @@ export default function Analise() {
                                 "Preencha: Referência (código único), Nome do produto, Metros/Hora (velocidade de fabricação).",
                                 "Adicione Largura e Cor se aplicável.",
                                 "Para produtos de solado (EL), adicione a Cor da Borracha — campo obrigatório para a programação.",
+                              ],
+                            },
+                            {
+                              title: "Cadastro pela ficha técnica (arquivo ou foto)",
+                              steps: [
+                                "Em Configurações → Produtos, no quadro 'Preencher pela ficha técnica', clique em 'Enviar arquivo' (PDF ou imagem) ou em 'Tirar foto' (no celular abre a câmera).",
+                                "A IA lê a ficha e preenche Referência, Descrição, Metros/Hora, Largura, Cor e Cor da Borracha.",
+                                "Confira os campos. O que a ficha não traz fica em branco e aparece num aviso; leitura duvidosa, valor fora do normal ou referência já cadastrada também viram aviso.",
+                                "Clique em 'Criar Produto'. Nada é cadastrado sozinho: o produto só entra quando você confirma.",
                               ],
                             },
                             {
@@ -636,7 +747,11 @@ export default function Analise() {
                           {[
                             ["OP", "Ordem de Produção. Identificador único de um pedido. Ex: OP 10459."],
                             ["Boca", "Posição de trabalho num tear. Cada boca produz um fio independente. Um tear pode ter até 8 bocas simultâneas."],
-                            ["Reposição", "Tipo de produção para estoque padrão. Aparece na Programação Diária."],
+                            ["Reposição", "Produção que continua um produto que já está no tear. Só entra em tear com a mesma referência e largura. Aparece na Programação Diária."],
+                            ["Meta de 3 a 6 horas", "Faixa de tempo de produção que o sistema busca ao escolher quantas bocas usar em uma ordem."],
+                            ["Aprendizado", "O que o sistema observa das suas programações para sugerir do seu jeito: tear preferido por referência e ritmo de horas."],
+                            ["Diagnóstico do dia", "Retrato da fábrica feito pelo assistente: alertas abertos, carga de cada tear e por onde começar."],
+                            ["Já vi", "Botão que tira um alerta da lista do sino. O alerta volta se a situação piorar."],
                             ["Montagem", "Tipo de produção de kits específicos por OP. Aparece na Planilha de Montagens."],
                             ["Sequência", "Ordem de produção dentro de um tear. O sistema respeita a sequência no cálculo das datas."],
                             ["OEE", "Overall Equipment Effectiveness — indicador de eficiência da máquina. E(disponibilidade × desempenho × qualidade)."],
@@ -676,7 +791,9 @@ export default function Analise() {
                             { icon: RefreshCw, title: "Atualização Automática", desc: "Os dados são sincronizados automaticamente a cada 2-3 segundos. Não precisa recarregar a página para ver alterações de outros usuários." },
                             { icon: MessageSquare, title: "PCP OS para Ações em Lote", desc: "Para editar muitas ordens de uma vez, use o PCP OS IA. Um comando como 'Transfira todas as OPs da máquina 5 para a 7' economiza horas de edição manual." },
                             { icon: Eye, title: "Cores e Indicadores Visuais", desc: "O sistema usa cores para comunicar status: azul = aguardando, verde = concluído, vermelho = atrasado. Itens atrasados piscam para chamar atenção." },
-                            { icon: Bell, title: "Notificações Persistentes", desc: "Todos os toasts (popups de sucesso/erro) são salvos no histórico de notificações. Mesmo que saia da tela, você pode consultar depois." },
+                            { icon: Bell, title: "Comece o dia pelo sino", desc: "O resumo do dia diz quantos casos críticos existem e por onde começar. Resolva, clique em 'Já vi' e siga para o próximo." },
+                            { icon: Camera, title: "Foto em vez de digitar", desc: "Na Nova Ordem, a foto ou o PDF da OP preenche o formulário. No assistente, a foto de uma ordem responde onde ela está e em que situação." },
+                            { icon: SunMoon, title: "Tema claro ou escuro", desc: "O botão fica no rodapé do menu lateral. Use o claro em ambiente muito iluminado e o escuro em sala com pouca luz." },
                           ].map(({ icon: AIcon, title, desc }) => (
                             <div key={title} className="flex items-start gap-3 bg-zinc-800/40 border border-zinc-800 rounded p-3">
                               <AIcon className="w-4 h-4 shrink-0 mt-0.5 text-teal-400" />
@@ -698,7 +815,7 @@ export default function Analise() {
                           {[
                             {
                               q: "Como a IA recomenda o tear para uma nova ordem?",
-                              a: "A IA analisa o histórico de alocações de cada produto, verifica compatibilidade de largura com as bocas disponíveis e escolhe o tear com maior frequência de sucesso para aquela referência. Quanto mais você usa, mais preciso fica."
+                              a: "Ela olha o que cada tear está produzindo (referência, largura, cor e cor da borracha), a carga de cada um e o prazo de entrega. Reposição só entra em tear que já está com a mesma referência e largura. As bocas são calculadas para a produção ficar entre 3 e 6 horas. Por cima disso entra o que o sistema aprendeu com as suas programações anteriores."
                             },
                             {
                               q: "Como é calculada a data de saída automaticamente?",
@@ -718,11 +835,31 @@ export default function Analise() {
                             },
                             {
                               q: "Como remover uma ordem que foi cadastrada errado?",
-                              a: "Na Programação Diária, mude o status para CANCELADA (fica marcada mas não some). Para apagar definitivamente, use o botão Remover na linha, ou peça ao PCP OS: 'Apague a OP [número].'"
+                              a: "Na Programação Diária, mude o status para CANCELADA (fica marcada mas não some). Para apagar definitivamente, use o botão Remover na linha, ou peça ao PCP OS IA: 'Apague a OP [número]'. Ele mostra o que será apagado e só executa depois da sua confirmação."
                             },
                             {
                               q: "O PCP OS pode agir sem minha confirmação?",
-                              a: "Sim. Para consultas, ele responde direto. Para ações (criar, editar, apagar), ele executa imediatamente ao receber o comando. Não há etapa de confirmação. Por isso, seja preciso nos comandos com ações destrutivas."
+                              a: "Consultas ele responde direto. Já remover, mover ou alterar vários registros, clonar e programar ordem só acontecem depois que você confirma: ele mostra um resumo do que vai fazer e pergunta. Se você disser não, nada muda."
+                            },
+                            {
+                              q: "Posso tirar foto de uma ordem e perguntar sobre ela?",
+                              a: "Sim. No assistente PCP OS IA, use o botão da câmera (ou o clipe, para anexar foto ou PDF) e pergunte o que quiser. Ele diz o que leu, quando a ordem foi programada, em que tear está, se está em produção ou aguardando, e aponta diferenças entre o papel e o sistema."
+                            },
+                            {
+                              q: "A foto da ordem na tela Nova Ordem já lança a programação?",
+                              a: "Não. A leitura só preenche os campos e faz a análise. Você confere com o documento e confirma. Nada é lançado sozinho."
+                            },
+                            {
+                              q: "Por que o aviso de entrega não saiu na folha impressa?",
+                              a: "O aviso do rodapé só aparece quando há entrega atrasada ou vencendo em até 2 dias (hoje, amanhã ou depois de amanhã). Se as entregas estão mais longe que isso, a folha sai sem o aviso."
+                            },
+                            {
+                              q: "Como mudo para o tema claro?",
+                              a: "No rodapé do menu lateral, acima do nome do usuário, clique no botão de tema. A escolha fica guardada neste aparelho."
+                            },
+                            {
+                              q: "Cliquei em \"Já vi\" num alerta. Ele some para sempre?",
+                              a: "Não. Ele sai da lista, mas volta se a situação piorar (por exemplo, de \"entrega amanhã\" para \"atrasada\") ou no dia seguinte, se continuar sem solução."
                             },
                             {
                               q: "O sistema funciona em celular/tablet?",
@@ -734,11 +871,11 @@ export default function Analise() {
                             },
                             {
                               q: "O que é o aprendizado da IA e como funciona?",
-                              a: "Toda vez que você programa uma ordem, a IA registra a decisão (máquina, boca, referência). Com o tempo, ela identifica padrões como 'produto X sempre vai na máquina 3, boca 1'. Na próxima vez que você programar o mesmo produto, a IA sugere automaticamente a alocação mais frequente com sucesso."
+                              a: "A cada ordem lançada pela Nova Ordem, o sistema guarda o que a IA sugeriu e o que você deixou valendo (inclusive trocas de tear e de bocas feitas depois). A partir de 3 programações da mesma referência, ele passa a sugerir o tear que você costuma usar e o ritmo de horas que você costuma deixar. As programações recentes pesam mais que as antigas. O resumo aparece na Nova Ordem, em \"O que o sistema aprendeu com você\"."
                             },
                             {
                               q: "Onde vejo o histórico de notificações?",
-                              a: "Clique no ícone de sino (🔔) no canto superior direito de qualquer tela. Todas as notificações geradas pelo sistema ficam salvas ali, incluindo toasts que já desapareceram da tela."
+                              a: "Clique no sino no canto superior direito de qualquer tela e abra a aba \"Histórico\". Ficam ali os avisos do sistema, inclusive os que já sumiram da tela."
                             },
                           ].map(({ q, a }) => (
                             <div key={q} className="border border-zinc-800 rounded p-4 space-y-2">
@@ -762,7 +899,7 @@ export default function Analise() {
 
         {/* Footer */}
         <div className="mt-10 pt-6 border-t border-zinc-900 text-center space-y-1">
-          <p className="text-xs text-zinc-600">PCP OS — Sistema de Controle de Produção Têxtil</p>
+          <p className="text-xs text-zinc-600">PCP OS — Planejamento e controle da produção têxtil</p>
           <p className="text-xs text-zinc-700">Desenvolvido por <span className="text-zinc-500">Sincrowork Tech</span></p>
         </div>
 

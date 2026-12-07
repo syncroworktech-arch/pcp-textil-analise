@@ -1,10 +1,19 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Trash2, Plus, Pencil, X } from "lucide-react";
+import { Trash2, Plus, Pencil, X, Camera, FileUp, Loader2, ScanText, AlertTriangle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { prepararArquivoParaLeitura } from "@/lib/arquivoParaLeitura";
+
+interface LeituraDaFicha {
+  nomeArquivo: string;
+  previa?: string;
+  avisos: string[];
+  camposFaltando: string[];
+  observacoes: string | null;
+}
 
 export default function CadastroProdutos() {
   const [novoReferencia, setNovoReferencia] = useState("");
@@ -20,11 +29,59 @@ export default function CadastroProdutos() {
   const criarMutation = trpc.produtos.criar.useMutation();
   const atualizarMutation = trpc.produtos.atualizar.useMutation();
   const removerMutation = trpc.produtos.remover.useMutation();
+  const lerFichaMutation = trpc.ai.lerFichaTecnica.useMutation();
 
-  // Verificar se a referência começa com "EL" para exibir campo de Cor da Borracha
-  const mostrarCorBorracha = novoReferencia.toUpperCase().startsWith("EL");
+  // Leitura da ficha técnica por arquivo ou foto
+  const [leitura, setLeitura] = useState<LeituraDaFicha | null>(null);
+  const [lendoFicha, setLendoFicha] = useState(false);
+  const inputArquivoRef = useRef<HTMLInputElement>(null);
+  const inputCameraRef = useRef<HTMLInputElement>(null);
+
+  // A cor da borracha aparece para produtos EL e sempre que já houver uma informada (ex.: lida da ficha)
+  const mostrarCorBorracha = novoReferencia.toUpperCase().startsWith("EL") || novoCorBorracha.trim() !== "";
+
+  /** Lê a ficha técnica e preenche o formulário. Nada é cadastrado aqui: o usuário confere e clica em Criar Produto. */
+  const handleFichaEscolhida = async (arquivo: File | undefined) => {
+    if (!arquivo) return;
+    setLendoFicha(true);
+    try {
+      const preparado = await prepararArquivoParaLeitura(arquivo);
+      const resultado = await lerFichaMutation.mutateAsync({
+        arquivoBase64: preparado.arquivoBase64,
+        tipoMime: preparado.tipoMime,
+        nomeArquivo: preparado.nomeArquivo,
+      });
+      if (!resultado.legivel || !resultado.produto) {
+        setLeitura(null);
+        toast.error(resultado.motivoIlegivel || "Não deu para ler a ficha técnica.");
+        return;
+      }
+      const p = resultado.produto;
+      setProdutoEditandoId(null);
+      setNovoReferencia(p.referencia || "");
+      setNovoNome(p.nome || "");
+      setNovoMetros(p.metrosPorHora !== null ? String(p.metrosPorHora) : "");
+      setNovoLargura(p.largura !== null ? String(p.largura) : "");
+      setNovoCor(p.cor || "");
+      setNovoCorBorracha(p.corBorracha || "");
+      setNovoDescricao(p.observacoes || "");
+      setLeitura({
+        nomeArquivo: preparado.nomeArquivo, previa: preparado.previa,
+        avisos: p.avisos, camposFaltando: p.camposFaltando, observacoes: p.observacoes,
+      });
+      toast.success("Ficha lida. Confira os campos e clique em Criar Produto.");
+    } catch (erro: any) {
+      setLeitura(null);
+      toast.error(erro?.message || "Não foi possível ler a ficha técnica.");
+    } finally {
+      setLendoFicha(false);
+      if (inputArquivoRef.current) inputArquivoRef.current.value = "";
+      if (inputCameraRef.current) inputCameraRef.current.value = "";
+    }
+  };
 
   const handleCancelarEdicao = () => {
+    setLeitura(null);
     setProdutoEditandoId(null);
     setNovoReferencia("");
     setNovoNome("");
@@ -36,6 +93,7 @@ export default function CadastroProdutos() {
   };
 
   const handleEditarProduto = (produto: any) => {
+    setLeitura(null);
     setProdutoEditandoId(produto.id);
     setNovoReferencia(produto.referencia || "");
     setNovoNome(produto.nome || "");
@@ -129,6 +187,79 @@ export default function CadastroProdutos() {
           )}
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Cadastro pela ficha técnica: arquivo ou foto */}
+          {!produtoEditandoId && (
+            <div className="rounded-sm border border-dashed border-sky-500/40 bg-sky-500/5 p-4 space-y-3">
+              <div className="flex items-start gap-3">
+                <ScanText className="h-5 w-5 text-sky-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold">Preencher pela ficha técnica</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Envie o PDF ou uma foto da ficha técnica. A IA lê referência, descrição, metros por hora, largura, cor e cor da borracha e preenche os campos abaixo. Você confere e clica em Criar Produto.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  ref={inputArquivoRef} type="file" accept="image/*,application/pdf" className="hidden"
+                  onChange={(e) => handleFichaEscolhida(e.target.files?.[0])}
+                />
+                <input
+                  ref={inputCameraRef} type="file" accept="image/*" capture="environment" className="hidden"
+                  onChange={(e) => handleFichaEscolhida(e.target.files?.[0])}
+                />
+                <Button type="button" variant="outline" disabled={lendoFicha} onClick={() => inputArquivoRef.current?.click()}>
+                  <FileUp className="h-4 w-4 mr-2" />
+                  Enviar arquivo
+                </Button>
+                <Button type="button" variant="outline" disabled={lendoFicha} onClick={() => inputCameraRef.current?.click()}>
+                  <Camera className="h-4 w-4 mr-2" />
+                  Tirar foto
+                </Button>
+                {lendoFicha && (
+                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Lendo a ficha técnica...
+                  </span>
+                )}
+              </div>
+
+              {leitura && (
+                <div className="rounded-sm border border-border bg-background/60 p-3 space-y-2">
+                  <div className="flex items-start gap-3">
+                    {leitura.previa && (
+                      <img src={leitura.previa} alt="Ficha enviada" className="h-16 w-16 rounded-sm border border-border object-cover" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">Campos preenchidos pela leitura</p>
+                      <p className="text-xs text-muted-foreground truncate">{leitura.nomeArquivo}</p>
+                      <p className="text-xs text-muted-foreground mt-1">Confira com a ficha antes de criar. Nada é cadastrado sozinho.</p>
+                    </div>
+                    <Button type="button" variant="ghost" size="sm" onClick={handleCancelarEdicao}>
+                      <X className="h-4 w-4 mr-1" />
+                      Limpar
+                    </Button>
+                  </div>
+                  {leitura.camposFaltando.length > 0 && (
+                    <p className="flex items-start gap-2 text-xs text-amber-400">
+                      <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                      <span>Não encontrei na ficha: <strong>{leitura.camposFaltando.join(", ")}</strong>. Preencha à mão.</span>
+                    </p>
+                  )}
+                  {leitura.avisos.map((aviso) => (
+                    <p key={aviso} className="flex items-start gap-2 text-xs text-amber-400">
+                      <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                      <span>{aviso}</span>
+                    </p>
+                  ))}
+                  {leitura.observacoes && (
+                    <p className="text-xs text-muted-foreground"><strong>Outros dados da ficha:</strong> {leitura.observacoes}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-sm font-medium">Referência *</label>

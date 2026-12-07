@@ -8,18 +8,45 @@ import { Button } from "@/components/ui/button";
 import { useOrdens, OrdemProducao } from "@/contexts/OrdensContext";
 import { trpc } from "@/lib/trpc";
 
-import { Download, GripVertical, Printer, Save, Trash2, X, Plus, Copy } from "lucide-react";
+import { Download, GripVertical, Printer, Save, Trash2, X, Plus, Copy, ChevronUp, ChevronDown } from "lucide-react";
 import { useState, useCallback, useEffect } from "react";
 import { useLocation } from "wouter";
+import { alertasDeEntrega } from "@/lib/alertasEntrega";
 import DashboardLayout from "@/components/DashboardLayout";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 
-const obterPrioridadeStatus = (status: string): number => {
-  if (status === 'EM PRODUÇÃO') return 1;
-  if (status === 'PAUSADO') return 2;
-  if (status === 'AGUARDANDO') return 3;
-  return 4;
+/**
+ * Ordem das linhas na planilha do tear: por boca e, dentro da boca, a sequência que o PCP arrumou à mão.
+ * O status não muda a posição: a linha fica onde foi colocada.
+ */
+const ordenarLinhasDoTear = <T extends { numeroBoca?: number | null; status: string; sequencia?: number | null }>(linhas: T[]): T[] =>
+  [...linhas].sort((a, b) =>
+    (a.numeroBoca || 0) - (b.numeroBoca || 0)
+    || (a.sequencia || 0) - (b.sequencia || 0));
+
+/** Campos editáveis de cada linha, na ordem da planilha (a tecla Tab anda por eles). */
+const CAMPOS_DA_LINHA = ['numeroBoca', 'cliente', 'op', 'referencia', 'largura', 'cor', 'metros', 'dataEntrada', 'dataSaida', 'dataEntrega', 'observacoes'];
+
+/** Largura mínima do campo de digitação, para dar para ler o que se escreve. */
+const LARGURA_DO_CAMPO: Record<string, string> = {
+  numeroBoca: '64px', cliente: '170px', op: '130px', referencia: '130px', largura: '80px', cor: '150px',
+  metros: '90px', dataEntrada: '140px', dataSaida: '140px', dataEntrega: '140px', observacoes: '220px',
+};
+
+const DICA_DO_CAMPO: Record<string, string> = {
+  numeroBoca: 'Boca', cliente: 'Cliente', op: 'Nº da OP', referencia: 'Referência', largura: 'mm', cor: 'Cor',
+  metros: 'Metros', observacoes: 'Anotações',
+};
+
+/** Textos provisórios de uma linha recém-criada: ao clicar, o campo já abre vazio. */
+const ehTextoProvisorio = (campo: string, valor: any): boolean => {
+  const v = String(valor ?? '');
+  if (campo === 'cliente') return v === 'NOVO CLIENTE';
+  if (campo === 'referencia') return v === 'REF';
+  if (campo === 'cor') return v === 'COR';
+  if (campo === 'op') return /^OP-\d{10,}$/.test(v);
+  return false;
 };
 
 // Hook para registrar edições manuais na IA
@@ -118,6 +145,8 @@ export default function ProgramacaoDiaria() {
   const [edicaoMap, setEdicaoMap] = useState<Map<string, { valor: string; editando: boolean }>>(new Map());
   const [draggedItem, setDraggedItem] = useState<{ id: number | string; tearId: string } | null>(null);
   const [dragOverItem, setDragOverItem] = useState<{ id: number | string; tearId: string } | null>(null);
+  // A linha só pode ser arrastada enquanto se segura a alça (assim dá para selecionar texto nos campos sem arrastar a linha)
+  const [linhaArrastavel, setLinhaArrastavel] = useState<number | string | null>(null);
 
   const toggleTear = (tearId: number) => {
     setTearsSelecionados((prev) =>
@@ -142,6 +171,7 @@ export default function ProgramacaoDiaria() {
   const handleDragEnd = () => {
     setDraggedItem(null);
     setDragOverItem(null);
+    setLinhaArrastavel(null);
   };
 
   const handleDragOver = (e: React.DragEvent, ordemId: number | string, tearId: string) => {
@@ -151,30 +181,31 @@ export default function ProgramacaoDiaria() {
   };
 
   const handleDrop = (ordemId: number | string, tearId: string) => {
-    if (!draggedItem || !dragOverItem || draggedItem.id === ordemId) {
-      setDraggedItem(null);
-      setDragOverItem(null);
-      return;
+    if (draggedItem && dragOverItem && draggedItem.id !== ordemId) {
+      moverLinhaPara(draggedItem.id, ordemId, tearId);
     }
+    setDraggedItem(null);
+    setDragOverItem(null);
+    setLinhaArrastavel(null);
+  };
 
-    const ordensDoTear = [...ordens]
-      .filter(o => String(o.maquinaId) === String(tearId))
-      .sort((a, b) => {
-        if (a.numeroBoca !== b.numeroBoca) return (a.numeroBoca || 0) - (b.numeroBoca || 0);
-        
-        const prioridadeA = obterPrioridadeStatus(a.status);
-        const prioridadeB = obterPrioridadeStatus(b.status);
-        if (prioridadeA !== prioridadeB) return prioridadeA - prioridadeB;
-        
-        return (a.sequencia || 0) - (b.sequencia || 0);
-      });
+  /** Sobe ou desce uma linha uma posição (para quem prefere botão a arrastar, e para celular/tablet). */
+  const moverLinhaUmaPosicao = (ordemId: number | string, tearId: string, direcao: -1 | 1) => {
+    const linhas = ordenarLinhasDoTear(ordens.filter(o => String(o.maquinaId) === String(tearId)));
+    const i = linhas.findIndex(o => String(o.id) === String(ordemId));
+    const vizinha = linhas[i + direcao];
+    if (i === -1 || !vizinha) return;
+    moverLinhaPara(ordemId, vizinha.id, tearId);
+  };
 
-    const oldIndex = ordensDoTear.findIndex(o => String(o.id) === String(draggedItem.id));
-    const newIndex = ordensDoTear.findIndex(o => String(o.id) === String(ordemId));
+  /** Coloca a linha movida na posição da linha alvo (assume a boca dela) e renumera a sequência do tear. */
+  const moverLinhaPara = (movidaId: number | string, alvoId: number | string, tearId: string) => {
+    const ordensDoTear = ordenarLinhasDoTear(ordens.filter(o => String(o.maquinaId) === String(tearId)));
+
+    const oldIndex = ordensDoTear.findIndex(o => String(o.id) === String(movidaId));
+    const newIndex = ordensDoTear.findIndex(o => String(o.id) === String(alvoId));
 
     if (oldIndex === -1 || newIndex === -1) {
-      setDraggedItem(null);
-      setDragOverItem(null);
       return;
     }
 
@@ -207,9 +238,6 @@ export default function ProgramacaoDiaria() {
         atualizarOrdem(ordem.id, updates);
       }
     });
-
-    setDraggedItem(null);
-    setDragOverItem(null);
   };
 
   // Extrair valor bruto sem formatação
@@ -217,13 +245,20 @@ export default function ProgramacaoDiaria() {
     if (campo === 'largura' || campo === 'metros') {
       return String(valor).replace(/[^\d.-]/g, '');
     }
+    if (campo.includes('data')) {
+      // O calendário só aceita AAAA-MM-DD; a data pode vir do banco como Date ou com hora junto
+      if (!valor) return '';
+      if (valor instanceof Date) return isNaN(valor.getTime()) ? '' : valor.toISOString().slice(0, 10);
+      const iso = String(valor).match(/^\d{4}-\d{2}-\d{2}/);
+      return iso ? iso[0] : '';
+    }
     return String(valor || '');
   };
 
   // Iniciar edição de célula
   const iniciarEdicaoCelula = useCallback((ordemId: number | string, campo: string, valor: any) => {
     const chave = `${ordemId}-${campo}`;
-    const valorBruto = extrairValorBruto(campo, valor);
+    const valorBruto = ehTextoProvisorio(campo, valor) ? '' : extrairValorBruto(campo, valor);
 
     setEdicaoMap((prev) => {
       const novoMap = new Map(prev);
@@ -237,13 +272,21 @@ export default function ProgramacaoDiaria() {
     const chave = `${ordemId}-${campo}`;
     const estadoEdicao = edicaoMap.get(chave);
 
-    if (!estadoEdicao || !estadoEdicao.valor.trim()) {
+    // Campo vazio não apaga o dado (só as anotações podem ficar em branco)
+    if (!estadoEdicao || (!estadoEdicao.valor.trim() && campo !== 'observacoes')) {
       cancelarEdicaoCelula(ordemId, campo);
       return;
     }
 
     const ordem = ordens.find(o => o.id === ordemId);
     if (!ordem) {
+      cancelarEdicaoCelula(ordemId, campo);
+      return;
+    }
+
+    // Nada mudou: fecha o campo sem gravar
+    const borrachaEditada = campo === 'cor' ? edicaoMap.get(`${ordemId}-corBorracha`) : undefined;
+    if (!borrachaEditada && estadoEdicao.valor.trim() === extrairValorBruto(campo, (ordem as any)[campo] ?? '').trim()) {
       cancelarEdicaoCelula(ordemId, campo);
       return;
     }
@@ -314,6 +357,7 @@ export default function ProgramacaoDiaria() {
     setEdicaoMap((prev) => {
       const novoMap = new Map(prev);
       novoMap.delete(chave);
+      if (campo === 'cor') novoMap.delete(`${ordemId}-corBorracha`);
       return novoMap;
     });
   }, []);
@@ -365,7 +409,7 @@ export default function ProgramacaoDiaria() {
     }
   };
 
-  const renderCelula = (ordem: OrdemProducao, campo: string, valor: any, isPrimeira: boolean = true) => {
+  const renderCelula = (ordem: OrdemProducao, campo: string, valor: any, isPrimeira: boolean = true, classeExtra: string = '') => {
     const chave = `${ordem.id}-${campo}`;
     const estadoEdicao = edicaoMap.get(chave);
     const isEditando = estadoEdicao?.editando ?? false;
@@ -471,113 +515,152 @@ export default function ProgramacaoDiaria() {
 
     // Cor do texto vem da linha (<tr>) agora, não precisa aplicar aqui
     const isAtrasada = isOrdemAtrasada(ordem);
-    const cellAtrasadaClass = isAtrasada && (campo === 'dataEntrega' || campo === 'status')
+    const cellAtrasadaClass = isAtrasada && !isEditando && (campo === 'dataEntrega' || campo === 'status')
       ? 'bg-red-100 text-red-700 animate-pulse border-red-500 border-2 scale-[1.02] shadow-sm z-10 relative font-bold'
       : '';
+
+    const provisorio = ehTextoProvisorio(campo, valor);
+    const ehNumero = campo === 'numeroBoca' || campo === 'largura' || campo === 'metros';
+    // Campo claro, letra escura e grande: dá para ler o que se digita em qualquer tema
+    const classeDoCampo = "h-9 w-full rounded border-2 border-blue-600 bg-white px-2 text-sm font-semibold text-black placeholder:font-normal placeholder:text-gray-400 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-blue-300";
+
+    const aoTeclar = (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        salvarEdicaoCelula(ordem.id, campo);
+      } else if (e.key === 'Escape') {
+        cancelarEdicaoCelula(ordem.id, campo);
+      } else if (e.key === 'Tab') {
+        // Tab grava e já abre o próximo campo da linha (Shift+Tab volta)
+        const i = CAMPOS_DA_LINHA.indexOf(campo);
+        const proximo = CAMPOS_DA_LINHA[i + (e.shiftKey ? -1 : 1)];
+        if (i === -1 || !proximo) return;
+        e.preventDefault();
+        salvarEdicaoCelula(ordem.id, campo);
+        iniciarEdicaoCelula(ordem.id, proximo, (ordem as any)[proximo] ?? '');
+      }
+    };
 
     return (
       <td
         key={chave}
-        className={`border border-border p-1 text-xs cursor-pointer transition-all duration-150 ${cellAtrasadaClass} ${isEditando ? 'bg-accent/10 dark:bg-yellow-900/10' : 'hover:bg-accent/10 dark:hover:bg-yellow-900/10'
-          } ${isAzul ? 'text-blue-600 dark:text-blue-400 font-normal' : (!isAtrasada ? 'font-bold' : '')
+        className={`border border-black p-1 text-xs cursor-text transition-colors duration-150 ${classeExtra} ${cellAtrasadaClass} ${isEditando ? 'bg-blue-50' : 'hover:bg-blue-50'
+          } ${isAzul ? 'text-blue-600 font-normal' : (!isAtrasada ? 'font-bold' : '')
           }`}
-        onClick={() => iniciarEdicaoCelula(ordem.id, campo, valor)}
+        title={isEditando ? undefined : 'Clique para editar'}
+        onClick={() => { if (!isEditando) iniciarEdicaoCelula(ordem.id, campo, valor); }}
       >
         {isEditando ? (
-          <div className="flex flex-col gap-1" onClick={(e) => e.stopPropagation()}>
-            {/* Campo cor borracha (apenas quando editando cor) */}
-            {campo === 'cor' && (
-              <div className="flex gap-1 items-center">
-                  <Input
-                    type="text"
-                    placeholder="Cor borracha"
-                    value={edicaoMap.get(`${ordem.id}-corBorracha`)?.valor ?? ordem.corBorracha ?? ''}
-                    onChange={(e) => atualizarValorEdicao(ordem.id, 'corBorracha', e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        salvarEdicaoCelula(ordem.id, campo);
-                      } else if (e.key === 'Escape') {
-                        cancelarEdicaoCelula(ordem.id, campo);
-                      }
-                    }}
-                    className="h-6 text-xs px-2 py-1 bg-[#192E40]/15 dark:bg-zinc-800 border border-border/15 rounded"
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                <span className="text-xs text-muted-foreground whitespace-nowrap">borracha</span>
-              </div>
-            )}
-            {/* Campo principal */}
-            <div className="flex gap-1 items-center">
-              {campo === 'status' ? (
-                <Select value={valorEdicao} onValueChange={(novoStatus) => {
-                  atualizarValorEdicao(ordem.id, campo, novoStatus);
-                  const atualizacao: any = {};
-                  const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
-                  if (statusValidos.includes(novoStatus)) {
-                    atualizacao[campo] = novoStatus;
-                    atualizarOrdem(ordem.id, atualizacao);
+          <div
+            className="flex flex-col gap-1"
+            style={{ minWidth: LARGURA_DO_CAMPO[campo] || '120px' }}
+            onClick={(e) => e.stopPropagation()}
+            // Clicar fora grava. Passar da cor para a cor da borracha (mesma célula) não fecha o campo.
+            onBlur={(e) => {
+              if (campo !== 'status' && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                salvarEdicaoCelula(ordem.id, campo);
+              }
+            }}
+          >
+            {campo === 'status' ? (
+              <Select defaultOpen value={valorEdicao} onOpenChange={(aberto) => { if (!aberto) cancelarEdicaoCelula(ordem.id, campo); }} onValueChange={(novoStatus) => {
+                const statusValidos = ['EM PRODUÇÃO', 'AGUARDANDO', 'CONCLUÍDO', 'CANCELADA'];
+                if (statusValidos.includes(novoStatus)) {
+                  atualizarOrdem(ordem.id, { status: novoStatus } as any);
+                }
+                cancelarEdicaoCelula(ordem.id, campo);
+              }}>
+                <SelectTrigger className="h-9 min-w-[150px] border-2 border-blue-600 bg-white text-sm font-semibold text-black">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="EM PRODUÇÃO">EM PRODUÇÃO</SelectItem>
+                  <SelectItem value="AGUARDANDO">AGUARDANDO</SelectItem>
+                  <SelectItem value="CONCLUÍDO">CONCLUÍDO</SelectItem>
+                  <SelectItem value="CANCELADA">CANCELADA</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : (
+              <input
+                type={campo.includes('data') ? 'date' : 'text'}
+                // Datas: abre o calendário sozinho ao clicar na célula
+                ref={campo.includes('data') ? (el) => {
+                  if (el && !el.dataset.aberto) {
+                    el.dataset.aberto = '1';
+                    try { el.showPicker(); } catch { /* sem showPicker: o campo já tem o ícone do calendário */ }
                   }
-                  cancelarEdicaoCelula(ordem.id, campo);
-                }}>
-                  <SelectTrigger className="h-5 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="EM PRODUÇÃO">EM PRODUÇÃO</SelectItem>
-                    <SelectItem value="AGUARDANDO">AGUARDANDO</SelectItem>
-                    <SelectItem value="CONCLUÍDO">CONCLUÍDO</SelectItem>
-                    <SelectItem value="CANCELADA">CANCELADA</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Input
-                  type={campo.includes('data') ? 'date' : campo === 'numeroBoca' || campo === 'largura' || campo === 'metros' ? 'number' : 'text'}
-                  value={valorEdicao}
-                  onChange={(e) => atualizarValorEdicao(ordem.id, campo, e.target.value)}
+                } : undefined}
+                inputMode={ehNumero ? 'numeric' : undefined}
+                value={valorEdicao}
+                placeholder={DICA_DO_CAMPO[campo] || ''}
+                onChange={(e) => atualizarValorEdicao(ordem.id, campo, ehNumero ? e.target.value.replace(/[^\d]/g, '') : e.target.value)}
+                onKeyDown={aoTeclar}
+                onFocus={(e) => { if (!campo.includes('data')) e.currentTarget.select(); }}
+                className={classeDoCampo}
+                autoFocus
+              />
+            )}
+            {/* Cor da borracha: fica junto da cor, com nome, para não confundir os dois campos */}
+            {campo === 'cor' && (
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-gray-600">
+                <span className="whitespace-nowrap">Borracha:</span>
+                <input
+                  type="text"
+                  placeholder="cor da borracha"
+                  value={edicaoMap.get(`${ordem.id}-corBorracha`)?.valor ?? ordem.corBorracha ?? ''}
+                  onChange={(e) => atualizarValorEdicao(ordem.id, 'corBorracha', e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      salvarEdicaoCelula(ordem.id, campo);
-                    } else if (e.key === 'Escape') {
-                      cancelarEdicaoCelula(ordem.id, campo);
-                    }
+                    if (e.key === 'Enter') { e.preventDefault(); salvarEdicaoCelula(ordem.id, campo); }
+                    else if (e.key === 'Escape') cancelarEdicaoCelula(ordem.id, campo);
                   }}
-                  className="h-8 text-sm px-2 py-1 bg-[#192E40] dark:bg-zinc-900 border-2 border-primary/50 rounded text-foreground dark:text-white font-semibold"
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
+                  className="h-7 w-full rounded border border-gray-400 bg-white px-2 text-xs font-semibold text-black placeholder:font-normal placeholder:text-gray-400 outline-none focus-visible:border-blue-600"
                 />
-              )}
-              {campo !== 'status' && (
-                <>
-                  <Button
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      salvarEdicaoCelula(ordem.id, campo);
-                    }}
-                    className="h-5 px-1 text-xs"
-                  >
-                    <Save className="h-2.5 w-2.5" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      cancelarEdicaoCelula(ordem.id, campo);
-                    }}
-                    className="h-5 px-1 text-xs"
-                  >
-                    <X className="h-2.5 w-2.5" />
-                  </Button>
-                </>
-              )}
-            </div>
+              </label>
+            )}
+            {campo !== 'status' && (
+              <span className="text-[10px] font-normal leading-none text-gray-500">Enter grava · Esc cancela · Tab vai ao próximo</span>
+            )}
           </div>
+        ) : provisorio ? (
+          <span className="whitespace-nowrap font-normal italic text-gray-400">{DICA_DO_CAMPO[campo] ? `${DICA_DO_CAMPO[campo]}...` : valorExibicao}</span>
         ) : (
-          <span>{valorExibicao}</span>
+          <span className="block min-h-[1.25rem]">{valorExibicao}</span>
         )}
       </td>
     );
+  };
+
+  /** Cria uma linha em branco no tear e já abre o campo do cliente para digitar. */
+  const novaLinha = async (maquinaId: number, boca: number = 1) => {
+    const doTear = ordens.filter(o => String(o.maquinaId) === String(maquinaId));
+    const id = await adicionarOrdem({
+      op: `OP-${Date.now()}`,
+      cliente: 'NOVO CLIENTE',
+      referencia: 'REF',
+      largura: 30,
+      cor: 'COR',
+      metros: 0,
+      dataEntrada: obterDataLocal(),
+      dataSaida: obterDataLocal(),
+      dataEntrega: obterDataLocal(),
+      status: 'AGUARDANDO',
+      numeroBoca: boca,
+      bocasUtilizadas: 1,
+      tearAtribuido: `TEAR-${String(maquinaId).padStart(2, '0')}`,
+      maquinaId,
+      sequencia: doTear.length > 0 ? Math.max(...doTear.map(o => o.sequencia || 0)) + 1 : 1,
+      tempoProducaoMinutos: 0,
+      observacoes: '',
+      metrosPorHora: 16,
+      tipoProducao: 'REPOSICAO',
+    });
+    if (id === null || id === undefined) return;
+    setTearsSelecionados(prev => prev.includes(maquinaId) ? prev : [...prev, maquinaId]);
+    // Espera a linha aparecer na planilha, rola até ela e abre o cliente para digitar
+    setTimeout(() => {
+      document.getElementById(`ordem-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      iniciarEdicaoCelula(id, 'cliente', 'NOVO CLIENTE');
+    }, 500);
   };
 
   const duplicarOrdem = (ordem: OrdemProducao) => {
@@ -611,22 +694,7 @@ export default function ProgramacaoDiaria() {
   };
 
   const ordensAgrupadas = tearsSelecionados.reduce((acc, tearId) => {
-    const ordensDoTear = ordens
-      .filter(o => String(o.maquinaId) === String(tearId))
-      .sort((a, b) => {
-        // Prioridade 1: Boca (1, 2, 3...)
-        if (a.numeroBoca !== b.numeroBoca) {
-          return a.numeroBoca - b.numeroBoca;
-        }
-        // Prioridade 2: Status ('EM PRODUÇÃO' vem antes, etc.)
-        const prioridadeA = obterPrioridadeStatus(a.status);
-        const prioridadeB = obterPrioridadeStatus(b.status);
-        if (prioridadeA !== prioridadeB) {
-          return prioridadeA - prioridadeB;
-        }
-        // Prioridade 3: Sequência puramente manual/visual
-        return a.sequencia - b.sequencia;
-      });
+    const ordensDoTear = ordenarLinhasDoTear(ordens.filter(o => String(o.maquinaId) === String(tearId)));
 
     if (ordensDoTear.length > 0) {
       acc[tearId] = ordensDoTear;
@@ -641,7 +709,7 @@ export default function ProgramacaoDiaria() {
         <div className="border-b-2 border-border pb-3 print:hidden">
           <h1 className="text-2xl font-mono font-bold tracking-tight">PROGRAMAÇÃO DIÁRIA</h1>
           <p className="text-muted-foreground font-mono text-xs mt-1">
-            CLIQUE EM QUALQUER CÉLULA PARA EDITAR | SELECIONE TEARES PARA VISUALIZAR
+            CLIQUE EM QUALQUER CÉLULA PARA EDITAR · ENTER GRAVA · TAB VAI AO PRÓXIMO CAMPO · ARRASTE PELA ALÇA OU USE AS SETAS PARA MUDAR A LINHA DE LUGAR
           </p>
           <p className="text-yellow-500 font-mono text-sm mt-2 font-bold">
             Última alteração: {ordens.length > 0 ? ordens.reduce((max, o) => {
@@ -663,26 +731,8 @@ export default function ProgramacaoDiaria() {
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2 md:gap-3">
                 <Button
-                  onClick={() => adicionarOrdem({
-                    op: `OP-${Date.now()}`,
-                    cliente: 'NOVO CLIENTE',
-                    referencia: 'REF',
-                    largura: 30,
-                    cor: 'COR',
-                    metros: 0,
-                    dataEntrada: obterDataLocal(),
-                    dataSaida: obterDataLocal(),
-                    dataEntrega: obterDataLocal(),
-                    status: 'AGUARDANDO',
-                    numeroBoca: 1,
-                    bocasUtilizadas: 1,
-                    tearAtribuido: `TEAR-${String(tearsSelecionados[0] || teares[0]?.id || 1).padStart(2, '0')}`,
-                    sequencia: ordens.length,
-                    tempoProducaoMinutos: 0,
-                    observacoes: '',
-                    metrosPorHora: 16,
-                    tipoProducao: 'REPOSICAO',
-                  })}
+                  onClick={() => novaLinha(tearsSelecionados[0] || teares[0]?.id || 1)}
+                  title="Cria uma linha em branco no primeiro tear selecionado"
                   className="brutalist-btn h-9 md:h-10 px-4 md:px-5 text-xs md:text-sm font-semibold"
                 >
                   + NOVA ORDEM
@@ -761,7 +811,7 @@ export default function ProgramacaoDiaria() {
                   {ordensAtrasadas.map(ord => {
                     const maquinaNome = teares.find(t => t.id === ord.maquinaId)?.nome || `Máquina ${ord.maquinaId}`;
                     return (
-                      <div key={`atraso-${ord.id}`} className="bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 rounded p-3 flex flex-col gap-1 text-sm shadow-sm transition-all hover:bg-red-50 dark:hover:bg-red-950/15">
+                      <div key={`atraso-${ord.id}`} className="paleta-original bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 rounded p-3 flex flex-col gap-1 text-sm shadow-sm transition-all hover:bg-red-50 dark:hover:bg-red-950/15">
                         <div className="flex justify-between items-center w-full">
                           <span className="font-bold text-red-600 truncate">{maquinaNome} - Boca {ord.numeroBoca || 1}</span>
                           <span className="text-xs font-mono px-2 py-0.5 bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 rounded-full font-bold">{ord.dataEntrega ? formatarData(ord.dataEntrega) : '-'}</span>
@@ -798,7 +848,7 @@ export default function ProgramacaoDiaria() {
           }
 
           return (
-            <Card key={tearId} className="brutalist-card print:shadow-none print:border-0 print:break-after-page">
+            <Card key={tearId} className="brutalist-card folha-por-tear print:shadow-none print:border-0">
               {/* Cabeçalho individual para cada tear - só na impressão */}
               <div className="hidden print:block text-center mb-4">
                 <h1 className="text-xl font-bold font-mono mb-2">PROGRAMAÇÃO DIÁRIA - {maquina?.nome || tearId}</h1>
@@ -826,17 +876,27 @@ export default function ProgramacaoDiaria() {
 
               <CardHeader className="pb-3 print:hidden">
                 <CardTitle className="font-mono text-sm">
-                  <div className="flex flex-col gap-1">
-                    <div className="text-lg font-bold">{maquina?.nome || tearId}</div>
-                    <div className="text-xs text-muted-foreground font-normal">
-                      {ordensDoTear.length} ORDEM(NS) | {totalMetros}m TOTAL | Impresso em: {new Date().toLocaleString('pt-BR')}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-col gap-1">
+                      <div className="text-lg font-bold">{maquina?.nome || tearId}</div>
+                      <div className="text-xs text-muted-foreground font-normal">
+                        {ordensDoTear.length} ORDEM(NS) | {totalMetros}m TOTAL
+                      </div>
                     </div>
+                    <Button
+                      onClick={() => novaLinha(Number(tearId), ordensDoTear[ordensDoTear.length - 1]?.numeroBoca || 1)}
+                      variant="outline"
+                      className="h-9 border-border px-3 text-xs font-semibold"
+                    >
+                      <Plus className="mr-1 h-4 w-4" />
+                      Adicionar linha neste tear
+                    </Button>
                   </div>
                 </CardTitle>
               </CardHeader>
               <CardContent className="pb-3">
                 <div className="overflow-x-auto relatorio-print-container">
-                  <table className="w-full text-xs bg-white text-black border-2 border-black">
+                  <table className="paleta-original w-full text-xs bg-white text-black border-2 border-black">
                     <thead>
                       <tr className="bg-gray-200 text-black">
                         <th className="border-2 border-black p-1 text-center font-bold print:hidden">ARRASTE</th>
@@ -866,7 +926,7 @@ export default function ProgramacaoDiaria() {
                           <motion.tr
                             key={ordem.id}
                             id={`ordem-${ordem.id}`}
-                            draggable
+                            draggable={linhaArrastavel === ordem.id}
                             onDragStart={() => handleDragStart(ordem.id, tearId)}
                             onDragEnd={handleDragEnd}
                             onDragOver={(e: any) => handleDragOver(e, ordem.id, tearId)}
@@ -883,8 +943,34 @@ export default function ProgramacaoDiaria() {
                             }
                             className={`border-b hover:bg-gray-100 transition-colors ${isDragging ? 'opacity-50 bg-yellow-100' : ''} ${isDragOver ? 'bg-green-100 border-b-4 border-green-500' : ''} ${ordem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (ordem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (ordem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((ordem.status === 'FINALIZADO' || ordem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (ordem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${isPrimeira && idx > 0 ? 'border-t-2 border-t-black' : 'border-b-gray-300'}`}
                           >
-                            <td className="border border-black p-1 text-center cursor-move hover:bg-gray-200 print:hidden">
-                              <GripVertical className="h-3 w-3 mx-auto text-black" />
+                            <td className="border border-black p-1 text-center print:hidden">
+                              <div className="flex items-center justify-center gap-0.5">
+                                <span
+                                  title="Segure e arraste para mudar a linha de lugar"
+                                  onMouseDown={() => setLinhaArrastavel(ordem.id)}
+                                  onMouseUp={() => setLinhaArrastavel(null)}
+                                  onTouchStart={() => setLinhaArrastavel(ordem.id)}
+                                  className="flex h-7 w-6 cursor-grab items-center justify-center rounded text-black hover:bg-gray-200 active:cursor-grabbing"
+                                >
+                                  <GripVertical className="h-4 w-4" />
+                                </span>
+                                <span className="flex flex-col">
+                                  <span
+                                    role="button" title="Subir uma linha"
+                                    onClick={() => idx > 0 && moverLinhaUmaPosicao(ordem.id, tearId, -1)}
+                                    className={`flex h-3.5 w-5 items-center justify-center rounded text-black ${idx === 0 ? 'opacity-25' : 'cursor-pointer hover:bg-gray-200'}`}
+                                  >
+                                    <ChevronUp className="h-3.5 w-3.5" />
+                                  </span>
+                                  <span
+                                    role="button" title="Descer uma linha"
+                                    onClick={() => idx < ordensDoTear.length - 1 && moverLinhaUmaPosicao(ordem.id, tearId, 1)}
+                                    className={`flex h-3.5 w-5 items-center justify-center rounded text-black ${idx === ordensDoTear.length - 1 ? 'opacity-25' : 'cursor-pointer hover:bg-gray-200'}`}
+                                  >
+                                    <ChevronDown className="h-3.5 w-3.5" />
+                                  </span>
+                                </span>
+                              </div>
                             </td>
                             {renderCelula(ordem, 'numeroBoca', ordem.numeroBoca, isPrimeira)}
                             {renderCelula(ordem, 'cliente', ordem.cliente, isPrimeira)}
@@ -896,7 +982,7 @@ export default function ProgramacaoDiaria() {
                             {renderCelula(ordem, 'dataEntrada', ordem.dataEntrada, isPrimeira)}
                             {renderCelula(ordem, 'dataSaida', ordem.dataSaida, isPrimeira)}
                             {renderCelula(ordem, 'dataEntrega', ordem.dataEntrega, isPrimeira)}
-                            <td className="border border-black print:hidden">{renderCelula(ordem, 'status', ordem.status, isPrimeira)}</td>
+                            {renderCelula(ordem, 'status', ordem.status, isPrimeira, 'print:hidden whitespace-nowrap')}
                             {renderCelula(ordem, 'observacoes', ordem.observacoes, isPrimeira)}
                             <td className="border border-black p-1 text-center flex gap-1 justify-center print:hidden">
                               <Button
@@ -925,6 +1011,30 @@ export default function ProgramacaoDiaria() {
                   </table>
                 </div>
               </CardContent>
+
+              {/* Rodapé da folha impressa: entregas de hoje, amanhã ou em até 2 dias (e as atrasadas) */}
+              {(() => {
+                const alertas = alertasDeEntrega(ordensDoTear);
+                if (alertas.length === 0) return null;
+                return (
+                  <div className="alerta-entrega-impressao hidden print:block">
+                    <p className="alerta-entrega-titulo">
+                      ATENÇÃO: {alertas.length === 1 ? "1 ENTREGA PRÓXIMA NESTE TEAR" : `${alertas.length} ENTREGAS PRÓXIMAS NESTE TEAR`}
+                    </p>
+                    <ul>
+                      {alertas.map(a => (
+                        <li key={`${a.op}-${a.cliente}-${a.dataEntrega}`}>
+                          <strong>{a.texto}</strong>{" "}
+                          <span>
+                            {a.referencia ? `${a.referencia}, ` : ""}{a.metros} m
+                            {a.bocas.length > 0 ? `, ${a.bocas.length === 1 ? "boca" : "bocas"} ${a.bocas.join(", ")}` : ""}.
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
             </Card>
           );
         })}

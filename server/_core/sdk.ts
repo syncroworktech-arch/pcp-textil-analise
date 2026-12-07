@@ -151,6 +151,11 @@ class SDKServer {
 
   private getSessionSecret() {
     const secret = ENV.cookieSecret;
+    // Sem um segredo forte qualquer pessoa conseguiria fabricar um login.
+    // Em produção o sistema recusa funcionar em vez de aceitar um segredo fraco.
+    if ((process.env.NODE_ENV === "production" || process.env.VERCEL) && secret.length < 32) {
+      throw new Error("JWT_SECRET ausente ou curto demais (mínimo de 32 caracteres). Configure a variável de ambiente.");
+    }
     return new TextEncoder().encode(secret);
   }
 
@@ -260,7 +265,8 @@ class SDKServer {
     const session = await this.verifySession(sessionCookie);
 
     // Se NÃO houver sessão real logada e estivermos em dev sem OAuth, usamos o MOCK
-    if (!session && !isProd && !ENV.oAuthServerUrl) {
+    // Nunca vale na Vercel, mesmo que NODE_ENV esteja errado por lá.
+    if (!session && !isProd && !process.env.VERCEL && !ENV.oAuthServerUrl) {
       console.log("[Auth] Usando usuário de desenvolvimento (MOCK)");
       return {
         id: 1,

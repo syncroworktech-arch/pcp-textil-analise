@@ -1,0 +1,1 @@
+ALTER TABLE "prioridades" ADD COLUMN IF NOT EXISTS "op" varchar(255);

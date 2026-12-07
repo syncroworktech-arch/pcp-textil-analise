@@ -227,6 +227,12 @@
     display: none !important;
   }
 
+  /* O aviso de prazo que abre na tela não sai no papel (nem o fundo escuro dele) */
+  .alerta-deadline-tela,
+  body:has(.alerta-deadline-tela) [data-slot="dialog-overlay"] {
+    display: none !important;
+  }
+
   /* Layout básico */
   body {
     background: white !important;
@@ -315,159 +321,184 @@
     border-top: 4px solid #dc2626 !important;
   }
 
-  /* Planilha de Montagens - Impressão Otimizada */
+  /* Planilha de Montagens - Impressão
+   * Folha A4 de pé, com letra grande.
+   * As colunas são escolhidas por classe (no-print / so-impressao), não por posição. */
+  .folha-montagens {
+    display: flex !important;
+    flex-direction: column !important;
+    /* Sem altura mínima: o aviso sai logo depois da tabela, na mesma folha sempre que couber */
+    padding: 0 !important;
+    color: #000 !important;
+  }
+
+  .montagens-cabecalho-impressao {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6mm;
+    border-bottom: 3px solid #000;
+    padding-bottom: 2mm;
+    margin-bottom: 3mm;
+    color: #000 !important;
+  }
+
+  .montagens-cabecalho-impressao h1 {
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    margin: 0 !important;
+    line-height: 1.1 !important;
+  }
+
+  .montagens-cabecalho-impressao p {
+    font-size: 12px !important;
+    margin: 1mm 0 0 0 !important;
+  }
+
+  .montagens-resumo-impressao {
+    display: flex !important;
+    gap: 2mm;
+  }
+
+  .montagens-resumo-impressao div {
+    border: 2px solid #000;
+    padding: 1mm 2mm;
+    text-align: center;
+    min-width: 19mm;
+    white-space: nowrap;
+  }
+
+  .montagens-resumo-impressao strong {
+    display: block;
+    font-size: 18px !important;
+    line-height: 1.1 !important;
+  }
+
+  .montagens-resumo-impressao span {
+    font-size: 9px !important;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
   .montagens-print-container {
     width: 100%;
     overflow: visible !important;
     background: white !important;
+    border: 0 !important;
   }
 
   .montagens-print-container table {
     width: 100%;
-    font-size: 11px !important;
+    font-size: 14px !important;
     border-collapse: collapse;
     table-layout: auto;
-    font-family: 'Courier New', Courier, monospace !important;
+    font-family: Arial, Helvetica, sans-serif !important;
     background: white !important;
   }
 
   .montagens-print-container th,
   .montagens-print-container td {
-    padding: 2px 3px !important;
+    padding: 4px 2px !important;
     border: 1px solid #000 !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 12.5px !important;
     font-weight: bold !important;
     background: white !important;
-    line-height: 1.2 !important;
+    color: #000 !important;
+    line-height: 1.25 !important;
     height: auto !important;
+    white-space: nowrap;
+    vertical-align: middle;
   }
 
   .montagens-print-container th *,
-  .montagens-print-container td *,
-  .montagens-print-container td span,
-  .montagens-print-container td div,
-  .montagens-print-container td p,
-  .montagens-print-container td a {
+  .montagens-print-container td * {
     font-weight: bold !important;
+    color: #000 !important;
+    background: transparent !important;
+    animation: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
   }
 
   .montagens-print-container th {
-    font-weight: bold !important;
-    font-size: 10px !important;
-    padding: 2px 2px !important;
+    font-size: 9.5px !important;
     background-color: #000 !important;
     color: #fff !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    line-height: 1.2 !important;
-    white-space: nowrap;
   }
 
-  /*
-   * Colunas: 1=Checkbox 2=TEAR 3=PRIORIDADE 4=BOCA 5=CLIENTE
-   * 6=OP 7=REF 8=LARGURA 9=COR 10=METROS 11=ENTRADA
-   * 12=SAÍDA(oculta) 13=ENTREGA 14=ANOTAÇÕES 15=AÇÕES(oculta)
-   */
+  .montagens-print-container th * {
+    color: #fff !important;
+  }
 
-  /* 1: Checkbox - ocultar */
+  .montagens-print-container table {
+    max-width: 100% !important;
+  }
+
+  /* Colunas só da tela (seleção, tear repetido, ações) */
   .montagens-print-container .no-print {
     display: none !important;
   }
 
-  /* 2: TEAR */
-  .montagens-print-container td:nth-child(2) {
-    white-space: nowrap;
-    font-size: 11px !important;
+  /* Colunas e linhas que só existem no papel */
+  .montagens-print-container th.so-impressao,
+  .montagens-print-container td.so-impressao {
+    display: table-cell !important;
   }
 
-  /* 3: PRIORIDADE */
-  .montagens-print-container td:nth-child(3) {
-    white-space: nowrap;
-    text-align: center !important;
-    font-size: 11px !important;
+  .montagens-print-container tr.so-impressao {
+    display: table-row !important;
   }
 
-  /* 4: BOCA */
-  .montagens-print-container td:nth-child(4) {
-    white-space: nowrap;
-    text-align: center !important;
-    font-size: 11px !important;
+  /* Faixa com o nome do tear e o resumo dele */
+  .montagens-print-container tr.linha-tear-impressao td {
+    background: #d4d4d8 !important;
+    font-size: 15px !important;
+    padding: 5px 6px !important;
+    border-top: 3px solid #000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  /* 5: CLIENTE - nome completo, sem cortar */
-  .montagens-print-container td:nth-child(5) {
+  .montagens-print-container tr.linha-tear-impressao td span {
+    font-size: 12px !important;
+    margin-left: 4mm !important;
+  }
+
+  /* Cliente e anotações podem quebrar linha: o resto fica em uma linha só */
+  .montagens-print-container td.col-cliente,
+  .montagens-print-container td.col-anotacoes {
     white-space: normal !important;
-    word-wrap: break-word !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-    max-height: none !important;
-    font-size: 11px !important;
+    word-break: break-word;
   }
 
-  /* 6: OP - compacto */
-  .montagens-print-container td:nth-child(6) {
-    white-space: nowrap;
-    font-size: 10px !important;
+  .montagens-print-container td.col-anotacoes {
+    min-width: 22mm;
   }
 
-  /* 7: REF */
-  .montagens-print-container td:nth-child(7) {
-    white-space: nowrap;
-    font-size: 11px !important;
+  .montagens-print-container td.col-centro {
+    text-align: center !important;
   }
 
-  /* 8: LARGURA */
-  .montagens-print-container td:nth-child(8) {
-    white-space: nowrap;
-    font-size: 11px !important;
+  /* Entrega atrasada ou em até 2 dias: linha destacada */
+  .montagens-print-container tr.linha-urgente td {
+    background: #e5e7eb !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  /* 9: COR */
-  .montagens-print-container td:nth-child(9) {
-    white-space: nowrap;
-    font-size: 11px !important;
+  .montagens-print-container tr.linha-urgente td.col-prazo {
+    background: #000 !important;
+    color: #fff !important;
   }
 
-  /* 10: METROS */
-  .montagens-print-container td:nth-child(10) {
-    white-space: nowrap;
-    font-size: 11px !important;
+  .montagens-print-container tr.linha-urgente td.col-prazo * {
+    color: #fff !important;
   }
 
-  /* 11: ENTRADA */
-  .montagens-print-container td:nth-child(11) {
-    white-space: nowrap;
-    font-size: 11px !important;
-  }
-
-  /* 12: SAÍDA - oculta */
-  .montagens-print-container .hide-on-print {
-    display: none !important;
-  }
-
-  /* 13: ENTREGA */
-  .montagens-print-container td:nth-child(13) {
-    white-space: nowrap;
-    font-size: 11px !important;
-  }
-
-  /* 14: ANOTAÇÕES */
-  .montagens-print-container td:nth-child(14) {
-    white-space: nowrap;
-    font-size: 11px !important;
-    min-width: 50px;
-  }
-
-  /* 15: AÇÕES - ocultar */
-  .montagens-print-container th:last-child,
-  .montagens-print-container td:last-child {
-    display: none !important;
-  }
-
-  /* Datas serão exibidas normalmente via renderCelula */
-
-  /* Evitar quebra de linha entre páginas */
   .montagens-print-container tr {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
@@ -479,6 +510,27 @@
 
   .montagens-print-container tbody {
     display: table-row-group !important;
+  }
+
+  .folha-montagens .montagens-fim-impressao {
+    display: block !important;
+    margin-top: 5mm !important;
+    padding-top: 0 !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .folha-montagens .alerta-entrega-impressao {
+    margin-top: 0 !important;
+    font-size: 13px !important;
+  }
+
+  .folha-montagens .montagens-rodape-impressao {
+    display: flex !important;
+    justify-content: space-between;
+    font-size: 10px !important;
+    margin-top: 2mm !important;
+    color: #000 !important;
   }
 
   /* Relatório Diário - otimizado para impressão */
@@ -494,22 +546,67 @@
       height: auto !important;
     }
 
-    /* Apenas o primeiro tear não tem quebra antes */
-    .brutalist-card:first-of-type {
-      page-break-before: avoid !important;
-      break-before: avoid !important;
-    }
-
-    /* Cada tear começa em nova página, mas sem forçar altura */
-    .brutalist-card:not(:first-of-type) {
-      page-break-before: always !important;
-      break-before: always !important;
-    }
-
-    /* Não forçar quebra após o tear se o conteúdo for pequeno */
+    /* Nenhum cartão força quebra de folha por conta própria */
     .brutalist-card {
+      page-break-before: auto !important;
+      break-before: auto !important;
       page-break-after: auto !important;
       break-after: auto !important;
+    }
+
+    /*
+     * Uma folha por tear: só do SEGUNDO tear em diante começa folha nova.
+     * (A regra antiga usava :first-of-type, que conta todos os blocos da tela,
+     * inclusive os escondidos na impressão; por isso o primeiro tear também
+     * pulava de folha e a primeira saía em branco.)
+     */
+    .folha-por-tear ~ .folha-por-tear {
+      page-break-before: always !important;
+      break-before: page !important;
+    }
+
+    /*
+     * Alerta de entrega próxima no rodapé da folha do tear.
+     * O alerta sai LOGO DEPOIS da tabela, na mesma folha sempre que couber.
+     * (Antes ele era empurrado para o pé da folha com uma altura mínima; com as
+     * margens da impressora isso passava do tamanho da folha e jogava o alerta
+     * para a folha seguinte, deixando a de cima quase vazia.)
+     * Só vai para a folha seguinte quando a programação é longa e não cabe.
+     */
+    .alerta-entrega-impressao {
+      margin-top: 5mm !important;
+      padding: 3mm 4mm !important;
+      border: 2px solid #000 !important;
+      background: #f3f4f6 !important;
+      color: #000 !important;
+      font-size: 12px !important;
+      line-height: 1.45 !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .alerta-entrega-impressao .alerta-entrega-titulo {
+      font-size: 13px !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.04em;
+      margin: 0 0 1.5mm 0 !important;
+    }
+
+    .alerta-entrega-impressao ul {
+      margin: 0 !important;
+      padding: 0 !important;
+      list-style: none !important;
+    }
+
+    .alerta-entrega-impressao li {
+      margin: 0 0 1mm 0 !important;
+      color: #000 !important;
+    }
+
+    .alerta-entrega-impressao li:last-child {
+      margin-bottom: 0 !important;
     }
   }
 
@@ -628,4 +725,187 @@
 
 .tear-separator td {
   border-top: 4px solid #dc2626 !important;
+}
+/* ── Marca do assistente PCP OS: fita → tear → ordem de produção ───────── */
+/* O traço se desenha, fica um instante e se desfaz enquanto a próxima forma nasce. */
+.pcpos-marca { display: block; overflow: visible; --pcpos-ciclo: 9s; }
+.pcpos-marca .forma path {
+  stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0;
+  animation: pcpos-forma var(--pcpos-ciclo) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.pcpos-marca .fita path { animation-delay: 0s; }
+.pcpos-marca .tear path { animation-delay: calc(var(--pcpos-ciclo) / 3); }
+.pcpos-marca .ordem path { animation-delay: calc(var(--pcpos-ciclo) * 2 / 3); }
+/* A trama do tear passa de um lado ao outro, como a lançadeira */
+.pcpos-marca .tear path.trama { animation-name: pcpos-forma, pcpos-trama; animation-duration: var(--pcpos-ciclo), calc(var(--pcpos-ciclo) / 6); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1), ease-in-out; }
+/* Pensando: o ciclo roda três vezes mais rápido */
+.pcpos-marca.pensando { --pcpos-ciclo: 3s; }
+
+@keyframes pcpos-forma {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  2% { opacity: 1; }
+  9% { stroke-dashoffset: 0; opacity: 1; }
+  30% { stroke-dashoffset: 0; opacity: 1; }
+  38% { stroke-dashoffset: -100; opacity: 1; }
+  39%, 100% { stroke-dashoffset: -100; opacity: 0; }
+}
+@keyframes pcpos-trama { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+/* Botão flutuante: fio de luz que percorre a borda */
+.pcpos-botao { position: relative; isolation: isolate; }
+.pcpos-botao::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; z-index: -1;
+  background: conic-gradient(from var(--pcpos-giro, 0deg), transparent 0 68%, rgba(56, 189, 248, 0.85) 82%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: pcpos-gira 6s linear infinite;
+}
+@property --pcpos-giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes pcpos-gira { to { --pcpos-giro: 360deg; } }
+
+/* Texto de "pensando": brilho que atravessa as letras */
+.pcpos-brilho {
+  background: linear-gradient(90deg, #71717a 0%, #71717a 35%, #e0f2fe 50%, #71717a 65%, #71717a 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: pcpos-brilho 2.2s linear infinite;
+}
+@keyframes pcpos-brilho { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pcpos-marca .forma path, .pcpos-botao::before, .pcpos-brilho { animation: none; }
+  /* Sem animação: fica o tear, parado */
+  .pcpos-marca .tear path { stroke-dashoffset: 0; opacity: 1; }
+  .pcpos-brilho { color: #a1a1aa; background: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   TEMA CLARO
+   O sistema foi desenhado no escuro, com a paleta "zinc". No tema claro a
+   escala é invertida (o que era quase preto vira quase branco e vice-versa),
+   então todas as telas acompanham sem precisar de classes novas.
+   Liga com a classe "tema-claro" no <html> (ver ThemeContext).
+   ══════════════════════════════════════════════════════════════════════════ */
+.tema-claro {
+  --background: #f4f4f5;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #e4e4e7;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --accent: #e4e4e7;
+  --accent-foreground: #18181b;
+  --destructive: #dc2626;
+  --destructive-foreground: #fafafa;
+  --border: #d4d4d8;
+  --input: #d4d4d8;
+  --ring: #52525b;
+  --chart-5: #18181b;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: #18181b;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #e4e4e7;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #d4d4d8;
+  --sidebar-ring: #52525b;
+
+  /* Escala zinc invertida */
+  --color-zinc-950: #ffffff;
+  --color-zinc-900: #f4f4f5;
+  --color-zinc-800: #e4e4e7;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-600: #a1a1aa;
+  --color-zinc-500: #71717a;
+  --color-zinc-400: #52525b;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-200: #27272a;
+  --color-zinc-100: #18181b;
+  --color-zinc-50: #09090b;
+  /* "Branco" era a cor de destaque sobre o escuro: vira quase preto */
+  --color-white: #18181b;
+
+  /* Cores de aviso: os tons claros (feitos para fundo escuro) escurecem para dar leitura no branco */
+  --color-sky-300: #0369a1;      --color-sky-400: #0284c7;
+  --color-emerald-300: #047857;  --color-emerald-400: #059669;
+  --color-rose-300: #be123c;     --color-rose-400: #e11d48;
+  --color-red-300: #b91c1c;      --color-red-400: #dc2626;
+  --color-amber-300: #92400e;    --color-amber-400: #b45309;
+  --color-yellow-300: #854d0e;   --color-yellow-400: #a16207;
+  --color-orange-300: #9a3412;   --color-orange-400: #c2410c;
+  --color-indigo-300: #4338ca;   --color-indigo-400: #4f46e5;
+  --color-blue-300: #1d4ed8;     --color-blue-400: #2563eb;
+  --color-violet-400: #7c3aed;   --color-purple-400: #9333ea;
+  --color-teal-400: #0f766e;     --color-cyan-400: #0e7490;
+  --color-green-400: #15803d;
+
+  /* Tons muito escuros eram usados como fundo colorido (ex.: bg-red-900/50): viram um fundo claro da mesma cor */
+  --color-red-900: #fecaca;      --color-red-950: #fee2e2;
+  --color-blue-900: #bfdbfe;     --color-blue-950: #dbeafe;
+  --color-emerald-900: #a7f3d0;  --color-emerald-950: #d1fae5;
+  --color-green-900: #bbf7d0;    --color-green-950: #dcfce7;
+  --color-amber-900: #fde68a;    --color-amber-950: #fef3c7;
+  --color-yellow-900: #fef08a;   --color-yellow-950: #fef9c3;
+  --color-orange-900: #fed7aa;   --color-orange-950: #ffedd5;
+  --color-sky-900: #bae6fd;      --color-sky-950: #e0f2fe;
+  --color-indigo-900: #c7d2fe;   --color-indigo-950: #e0e7ff;
+}
+
+/* Fundos escuros escritos direto em código (#0a0a0b, #0d0e11...) viram superfície clara */
+.tema-claro :is([class*="bg-[#0"], [class*="bg-[#1a1a"]):not([class*="]/"]):not(.sempre-escuro, .sempre-escuro *) { background-color: #ffffff !important; }
+.tema-claro [class*=" bg-[#192E40]"] { background-color: #ffffff !important; }
+.tema-claro [class*=" bg-[#192E40]/"] { background-color: #e4e4e7 !important; }
+.tema-claro main[class*="bg-[#0"], .tema-claro .h-screen[class*="bg-[#0"] { background-color: #f4f4f5 !important; }
+.tema-claro [class*="text-[#0a0a0b]"], .tema-claro [class*="text-[#0D0D0D]"] { color: #fafafa !important; }
+
+/* Texto claríssimo usado sobre fundo escuro colorido */
+.tema-claro .text-amber-100, .tema-claro .text-amber-50 { color: #78350f; }
+.tema-claro .text-rose-100, .tema-claro .text-rose-200 { color: #9f1239; }
+.tema-claro .text-sky-100, .tema-claro .text-sky-200 { color: #075985; }
+
+/* Botões de cor cheia continuam com letra branca */
+.tema-claro :is([class*=" bg-sky-5"], [class*=" bg-sky-6"], [class*=" bg-indigo-5"], [class*=" bg-indigo-6"], [class*=" bg-rose-5"], [class*=" bg-rose-6"],
+  [class*=" bg-red-5"], [class*=" bg-red-6"], [class*=" bg-emerald-5"], [class*=" bg-emerald-6"], [class*=" bg-blue-5"], [class*=" bg-blue-6"],
+  [class*=" bg-green-5"], [class*=" bg-green-6"], [class^="bg-sky-"], [class^="bg-indigo-"], [class^="bg-rose-"], [class^="bg-blue-"]).text-white { color: #ffffff; }
+/* ...mas não quando o fundo é só um véu transparente da cor (ex.: bg-sky-500/10) */
+.tema-claro :is([class*="bg-sky-500/"], [class*="bg-indigo-500/"], [class*="bg-rose-500/"], [class*="bg-red-500/"], [class*="bg-emerald-500/"], [class*="bg-blue-500/"]).text-white { color: #18181b; }
+
+/* A marca é branca sobre preto: no claro, inverte */
+.tema-claro img[src*="logo-syncrowork"] { filter: invert(1); mix-blend-mode: multiply; opacity: 1; }
+
+/* Sombras pesadas do escuro ficam mais leves */
+.tema-claro .pcpos-botao { box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.35); }
+.tema-claro .pcpos-brilho { background-image: linear-gradient(90deg, #71717a 0%, #71717a 35%, #0284c7 50%, #71717a 65%, #71717a 100%); }
+
+/* Blocos que ficam escuros mesmo no tema claro (ex.: abertura do Início, sobre vídeo): devolvem a paleta original */
+/* "paleta-original": blocos que já nasceram claros (tabelas com cara de papel) e só precisam das cores como foram escritas */
+.tema-claro .sempre-escuro, .tema-claro .paleta-original {
+  --background: #0a0a0b; --foreground: #fafafa; --card: #09090b; --card-foreground: #fafafa;
+  --muted: #18181b; --muted-foreground: #a1a1aa; --border: #27272a; --primary: #fafafa; --primary-foreground: #09090b;
+  --color-zinc-950: #09090b; --color-zinc-900: #18181b; --color-zinc-800: #27272a; --color-zinc-700: #3f3f46;
+  --color-zinc-600: #52525b; --color-zinc-500: #71717a; --color-zinc-400: #a1a1aa; --color-zinc-300: #d4d4d8;
+  --color-zinc-200: #e4e4e7; --color-zinc-100: #f4f4f5; --color-zinc-50: #fafafa; --color-white: #ffffff;
+  --color-sky-300: #7dd3fc; --color-sky-400: #38bdf8; --color-emerald-300: #6ee7b7; --color-emerald-400: #34d399;
+  --color-rose-300: #fda4af; --color-rose-400: #fb7185; --color-red-300: #fca5a5; --color-red-400: #f87171;
+  --color-amber-300: #fcd34d; --color-amber-400: #fbbf24; --color-yellow-300: #fde047; --color-yellow-400: #facc15;
+  --color-orange-300: #fdba74; --color-orange-400: #fb923c; --color-indigo-300: #a5b4fc; --color-indigo-400: #818cf8;
+  --color-blue-300: #93c5fd; --color-blue-400: #60a5fa; --color-violet-400: #a78bfa; --color-purple-400: #c084fc;
+  --color-teal-400: #2dd4bf; --color-cyan-400: #22d3ee; --color-green-400: #4ade80;
+  --color-red-900: #7f1d1d; --color-red-950: #450a0a; --color-blue-900: #1e3a8a; --color-blue-950: #172554;
+  --color-emerald-900: #064e3b; --color-emerald-950: #022c22; --color-green-900: #14532d; --color-green-950: #052e16;
+  --color-amber-900: #78350f; --color-amber-950: #451a03; --color-yellow-900: #713f12; --color-yellow-950: #422006;
+  --color-orange-900: #7c2d12; --color-orange-950: #431407; --color-sky-900: #0c4a6e; --color-sky-950: #082f49;
+  --color-indigo-900: #312e81; --color-indigo-950: #1e1b4b;
+}
+.tema-claro .sempre-escuro { color: #fafafa; }
+
+/* No papel, branco é branco, seja qual for o tema */
+@media print {
+  .tema-claro { --color-white: #ffffff; }
 }

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useLocation } from "wouter";
 
 type Theme = "light" | "dark";
 
@@ -16,31 +17,37 @@ interface ThemeProviderProps {
   switchable?: boolean;
 }
 
+/** Páginas públicas (site, login, cadastro) são sempre escuras: foram desenhadas sobre vídeo e fundo escuro. */
+const SEMPRE_ESCURAS = ["/", "/login", "/register"];
+
 export function ThemeProvider({
   children,
-  defaultTheme = "light",
+  defaultTheme = "dark",
   switchable = false,
 }: ThemeProviderProps) {
+  const [location] = useLocation();
   const [theme, setTheme] = useState<Theme>(() => {
     if (switchable) {
-      const stored = localStorage.getItem("theme");
-      return (stored as Theme) || defaultTheme;
+      try {
+        const stored = localStorage.getItem("theme");
+        if (stored === "light" || stored === "dark") return stored;
+      } catch { /* sem acesso ao armazenamento: usa o padrão */ }
     }
     return defaultTheme;
   });
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
+    const claro = theme === "light" && !SEMPRE_ESCURAS.includes(location);
+    // "dark" liga as variantes dark: do Tailwind; "tema-claro" liga a paleta clara (index.css)
+    root.classList.toggle("dark", !claro);
+    root.classList.toggle("tema-claro", claro);
+    root.style.colorScheme = claro ? "light" : "dark";
 
     if (switchable) {
-      localStorage.setItem("theme", theme);
+      try { localStorage.setItem("theme", theme); } catch { /* ignora */ }
     }
-  }, [theme, switchable]);
+  }, [theme, switchable, location]);
 
   const toggleTheme = switchable
     ? () => {

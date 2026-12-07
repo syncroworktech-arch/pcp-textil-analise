@@ -16,6 +16,8 @@ export async function getDb() {
         // Na Vercel cada função usa 1 conexão e a solta quando fica ociosa.
         _client = postgres(process.env.DATABASE_URL, {
           prepare: false,
+          // Conexão com o Supabase sempre criptografada
+          ...(process.env.DATABASE_URL.includes("supabase.co") ? { ssl: "require" as const } : {}),
           ...(process.env.VERCEL ? { max: 1, idle_timeout: 20 } : {}),
         });
       }
@@ -216,7 +218,9 @@ export async function getOrdensConcluidasHistorico(userId: number, inicio?: stri
   if (fim) {
     // Definir fim do dia
     const dataFim = new Date(fim);
-    dataFim.setUTCHours(23, 59, 59, 999);
+    // Só estica até o fim do dia quando veio apenas a data (AAAA-MM-DD);
+    // quando vem o instante completo, ele já é o limite certo no horário local.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fim)) dataFim.setUTCHours(23, 59, 59, 999);
     filters.push(lte(ordensProducao.updatedAt, dataFim));
   }
 
@@ -818,12 +822,15 @@ export async function registrarParada(parada: InsertParadaMaquina) {
   return result[0];
 }
 
-export async function finalizarParada(id: number, atualizacao: Partial<InsertParadaMaquina>) {
+/** Com userId, só finaliza a parada se ela for desse usuário. */
+export async function finalizarParada(id: number, atualizacao: Partial<InsertParadaMaquina>, userId?: number) {
   const db = await getDb();
   if (!db) return null;
   const result = await db.update(paradasMaquina)
     .set({ ...atualizacao, updatedAt: new Date() })
-    .where(eq(paradasMaquina.id, id))
+    .where(userId === undefined
+      ? eq(paradasMaquina.id, id)
+      : and(eq(paradasMaquina.id, id), eq(paradasMaquina.userId, userId)))
     .returning();
   return result[0];
 }

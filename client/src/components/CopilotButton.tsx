@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Loader2, Send, Trash2, ChevronRight, Mic, X } from "lucide-react";
+import { Send, Paperclip, Camera, FileText, Loader2, Trash2, ChevronRight, Mic, X, Search, Zap, ShieldAlert, AlertTriangle, CheckCircle2, Maximize2, Minimize2, BarChart3 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { useLocation } from "wouter";
+import { prepararArquivoParaLeitura, type ArquivoPreparado } from "@/lib/arquivoParaLeitura";
 import { useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -12,10 +14,67 @@ interface ChatMessage {
     name?: string;
     tool_calls?: any[];
     tool_call_id?: string;
+    /** Nome do arquivo enviado junto com a mensagem (o arquivo em si só vai uma vez). */
+    anexoNome?: string;
+}
+
+/** Marca do assistente: o traço se desenha como fita, depois como tear, depois como ordem de produção, em ciclo. Acelera quando está pensando. */
+function MarcaPcpOs({ tamanho = 20, pensando = false, className = "" }: { tamanho?: number; pensando?: boolean; className?: string }) {
+    return (
+        <svg viewBox="0 0 24 24" width={tamanho} height={tamanho} fill="none" aria-hidden="true" className={`pcpos-marca ${pensando ? "pensando" : ""} ${className}`}>
+            {/* 1. Fita: duas ondas paralelas fechadas nas pontas */}
+            <g className="forma fita">
+                <path pathLength={100} d="M3 9.5c3-4.5 6-4.5 9 0s6 4.5 9 0" />
+                <path pathLength={100} d="M3 14.5c3-4.5 6-4.5 9 0s6 4.5 9 0" />
+                <path pathLength={100} d="M3 9.5v5" />
+                <path pathLength={100} d="M21 9.5v5" />
+            </g>
+            {/* 2. Tear: os dois rolos, os fios do urdume e a trama atravessando */}
+            <g className="forma tear">
+                <path pathLength={100} d="M3.5 5h17" />
+                <path pathLength={100} d="M3.5 19h17" />
+                <path pathLength={100} d="M7 5v14" />
+                <path pathLength={100} d="M10.4 5v14" />
+                <path pathLength={100} d="M13.7 5v14" />
+                <path pathLength={100} d="M17 5v14" />
+                <path pathLength={100} className="trama" d="M3.5 12h17" />
+            </g>
+            {/* 3. Ordem de produção: a folha com a dobra e as linhas */}
+            <g className="forma ordem">
+                <path pathLength={100} d="M6.5 3h7.5l3.5 3.5V21h-11z" />
+                <path pathLength={100} d="M14 3v3.5h3.5" />
+                <path pathLength={100} d="M9.5 11.5h5" />
+                <path pathLength={100} d="M9.5 14.5h5" />
+                <path pathLength={100} d="M9.5 17.5h3" />
+            </g>
+        </svg>
+    );
+}
+
+const ETAPAS_COM_ANEXO = ["Lendo o anexo", "Procurando a ordem no sistema", "Conferindo os dados", "Montando a resposta"];
+const ETAPAS_PENSANDO = ["Entendendo o pedido", "Consultando o sistema", "Cruzando os dados", "Montando a resposta"];
+
+/** Enquanto o assistente trabalha: a marca acelerada e o passo atual, com brilho passando no texto. */
+function Pensando({ comAnexo = false }: { comAnexo?: boolean }) {
+    const ETAPAS = comAnexo ? ETAPAS_COM_ANEXO : ETAPAS_PENSANDO;
+    const [etapa, setEtapa] = useState(0);
+    useEffect(() => {
+        const iv = setInterval(() => setEtapa(e => Math.min(e + 1, ETAPAS.length - 1)), comAnexo ? 4000 : 2600);
+        return () => clearInterval(iv);
+    }, []);
+    return (
+        <div className="flex shrink-0 w-full items-center gap-2.5 justify-start" role="status">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-sky-400">
+                <MarcaPcpOs tamanho={18} pensando />
+            </span>
+            <span className="pcpos-brilho text-[13.5px] font-medium">{ETAPAS[etapa]}...</span>
+        </div>
+    );
 }
 
 export default function CopilotButton() {
     const [open, setOpen] = useState(false);
+    const [pagina] = useLocation();
     const [inputStr, setInputStr] = useState("");
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isListening, setIsListening] = useState(false);
@@ -32,11 +91,11 @@ export default function CopilotButton() {
                 // Invalidate query cache because AI might have changed the database 
                 queryClient.invalidateQueries();
             } else if (data.error) {
-                setMessages(prev => [...prev, { role: "assistant", content: "❌ Erro: " + data.error }]);
+                setMessages(prev => [...prev, { role: "assistant", content: "Não consegui concluir: " + data.error }]);
             }
         },
         onError: (err) => {
-            setMessages(prev => [...prev, { role: "assistant", content: "❌ Ops, falha de conexão: " + err.message }]);
+            setMessages(prev => [...prev, { role: "assistant", content: "Falha de conexão com o assistente: " + err.message }]);
         }
     });
 
@@ -80,37 +139,121 @@ export default function CopilotButton() {
         recognition.start();
     };
 
+    // ── Anexo ou foto para a IA ler (ex.: uma ordem em papel) ──────────────
+    const [anexo, setAnexo] = useState<ArquivoPreparado | null>(null);
+    const [preparandoAnexo, setPreparandoAnexo] = useState(false);
+    const [erroAnexo, setErroAnexo] = useState("");
+    // Miniaturas das fotos já enviadas, por posição da mensagem (ficam só na tela, não voltam ao servidor)
+    const [previas, setPrevias] = useState<Record<number, string>>({});
+    const inputArquivo = useRef<HTMLInputElement>(null);
+    const inputCamera = useRef<HTMLInputElement>(null);
+
+    const escolherArquivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const arquivo = e.target.files?.[0];
+        e.target.value = ""; // permite escolher o mesmo arquivo de novo
+        if (!arquivo) return;
+        setErroAnexo("");
+        setPreparandoAnexo(true);
+        try {
+            setAnexo(await prepararArquivoParaLeitura(arquivo));
+        } catch (erro: any) {
+            setAnexo(null);
+            setErroAnexo(erro?.message || "Não consegui abrir o arquivo.");
+        } finally {
+            setPreparandoAnexo(false);
+        }
+    };
+
     const handleSend = (e?: React.FormEvent, customStr?: string) => {
         e?.preventDefault();
         const textToUse = customStr || inputStr;
-        if (!textToUse.trim() || chatMutation.isPending) return;
+        const anexoDaVez = customStr ? null : anexo;
+        if ((!textToUse.trim() && !anexoDaVez) || chatMutation.isPending || preparandoAnexo) return;
 
         setInputStr("");
+        setErroAnexo("");
 
-        const newMsg: ChatMessage = { role: "user", content: textToUse.trim() };
+        const newMsg: ChatMessage = {
+            role: "user",
+            content: textToUse.trim() || "Leia este anexo e me diga tudo o que o sistema sabe sobre esta ordem.",
+            ...(anexoDaVez ? { anexoNome: anexoDaVez.nomeArquivo } : {}),
+        };
 
         const historyToSend = [...messages, newMsg];
+        if (anexoDaVez?.previa) setPrevias(p => ({ ...p, [historyToSend.length - 1]: anexoDaVez.previa! }));
         setMessages(historyToSend);
+        setAnexo(null);
 
-        chatMutation.mutate({ messages: historyToSend });
+        chatMutation.mutate({
+            messages: historyToSend, pagina,
+            ...(anexoDaVez ? { anexo: { arquivoBase64: anexoDaVez.arquivoBase64, tipoMime: anexoDaVez.tipoMime, nomeArquivo: anexoDaVez.nomeArquivo } } : {}),
+        });
     };
 
     const clearChat = () => {
         setMessages([]);
         setInputStr("");
+        setAnexo(null);
+        setErroAnexo("");
+        setPrevias({});
     };
 
-    // Apresenta a IA apenas se não houver histórico de conversa
-    const visibleMessages = messages.filter(m => m.role === "user" || (m.role === "assistant" && !m.tool_calls));
+    const [expandido, setExpandido] = useState(false);
 
-    const SUGGESTED_COMMANDS = [
-        "Mude o status da OP* para em produção",
-        "Resumo do cenário atual",
-        "Como estão as produções hoje?",
-        "Como estão as montagens hoje?",
-        "Quais pedidos para entregar hoje e amanhã?",
-        "Qual máquina está ociosa?"
+    // Na conversa aparecem as falas e, em linha discreta, o que o agente fez no sistema
+    const visibleMessages = messages.map((m, indice) => ({ ...m, indice })).filter(m =>
+        m.role === "user" || m.role === "tool" || (m.role === "assistant" && typeof m.content === "string" && m.content.trim() !== "")
+    );
+
+    const lerResultado = (m: ChatMessage): any => {
+        try { return JSON.parse(m.content || "{}"); } catch { return {}; }
+    };
+    const NOMES_DAS_ENTIDADES: Record<string, string> = {
+        ordens: "as ordens", montagens: "as montagens", teares: "os teares", produtos: "os produtos", prioridades: "as prioridades",
+        paradas: "as paradas", operadores: "os operadores", registros_montagem: "os registros de montagem",
+        programacoes: "o histórico de programações", empresa: "o perfil da empresa",
+    };
+    /** Texto curto para cada passo do agente: o que consultou ou executou. */
+    const descreverAtividade = (m: ChatMessage): { tipo: "consulta" | "indicador" | "acao" | "confirmar" | "falha"; texto: string } => {
+        const r = lerResultado(m);
+        if (r.precisaConfirmar) return { tipo: "confirmar", texto: `Aguardando sua confirmação: ${r.acao || "ação"}` };
+        if (r.success === false || r.error) return { tipo: "falha", texto: r.message || r.error || "A ação não foi concluída" };
+        switch (m.name) {
+            case "consultar_dados": {
+                const n = r.encontradas ?? 0;
+                return { tipo: "consulta", texto: `Consultou ${NOMES_DAS_ENTIDADES[r.entidade] || "os dados"}: ${n} ${n === 1 ? "registro" : "registros"}${r.agrupadoPor ? `, por ${r.agrupadoPor}` : ""}` };
+            }
+            case "diagnostico_do_dia": return { tipo: "indicador", texto: `Analisou a situação da fábrica${typeof r.urgentes === "number" ? `: ${r.urgentes} urgente(s), ${r.atencao ?? 0} de atenção` : ""}` };
+            case "indicadores_producao": return { tipo: "indicador", texto: "Calculou os indicadores da produção" };
+            case "consultar_aprendizado": return { tipo: "indicador", texto: "Consultou o que o sistema aprendeu" };
+            case "simular_programacao": return { tipo: "indicador", texto: `Simulou a programação${r.tear ? `: ${r.tear}, ${r.bocas?.length ?? "?"} boca(s)` : ""}` };
+        }
+        return { tipo: "acao", texto: r.message || "Ação executada" };
+    };
+
+    // Há uma ação esperando o "sim" do usuário? (prévia depois da última fala dele)
+    const indiceUltimoUsuario = messages.map(m => m.role).lastIndexOf("user");
+    const ultimaMensagem = messages[messages.length - 1];
+    const aguardandoConfirmacao = !chatMutation.isPending
+        && ultimaMensagem?.role === "assistant"
+        && messages.slice(indiceUltimoUsuario + 1).some(m => m.role === "tool" && lerResultado(m).precisaConfirmar === true);
+
+    const SUGESTOES: { titulo: string; icone: typeof Search; itens: string[] }[] = [
+        { titulo: "Consultar", icone: Search, itens: [
+            "O que eu faço primeiro hoje?",
+            "Alguma ordem vai atrasar se nada mudar?",
+            "Qual tear libera antes e onde tem folga?",
+            "Quantos metros cada cliente tem na fila?",
+            "Quanto tempo cada tear ficou parado este mês?",
+        ] },
+        { titulo: "Planejar e agir", icone: Zap, itens: [
+            "Onde eu colocaria 400 m de EL389 para entregar em 10 dias?",
+            "Programa uma ordem: OP, cliente, referência, metros e entrega",
+            "Coloca a OP ... em produção",
+            "Registra parada no tear ... por falta de fio",
+        ] },
     ];
+    const SUGGESTED_COMMANDS = ["O que eu faço primeiro hoje?", "Tem risco de atraso?", "Qual tear libera antes?", "O que o sistema aprendeu comigo?"];
 
 
     const hasConversation = visibleMessages.length > 0;
@@ -121,18 +264,15 @@ export default function CopilotButton() {
                 <button
                     type="button"
                     aria-label="Abrir o assistente PCP OS"
-                    className={`group relative items-center gap-3 rounded-xl border border-zinc-700/70 bg-[#0d0e11]/95 py-2.5 pl-2.5 pr-5 text-left shadow-[0_10px_40px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-sky-500/60 hover:shadow-[0_12px_44px_-10px_rgba(14,165,233,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70 ${open ? 'hidden' : 'flex'}`}
+                    title="Assistente PCP OS"
+                    className={`pcpos-botao group h-11 items-center rounded-full border border-zinc-800 bg-[#0b0c0f] text-sky-400 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.9)] transition-[border-color,box-shadow,color] duration-300 hover:border-zinc-700 hover:text-sky-300 hover:shadow-[0_8px_30px_-8px_rgba(56,189,248,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70 ${open ? 'hidden' : 'flex'}`}
                 >
-                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 text-white shadow-inner shadow-white/20">
-                        <Sparkles className="h-[18px] w-[18px]" strokeWidth={2.2} />
-                        <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                            <span className="relative inline-flex h-2.5 w-2.5 rounded-full border-2 border-[#0d0e11] bg-emerald-400" />
-                        </span>
+                    <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center">
+                        <MarcaPcpOs tamanho={24} />
                     </span>
-                    <span className="flex flex-col leading-tight">
-                        <span className="text-[14px] font-bold tracking-tight text-white">PCP OS</span>
-                        <span className="text-[11px] font-medium text-zinc-400 transition-colors group-hover:text-sky-300">Assistente de IA</span>
+                    {/* O nome aparece ao passar o mouse ou focar; parado, fica só a marca */}
+                    <span className="max-w-0 overflow-hidden whitespace-nowrap text-[12.5px] font-semibold tracking-wide text-zinc-200 opacity-0 transition-all duration-300 ease-out group-hover:max-w-[110px] group-hover:pr-4 group-hover:opacity-100 group-focus-visible:max-w-[110px] group-focus-visible:pr-4 group-focus-visible:opacity-100">
+                        PCP OS · IA
                     </span>
                 </button>
             </SheetTrigger>
@@ -140,12 +280,12 @@ export default function CopilotButton() {
                 hideOverlay={true}
                 onInteractOutside={(e) => e.preventDefault()}
                 side="right"
-                className="sm:max-w-[440px] w-full top-0 mt-0 h-full gap-0 border-l border-zinc-800 bg-[#0a0a0b] shadow-[-24px_0_60px_-20px_rgba(0,0,0,0.8)] flex flex-col p-0 z-50 selection:bg-sky-500/30 [&>button:last-child]:hidden"
+                className={`${expandido ? "sm:max-w-[820px]" : "sm:max-w-[440px]"} w-full top-0 mt-0 h-full gap-0 border-l border-zinc-800 bg-[#0a0a0b] shadow-[-24px_0_60px_-20px_rgba(0,0,0,0.8)] flex flex-col p-0 z-50 selection:bg-sky-500/30 transition-[max-width] duration-300 [&>button:last-child]:hidden`}
             >
                 <SheetHeader className="shrink-0 flex-row items-center justify-between gap-3 border-b border-zinc-800 bg-[#0d0e11] px-5 py-4">
                     <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 text-white shadow-inner shadow-white/20">
-                            <Sparkles className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-[#0a0a0b] text-sky-400">
+                            <MarcaPcpOs tamanho={22} pensando={chatMutation.isPending} />
                         </span>
                         <div className="min-w-0">
                             <SheetTitle className="font-sans text-[16px] font-bold leading-tight tracking-tight text-white">
@@ -153,11 +293,20 @@ export default function CopilotButton() {
                             </SheetTitle>
                             <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-zinc-400">
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                                Assistente de IA da produção
+                                Busca dados e executa ações no sistema
                             </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => setExpandido(v => !v)}
+                            title={expandido ? "Reduzir painel" : "Ampliar painel"}
+                            aria-label={expandido ? "Reduzir painel" : "Ampliar painel"}
+                            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-white"
+                        >
+                            {expandido ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                        </button>
                         <button
                             type="button"
                             onClick={clearChat}
@@ -187,39 +336,75 @@ export default function CopilotButton() {
                             <div>
                                 <h3 className="text-[20px] font-bold leading-snug tracking-tight text-white">Como posso ajudar na produção hoje?</h3>
                                 <p className="mt-2 text-[13.5px] leading-relaxed text-zinc-400">
-                                    Pergunte sobre ordens, teares, montagens e entregas, ou peça para alterar um status. Eu consulto e atualizo o sistema para você.
+                                    Eu busco e organizo qualquer dado do sistema e executo ações nele: programo ordens, mudo status, movo produção, registro paradas. Também leio foto ou PDF de uma ordem: anexe ou tire a foto e eu digo em que tear ela está, a situação e os prazos. Ações que apagam ou alteram vários registros eu só faço depois que você confirmar.
                                 </p>
                             </div>
-                            <div className="flex flex-col gap-2">
-                                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">Sugestões</span>
-                                {SUGGESTED_COMMANDS.map((cmd) => (
-                                    <button
-                                        key={cmd}
-                                        type="button"
-                                        onClick={() => setInputStr(cmd)}
-                                        className="group flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 px-3.5 py-3 text-left text-[13.5px] text-zinc-300 transition-colors hover:border-sky-500/50 hover:bg-sky-500/[0.06] hover:text-white"
-                                    >
-                                        <span>{cmd}</span>
-                                        <ChevronRight className="h-4 w-4 shrink-0 text-zinc-600 transition-colors group-hover:text-sky-400" />
-                                    </button>
-                                ))}
+                            <div className={`grid gap-5 ${expandido ? "sm:grid-cols-2" : ""}`}>
+                                {SUGESTOES.map(grupo => {
+                                    const Icone = grupo.icone;
+                                    return (
+                                        <div key={grupo.titulo} className="flex flex-col gap-2">
+                                            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+                                                <Icone className="h-3.5 w-3.5" /> {grupo.titulo}
+                                            </span>
+                                            {grupo.itens.map(cmd => (
+                                                <button
+                                                    key={cmd}
+                                                    type="button"
+                                                    onClick={() => setInputStr(cmd)}
+                                                    className="group flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 px-3.5 py-2.5 text-left text-[13.5px] text-zinc-300 transition-colors hover:border-sky-500/50 hover:bg-sky-500/[0.06] hover:text-white"
+                                                >
+                                                    <span>{cmd}</span>
+                                                    <ChevronRight className="h-4 w-4 shrink-0 text-zinc-600 transition-colors group-hover:text-sky-400" />
+                                                </button>
+                                            ))}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     )}
 
-                    {visibleMessages.map((msg, i) => (
+                    {visibleMessages.map((msg, i) => {
+                        // Passo do agente (consulta ou ação): linha discreta, sem balão
+                        if (msg.role === "tool") {
+                            const a = descreverAtividade(msg);
+                            const estilo = {
+                                consulta: { Icone: Search, cor: "text-zinc-400" },
+                                indicador: { Icone: BarChart3, cor: "text-zinc-400" },
+                                acao: { Icone: CheckCircle2, cor: "text-emerald-400" },
+                                confirmar: { Icone: ShieldAlert, cor: "text-amber-300" },
+                                falha: { Icone: AlertTriangle, cor: "text-rose-400" },
+                            }[a.tipo];
+                            return (
+                                <div key={i} className={`-my-2 flex shrink-0 items-start gap-2 pl-[38px] text-[12.5px] ${estilo.cor}`}>
+                                    <estilo.Icone className="mt-[2px] h-3.5 w-3.5 shrink-0" />
+                                    <span className="break-words">{a.texto}</span>
+                                </div>
+                            );
+                        }
+                        return (
                         <div key={i} className={`flex shrink-0 w-full gap-2.5 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                             {msg.role === "assistant" && (
-                                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-400">
-                                    <Sparkles className="h-3.5 w-3.5" />
+                                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-sky-400">
+                                    <MarcaPcpOs tamanho={18} />
                                 </span>
                             )}
-                            <div className={`min-w-0 max-w-[85%] whitespace-pre-wrap break-words leading-relaxed text-[14px] ${msg.role === "user"
-                                ? "rounded-2xl rounded-br-md bg-sky-600 px-4 py-2.5 text-white"
-                                : "rounded-2xl rounded-tl-md border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-zinc-200 markdown-body"
+                            <div className={`min-w-0 break-words leading-relaxed text-[14px] ${msg.role === "user"
+                                ? "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-sky-600 px-4 py-2.5 text-white"
+                                : "max-w-[calc(100%-38px)] rounded-2xl rounded-tl-md border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-zinc-200 markdown-body"
                                 }`}>
                                 {msg.role === "user" ? (
-                                    <span>{msg.content}</span>
+                                    <>
+                                        {msg.anexoNome && (previas[msg.indice] ? (
+                                            <img src={previas[msg.indice]} alt={`Anexo: ${msg.anexoNome}`} className="mb-2 max-h-44 w-auto rounded-lg border border-white/20" />
+                                        ) : (
+                                            <span className="mb-2 flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-[12.5px]">
+                                                <FileText className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{msg.anexoNome}</span>
+                                            </span>
+                                        ))}
+                                        <span>{msg.content}</span>
+                                    </>
                                 ) : (
                                     <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
@@ -242,19 +427,32 @@ export default function CopilotButton() {
                                 )}
                             </div>
                         </div>
-                    ))}
+                        );
+                    })}
 
-                    {chatMutation.isPending && (
-                        <div className="flex shrink-0 w-full gap-2.5 justify-start">
-                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-400">
-                                <Sparkles className="h-3.5 w-3.5" />
-                            </span>
-                            <div className="flex items-center gap-2.5 rounded-2xl rounded-tl-md border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-zinc-400">
-                                <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
-                                <span className="text-[13.5px]">Consultando o sistema...</span>
-                            </div>
+                    {/* Ação esperando o "sim": botões para não precisar digitar */}
+                    {aguardandoConfirmacao && (
+                        <div className="ml-[38px] flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/[0.07] p-3">
+                            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-300" />
+                            <span className="mr-auto text-[13px] text-amber-100">Nada foi alterado ainda.</span>
+                            <button
+                                type="button"
+                                onClick={() => handleSend(undefined, "Não, cancele.")}
+                                className="h-9 rounded-lg border border-zinc-700 px-3.5 text-[13px] font-semibold text-zinc-200 transition-colors hover:bg-zinc-800"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleSend(undefined, "Sim, pode executar.")}
+                                className="h-9 rounded-lg bg-amber-500 px-3.5 text-[13px] font-semibold text-black transition-colors hover:bg-amber-400"
+                            >
+                                Confirmar e executar
+                            </button>
                         </div>
                     )}
+
+                    {chatMutation.isPending && <Pensando comAnexo={!!ultimaMensagem?.anexoNome} />}
                 </div>
 
                 <div className="shrink-0 border-t border-zinc-800 bg-[#0d0e11] px-4 pb-4 pt-3">
@@ -274,14 +472,60 @@ export default function CopilotButton() {
                         </div>
                     )}
 
+                    {/* Anexo pronto para enviar, ou aviso de erro ao abrir o arquivo */}
+                    {(anexo || preparandoAnexo) && (
+                        <div className="mb-2 flex items-center gap-2.5 rounded-lg border border-zinc-800 bg-zinc-900/60 p-2">
+                            {preparandoAnexo ? (
+                                <Loader2 className="ml-1 h-4 w-4 shrink-0 animate-spin text-sky-400" />
+                            ) : anexo?.previa ? (
+                                <img src={anexo.previa} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
+                            ) : (
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-zinc-800 text-zinc-300"><FileText className="h-4 w-4" /></span>
+                            )}
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-[12.5px] font-medium text-zinc-200">{preparandoAnexo ? "Preparando o arquivo..." : anexo?.nomeArquivo}</p>
+                                {!preparandoAnexo && <p className="text-[11px] text-zinc-500">Envie com uma pergunta, ou só o anexo para saber tudo sobre a ordem.</p>}
+                            </div>
+                            {!preparandoAnexo && (
+                                <button type="button" onClick={() => setAnexo(null)} aria-label="Remover anexo" title="Remover anexo" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-white">
+                                    <X className="h-4 w-4" />
+                                </button>
+                            )}
+                        </div>
+                    )}
+                    {erroAnexo && <p role="alert" className="mb-2 px-1 text-[12.5px] text-rose-400">{erroAnexo}</p>}
+
+                    <input ref={inputArquivo} type="file" accept="image/*,application/pdf" className="hidden" onChange={escolherArquivo} />
+                    <input ref={inputCamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={escolherArquivo} />
+
                     <form
                         onSubmit={e => handleSend(e)}
-                        className="flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-[#0a0a0b] p-1.5 transition-colors focus-within:border-sky-500/70"
+                        className="flex items-center gap-1 rounded-xl border border-zinc-700/80 bg-[#0a0a0b] p-1.5 transition-colors focus-within:border-sky-500/70"
                     >
+                        <button
+                            type="button"
+                            onClick={() => inputArquivo.current?.click()}
+                            disabled={chatMutation.isPending || preparandoAnexo}
+                            title="Anexar foto ou PDF"
+                            aria-label="Anexar foto ou PDF"
+                            className="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white disabled:opacity-40"
+                        >
+                            <Paperclip className="h-4 w-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => inputCamera.current?.click()}
+                            disabled={chatMutation.isPending || preparandoAnexo}
+                            title="Tirar foto"
+                            aria-label="Tirar foto"
+                            className="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white disabled:opacity-40"
+                        >
+                            <Camera className="h-4 w-4" />
+                        </button>
                         <Input
                             value={inputStr}
                             onChange={e => setInputStr(e.target.value)}
-                            placeholder="Pergunte ou dê um comando..."
+                            placeholder={anexo ? "O que você quer saber deste anexo?" : "Pergunte ou dê um comando..."}
                             aria-label="Mensagem para o PCP OS"
                             className="h-10 flex-1 border-0 bg-transparent px-2.5 font-sans text-[14px] text-zinc-100 shadow-none placeholder:text-zinc-500 focus-visible:ring-0 disabled:opacity-50"
                             disabled={chatMutation.isPending}
@@ -298,7 +542,7 @@ export default function CopilotButton() {
                         </button>
                         <button
                             type="submit"
-                            disabled={!inputStr.trim() || chatMutation.isPending}
+                            disabled={(!inputStr.trim() && !anexo) || chatMutation.isPending || preparandoAnexo}
                             title="Enviar"
                             aria-label="Enviar"
                             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white transition-colors hover:bg-sky-400 disabled:bg-zinc-800 disabled:text-zinc-600"
@@ -306,7 +550,7 @@ export default function CopilotButton() {
                             <Send className="h-4 w-4" />
                         </button>
                     </form>
-                    <p className="mt-2 px-1 text-[11px] text-zinc-600">A IA pode alterar ordens e status. Confira as mudanças importantes.</p>
+                    <p className="mt-2 px-1 text-[11px] text-zinc-600">Remoções e alterações em massa pedem a sua confirmação antes de executar.</p>
                 </div>
             </SheetContent>
         </Sheet>

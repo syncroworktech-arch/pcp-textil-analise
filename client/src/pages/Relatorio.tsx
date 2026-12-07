@@ -144,6 +144,13 @@ export default function Relatorio() {
     if (campo === 'largura' || campo === 'metros') {
       return String(valor).replace(/[^\d.-]/g, '');
     }
+    if (campo.includes('data')) {
+      // O calendário só aceita AAAA-MM-DD; a data pode vir do banco como Date ou com hora junto
+      if (!valor) return '';
+      if (valor instanceof Date) return isNaN(valor.getTime()) ? '' : valor.toISOString().slice(0, 10);
+      const iso = String(valor).match(/^\d{4}-\d{2}-\d{2}/);
+      return iso ? iso[0] : '';
+    }
     return String(valor || '');
   };
 

@@ -136,6 +136,8 @@ export const prioridades = pgTable("prioridades", {
   id: serial("id").primaryKey(),
   userId: int("userId").notNull(),
   tearId: int("tearId").notNull(),
+  /** OP escolhida como prioridade desta máquina (os dados dela vêm da programação) */
+  op: varchar("op", { length: 255 }),
   referencia: varchar("referencia", { length: 255 }),
   cliente: varchar("cliente", { length: 255 }),
   cor: varchar("cor", { length: 100 }),
@@ -358,6 +360,9 @@ export const programacoes = pgTable("programacoes", {
   resumo: text("resumo"),
   ordemIds: text("ordemIds"), // JSON: number[]
   ordensCriadas: text("ordensCriadas"), // JSON: retrato das ordens no momento do lançamento
+  // Para o aprendizado: o que a IA sugeriu e a velocidade usada na conta de horas
+  bocasSugeridas: int("bocasSugeridas"),
+  metrosPorHora: int("metrosPorHora"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

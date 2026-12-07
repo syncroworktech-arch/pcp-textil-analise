@@ -6,6 +6,40 @@ import { toast } from "sonner";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
 import { motion } from "framer-motion";
+import { alertasDeInicio, hojeIsoLocal } from "@/lib/alertasEntrega";
+
+const ENCERRADAS = ["CONCLUÍDO", "FINALIZADO", "CANCELADA"];
+
+/** Dia (AAAA-MM-DD) de uma data de calendário, venha ela como texto ou como Date. */
+function diaIso(data: string | Date | null | undefined): string {
+  if (!data) return "";
+  if (data instanceof Date) return isNaN(data.getTime()) ? "" : data.toISOString().slice(0, 10);
+  const iso = data.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const br = data.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : "";
+}
+
+/**
+ * Dias de calendário até o INÍCIO DA PRODUÇÃO (0 = hoje, negativo = já devia ter começado).
+ * Na montagem o que manda é o início: o tear precisa estar montado antes dele.
+ * null quando a montagem já foi concluída/cancelada ou não tem data de início.
+ */
+function diasAteInicio(m: { entrada: string | Date | null; status: string }, hoje: string): number | null {
+  if (ENCERRADAS.includes(m.status)) return null;
+  const dia = diaIso(m.entrada);
+  if (!dia) return null;
+  const utc = (s: string) => { const [a, mes, d] = s.split("-").map(Number); return Date.UTC(a, mes - 1, d); };
+  return Math.round((utc(dia) - utc(hoje)) / 86400000);
+}
+
+function textoDoPrazo(dias: number | null): string {
+  if (dias === null) return "";
+  if (dias < 0) return `ATRASADA ${Math.abs(dias)} d`;
+  if (dias === 0) return "HOJE";
+  if (dias === 1) return "AMANHÃ";
+  return `em ${dias} dias`;
+}
 
 interface Montagem {
   id: number;
@@ -166,7 +200,8 @@ export default function Montagens() {
 
   const isMontagemAtrasada = (montagem: Montagem): boolean => {
     if (montagem.status === 'CONCLUÍDO' || montagem.status === 'FINALIZADO' || montagem.status === 'CANCELADA') return false;
-    const dataAlvo = montagem.entrega;
+    // Montagem atrasada = a produção já devia ter começado e o tear ainda não foi montado
+    const dataAlvo = montagem.entrada;
     if (!dataAlvo) return false;
 
     try {
@@ -318,16 +353,9 @@ export default function Montagens() {
     const chave = `${montagemId}-${campo}`;
 
     let valorInicial = String(valor || "");
-    if ((campo === "entrada" || campo === "saida" || campo === "entrega") && valor) {
-      if (typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor)) {
-        const [ano, mes, dia] = valor.split("-");
-        valorInicial = `${dia}/${mes}/${ano}`;
-      } else if (valor instanceof Date) {
-        const dia = String(valor.getUTCDate()).padStart(2, "0");
-        const mes = String(valor.getUTCMonth() + 1).padStart(2, "0");
-        const ano = valor.getUTCFullYear();
-        valorInicial = `${dia}/${mes}/${ano}`;
-      }
+    // Datas são editadas no calendário, que trabalha sempre com AAAA-MM-DD
+    if (campo === "entrada" || campo === "saida" || campo === "entrega") {
+      valorInicial = diaIso(valor);
     }
 
     setEdicaoMap((prev) => new Map(prev).set(chave, valorInicial));
@@ -364,7 +392,14 @@ export default function Montagens() {
         // Converter data para ISO
         const dataISO = converterParaISO(novoValor);
         if (novoValor && !dataISO) {
-          toast.error("Formato de data inválido. Use DD/MM/YYYY");
+          toast.error("Data inválida. Escolha a data no calendário.");
+          cancelarEdicao(montagemId, campo);
+          return;
+        }
+        // Nada mudou, ou o campo ficou vazio (não apaga a data): fecha sem gravar
+        const atual = montagens.find(m => m.id === montagemId);
+        if (!dataISO || (atual && diaIso((atual as any)[campo]) === dataISO)) {
+          cancelarEdicao(montagemId, campo);
           return;
         }
         updateData[campo] = dataISO || null;
@@ -400,7 +435,7 @@ export default function Montagens() {
           // Atualizar estado local
           setMontagens((prev) =>
             prev.map((m) =>
-              m.id === montagemId ? { ...m, [campo]: novoValor } : m
+              m.id === montagemId ? { ...m, [campo]: updateData[campo] } : m
             )
           );
           setMontagensAlteradas(true);
@@ -442,7 +477,7 @@ export default function Montagens() {
       novo.delete(chave);
       return novo;
     });
-  }, [edicaoMap, atualizarMontagem]);
+  }, [edicaoMap, atualizarMontagem, montagens]);
 
   // Renderizar célula
   const renderCelula = (montagem: Montagem, campo: string) => {
@@ -521,12 +556,17 @@ export default function Montagens() {
       if (campo === "entrada" || campo === "saida" || campo === "entrega") {
         return (
           <input
-            type="text"
+            type="date"
             value={valorEdicao}
+            // Abre o calendário sozinho: a data é escolhida, não digitada
+            ref={(el) => {
+              if (el && !el.dataset.aberto) {
+                el.dataset.aberto = "1";
+                try { el.showPicker(); } catch { /* sem showPicker: o campo já tem o ícone do calendário */ }
+              }
+            }}
             onChange={(e) => {
-              let val = e.target.value.replace(/\D/g, "");
-              if (val.length > 2) val = val.slice(0, 2) + "/" + val.slice(2);
-              if (val.length > 5) val = val.slice(0, 5) + "/" + val.slice(5, 9);
+              const val = e.target.value;
               setEdicaoMap((prev) => new Map(prev).set(chave, val));
             }}
             onBlur={() => salvarEdicao(montagem.id, campo)}
@@ -534,10 +574,8 @@ export default function Montagens() {
               if (e.key === "Enter") salvarEdicao(montagem.id, campo);
               if (e.key === "Escape") cancelarEdicao(montagem.id, campo);
             }}
-            placeholder="DD/MM/YYYY"
-            maxLength={10}
             autoFocus
-            className="w-full px-2 py-1 border border-border/15 rounded text-sm"
+            className="w-full min-w-[9.5rem] px-2 py-1 border-2 border-blue-500 rounded text-sm bg-white text-black font-semibold [color-scheme:light]"
           />
         );
       }
@@ -605,7 +643,7 @@ export default function Montagens() {
     }
 
     const isAtrasada = isMontagemAtrasada(montagem);
-    const cellAtrasadaClass = isAtrasada && (campo === 'entrega' || campo === 'status')
+    const cellAtrasadaClass = isAtrasada && (campo === 'entrada' || campo === 'status')
       ? 'bg-red-100 text-red-700 animate-pulse border-red-500 border font-bold shadow-sm'
       : '';
 
@@ -666,30 +704,52 @@ export default function Montagens() {
     );
   }
 
+  // ── Dados da folha impressa (o que está filtrado na tela é o que sai no papel) ──
+  const hojeImpressao = hojeIsoLocal();
+  const nomeDoTear = (id: number | string) => maquinasDb?.find(m => String(m.id) === String(id))?.nome || `Tear ${id}`;
+  const montagensDaFolha = montagens.filter(m => filtroTear === "todos" || String(m.maquinaId) === filtroTear);
+  const abertasDaFolha = montagensDaFolha.filter(m => !ENCERRADAS.includes(m.status));
+  const metrosDaFolha = montagensDaFolha.reduce((s, m) => s + (Number(m.metros) || 0), 0);
+  const tearesDaFolha = new Set(montagensDaFolha.map(m => m.maquinaId)).size;
+  const urgentesDaFolha = abertasDaFolha.filter(m => m.prioridade === "1°").length;
+  const atrasadasDaFolha = abertasDaFolha.filter(m => (diasAteInicio(m, hojeImpressao) ?? 0) < 0).length;
+  const ultimaAlteracaoDaFolha = montagensDaFolha.reduce((max, m) => {
+    if (!m.updatedAt) return max;
+    const d = new Date(m.updatedAt);
+    return !max || d > max ? d : max;
+  }, null as Date | null);
+  const paraAlerta = (m: Montagem) => ({
+    op: m.op, cliente: m.cliente, referencia: m.referencia, status: m.status,
+    dataInicio: diaIso(m.entrada), numeroBoca: m.boca, metros: Number(m.metros) || 0,
+  });
+  // Alertas de montagem: pelo início da produção (atrasado, hoje, amanhã ou em até 2 dias)
+  const alertasDaFolha = alertasDeInicio(montagensDaFolha.map(paraAlerta), hojeImpressao);
+  const alertasDaTela = alertasDeInicio(montagens.map(paraAlerta), hojeImpressao);
+  const tearesDaOp = (op: string) =>
+    Array.from(new Set(montagensDaFolha.filter(m => String(m.op) === op).map(m => nomeDoTear(m.maquinaId)))).join(", ");
+
   return (
     <DashboardLayout>
-      <div className="p-6">
+      <div className="p-6 folha-montagens">
         {/* Cabeçalho para tela */}
         <h1 className="text-3xl font-bold font-mono mb-2 print:hidden">PLANILHA DE MONTAGENS</h1>
 
-        {/* Cabeçalho para impressão - Única vez */}
-        <div className="hidden print:block text-center mb-4">
-          <h1 className="text-lg font-bold font-mono mb-1">PLANILHA DE MONTAGENS</h1>
-          <p className="text-xs">
-            Última alteração: {montagens.length > 0 && montagens.some(m => m.updatedAt)
-              ? (() => {
-                const maxDate = montagens.reduce((max, m) => {
-                  if (!m.updatedAt) return max;
-                  const date = new Date(m.updatedAt);
-                  return !max || date > max ? date : max;
-                }, null as Date | null);
-                return maxDate ? `${maxDate.getDate().toString().padStart(2, '0')}/${(maxDate.getMonth() + 1).toString().padStart(2, '0')} ${maxDate.getHours().toString().padStart(2, '0')}:${maxDate.getMinutes().toString().padStart(2, '0')}` : '';
-              })()
-              : ''}
-          </p>
-          <p className="text-xs">
-            {filtroTear === "todos" ? `Total: ${montagens.length} montagens` : `${maquinasDb?.find(m => String(m.id) === filtroTear)?.nome || `Tear ${filtroTear}`}: ${montagens.filter(m => String(m.maquinaId) === filtroTear).length} montagens`}
-          </p>
+        {/* Cabeçalho da folha impressa */}
+        <div className="hidden montagens-cabecalho-impressao">
+          <div>
+            <h1>PLANILHA DE MONTAGENS{filtroTear !== "todos" ? ` · ${String(nomeDoTear(filtroTear)).toUpperCase()}` : ""}</h1>
+            <p>
+              Impresso em {new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+              {ultimaAlteracaoDaFolha ? ` · Última alteração: ${ultimaAlteracaoDaFolha.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ""}
+            </p>
+          </div>
+          <div className="montagens-resumo-impressao">
+            <div><strong>{montagensDaFolha.length}</strong><span>Montagens</span></div>
+            <div><strong>{tearesDaFolha}</strong><span>{tearesDaFolha === 1 ? "Tear" : "Teares"}</span></div>
+            <div><strong>{metrosDaFolha.toLocaleString('pt-BR')} m</strong><span>Metros</span></div>
+            <div><strong>{urgentesDaFolha}</strong><span>Prioridade 1°</span></div>
+            <div><strong>{atrasadasDaFolha}</strong><span>Início atrasado</span></div>
+          </div>
         </div>
 
         <p className="text-sm text-muted-foreground mb-2 print:hidden">
@@ -763,53 +823,55 @@ export default function Montagens() {
           </Button>
         </div>
 
-        {/* Células Coloridas Pela Condição de Atraso */}
-        {(() => {
-          const montagensAtrasadas = montagens.filter(isMontagemAtrasada);
-          if (montagensAtrasadas.length === 0) return null;
-          return (
-            <div className="rounded-sm border border-red-500/50 bg-red-500/5 shadow-[0_0_15px_rgba(239,68,68,0.1)] print:hidden overflow-hidden mb-4 p-4">
-              <div className="bg-red-500/10 pb-3 mb-2 rounded p-2">
-                <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
-                  <span className="relative flex h-3 w-3">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                  </span>
-                  <h3 className="font-mono text-sm font-bold flex items-center">
-                    ATENÇÃO REQUERIDA — Atraso Detectado ({montagensAtrasadas.length})
-                  </h3>
-                </div>
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-red-700/80 dark:text-red-300/80 mb-2">As seguintes montagens ultrapassaram a data de entrega previstada e ainda não foram concluídas:</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {montagensAtrasadas.map(mont => {
-                    const maquinaNome = maquinasDb?.find(t => t.id === mont.maquinaId)?.nome || `Máquina ${mont.maquinaId}`;
-                    return (
-                      <div key={`atraso-m-${mont.id}`} className="bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 rounded p-3 flex flex-col gap-1 text-sm shadow-sm transition-all hover:bg-red-50 dark:hover:bg-red-950/15">
-                        <div className="flex justify-between items-center w-full">
-                          <span className="font-bold text-red-600 truncate">{maquinaNome} - Boca {mont.boca || 1}</span>
-                          <span className="text-xs font-mono px-2 py-0.5 bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 rounded-full font-bold">{mont.entrega ? formatarData(mont.entrega) : '-'}</span>
-                        </div>
-                        <div className="flex justify-between items-center mt-1">
-                          <span className="font-mono text-zinc-700 dark:text-zinc-300 truncate w-[70%]" title={mont.cliente || ''}>CLI: {mont.cliente || '-'}</span>
-                          <span className="font-mono text-zinc-700 dark:text-zinc-300">OP: {mont.op}</span>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
+        {/* Alertas de montagem na tela: pelo início da produção */}
+        {alertasDaTela.length > 0 && (
+          <div className="rounded-sm border border-red-500/50 bg-red-500/5 shadow-[0_0_15px_rgba(239,68,68,0.1)] print:hidden overflow-hidden mb-4 p-4">
+            <div className="bg-red-500/10 pb-3 mb-2 rounded p-2">
+              <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
+                <span className="relative flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                </span>
+                <h3 className="font-mono text-sm font-bold flex items-center">
+                  MONTAR LOGO — início da produção próximo ({alertasDaTela.length})
+                </h3>
               </div>
             </div>
-          );
-        })()}
+            <div>
+              <p className="text-sm font-semibold text-red-700/80 dark:text-red-300/80 mb-2">
+                Estas produções começam em até 2 dias (ou já deviam ter começado) e a montagem ainda não foi concluída:
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                {alertasDaTela.map(a => {
+                  const teares = Array.from(new Set(montagens.filter(m => String(m.op) === a.op).map(m => nomeDoTear(m.maquinaId)))).join(", ");
+                  const etiqueta = a.dias < 0 ? `ATRASADA ${Math.abs(a.dias)} d` : a.dias === 0 ? "INICIA HOJE" : a.dias === 1 ? "INICIA AMANHÃ" : `em ${a.dias} dias`;
+                  return (
+                    <div key={`inicio-${a.op}-${a.cliente}-${a.dataInicio}`} className="paleta-original bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 rounded p-3 flex flex-col gap-1 text-sm shadow-sm">
+                      <div className="flex justify-between items-center gap-2 w-full">
+                        <span className="font-bold text-red-600 truncate">
+                          {teares}{a.bocas.length > 0 ? ` - ${a.bocas.length === 1 ? "Boca" : "Bocas"} ${a.bocas.join(", ")}` : ""}
+                        </span>
+                        <span className={`text-xs font-mono px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${a.dias <= 0 ? "bg-red-600 text-white" : "bg-amber-100 text-amber-800"}`}>{etiqueta}</span>
+                      </div>
+                      <div className="flex justify-between items-center mt-1">
+                        <span className="font-mono text-zinc-700 dark:text-zinc-300 truncate w-[60%]" title={a.cliente}>CLI: {a.cliente}</span>
+                        <span className="font-mono text-zinc-700 dark:text-zinc-300">OP: {a.op}</span>
+                      </div>
+                      <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400">Início da produção: {a.dataInicio.split("-").reverse().join("/")}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
         {montagens.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             Nenhuma montagem cadastrada
           </div>
         ) : (
-          <div className="overflow-x-auto border-2 border-black montagens-print-container bg-white">
+          <div className="overflow-x-auto border-2 border-black montagens-print-container bg-white paleta-original">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
@@ -822,11 +884,11 @@ export default function Montagens() {
                       title="Selecionar todas"
                     />
                   </th>
-                  <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap no-print">
                     TEAR
                   </th>
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
-                    PRIORIDADE
+                    <span className="print:hidden">PRIORIDADE</span><span className="hidden print:inline">PRIOR.</span>
                   </th>
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
                     BOCA
@@ -838,10 +900,10 @@ export default function Montagens() {
                     OP
                   </th>
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
-                    REFERÊNCIA
+                    <span className="print:hidden">REFERÊNCIA</span><span className="hidden print:inline">REF.</span>
                   </th>
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
-                    LARGURA
+                    <span className="print:hidden">LARGURA</span><span className="hidden print:inline">LARG.</span>
                   </th>
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
                     COR
@@ -852,16 +914,17 @@ export default function Montagens() {
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
                     INÍCIO
                   </th>
-                  <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap hide-on-print">
+                  <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
                     FINAL
                   </th>
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
                     ENTREGA
                   </th>
+                  <th className="hidden so-impressao">INICIA</th>
                   <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-left font-bold text-xs whitespace-nowrap">
                     ANOTAÇÕES
                   </th>
-                  <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-center font-bold text-xs whitespace-nowrap">
+                  <th className="border-2 border-black bg-gray-100 text-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-center font-bold text-xs whitespace-nowrap no-print">
                     AÇÕES
                   </th>
                 </tr>
@@ -882,8 +945,27 @@ export default function Montagens() {
                     const montagemAtivaDesseTear = montagensAtivas.find(m => m.maquinaId === mId) || null;
                     const opSelecionado = operadoresSelecionados[mId] || "";
 
+                    const diasInicio = diasAteInicio(montagem, hojeImpressao);
+                    const linhaUrgente = diasInicio !== null && diasInicio <= 2;
+                    const doTear = isPrimeiroDoTear ? montagemsOrdenadas.filter(m => m.maquinaId === mId) : [];
+                    const proximoInicioDoTear = doTear
+                      .filter(m => !ENCERRADAS.includes(m.status))
+                      .map(m => diaIso(m.entrada)).filter(Boolean).sort()[0];
+
                     return (
                       <Fragment key={montagem.id + "-wrap"}>
+                        {isPrimeiroDoTear && (
+                          <tr className="hidden so-impressao linha-tear-impressao">
+                            <td colSpan={16}>
+                              {String(nomeDoTear(mId)).toUpperCase()}
+                              <span>
+                                {doTear.length} {doTear.length === 1 ? "boca" : "bocas"} · {doTear.reduce((s, m) => s + (Number(m.metros) || 0), 0).toLocaleString('pt-BR')} m
+                                {proximoInicioDoTear ? ` · início mais próximo: ${proximoInicioDoTear.slice(8, 10)}/${proximoInicioDoTear.slice(5, 7)}` : ""}
+                                {montagemAtivaDesseTear ? ` · montagem em andamento` : ""}
+                              </span>
+                            </td>
+                          </tr>
+                        )}
                         {isPrimeiroDoTear && (
                           <tr className="bg-zinc-200 border-b-2 border-zinc-300 print:hidden shadow-inner">
                             <td colSpan={15} className="py-2 px-3 text-sm text-left align-middle font-mono font-bold">
@@ -963,7 +1045,7 @@ export default function Montagens() {
                             }
                             : { scale: 1, backgroundColor: "#ffffff" }
                         }
-                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300 ${isPrimeiroDoTear && idx > 0 ? '[&>td]:!border-t-[4px] [&>td]:!border-t-red-600' : ''}`}
+                        className={`hover:bg-gray-100 transition-colors ${montagem.status === 'AGUARDANDO' ? 'text-blue-600 font-bold' : (montagem.status === 'EM PRODUÇÃO' ? 'text-black font-bold' : (montagem.status === 'PAUSADO' ? 'text-orange-600 font-bold' : ((montagem.status === 'FINALIZADO' || montagem.status === 'CONCLUÍDO') ? 'text-green-600 font-bold bg-green-50/15' : (montagem.status === 'CANCELADA' ? 'text-red-600 font-bold' : 'text-black'))))} ${dragOverIdx === idx ? 'bg-blue-50' : ''} border-b border-gray-300 ${linhaUrgente ? 'linha-urgente' : ''} ${isPrimeiroDoTear && idx > 0 ? '[&>td]:!border-t-[4px] [&>td]:!border-t-red-600' : ''}`}
                       >
                         <td className="border border-black px-2 py-1 sm:py-2 text-center no-print">
                           <input
@@ -974,16 +1056,16 @@ export default function Montagens() {
                             onClick={(e) => e.stopPropagation()}
                           />
                         </td>
-                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
+                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs no-print">
                           {renderCelula(montagem, "maquinaId")}
                         </td>
-                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
+                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs col-centro">
                           {renderCelula(montagem, "prioridade")}
                         </td>
-                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
+                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs col-centro">
                           {renderCelula(montagem, "boca")}
                         </td>
-                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
+                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs col-cliente">
                           {renderCelula(montagem, "cliente")}
                         </td>
                         <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
@@ -1004,16 +1086,17 @@ export default function Montagens() {
                         <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs" data-field="entrada" data-short-date={montagem.entrada ? (() => { const d = formatarData(montagem.entrada); return d ? d.substring(0, 5) : ''; })() : ''}>
                           {renderCelula(montagem, "entrada")}
                         </td>
-                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs hide-on-print" data-field="saida" data-short-date={montagem.saida ? (() => { const d = formatarData(montagem.saida); return d ? d.substring(0, 5) : ''; })() : ''}>
+                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs" data-field="saida" data-short-date={montagem.saida ? (() => { const d = formatarData(montagem.saida); return d ? d.substring(0, 5) : ''; })() : ''}>
                           {renderCelula(montagem, "saida")}
                         </td>
                         <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs" data-field="entrega" data-short-date={montagem.entrega ? (() => { const d = formatarData(montagem.entrega); return d ? d.substring(0, 5) : ''; })() : ''}>
                           {renderCelula(montagem, "entrega")}
                         </td>
-                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs">
+                        <td className="hidden so-impressao col-prazo col-centro">{textoDoPrazo(diasInicio)}</td>
+                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-xs col-anotacoes">
                           {renderCelula(montagem, "anotacoes")}
                         </td>
-                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-center flex gap-0.5 md:gap-2 justify-center">
+                        <td className="border border-black px-1 sm:px-2 md:px-3 py-1 sm:py-2 text-center flex gap-0.5 md:gap-2 justify-center no-print">
                           <button
                             onClick={() => duplicarMontagem(montagem)}
                             className="text-blue-500 hover:text-blue-700 p-1"
@@ -1038,6 +1121,32 @@ export default function Montagens() {
             </table>
           </div>
         )}
+
+        {/* Rodapé da folha impressa: produções que começam hoje, amanhã ou em até 2 dias (ou já deviam ter começado) */}
+        <div className="hidden montagens-fim-impressao">
+          {alertasDaFolha.length > 0 && (
+            <div className="alerta-entrega-impressao">
+              <p className="alerta-entrega-titulo">
+                ATENÇÃO: {alertasDaFolha.length === 1 ? "1 MONTAGEM PRECISA SER FEITA LOGO" : `${alertasDaFolha.length} MONTAGENS PRECISAM SER FEITAS LOGO`} (INÍCIO DA PRODUÇÃO PRÓXIMO)
+              </p>
+              <ul>
+                {alertasDaFolha.map(a => (
+                  <li key={`${a.op}-${a.cliente}-${a.dataInicio}`}>
+                    <strong>{a.texto}</strong>{" "}
+                    <span>
+                      {tearesDaOp(a.op)}{a.referencia ? `, ${a.referencia}` : ""}, {a.metros.toLocaleString('pt-BR')} m
+                      {a.bocas.length > 0 ? `, ${a.bocas.length === 1 ? "boca" : "bocas"} ${a.bocas.join(", ")}` : ""}.
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="montagens-rodape-impressao">
+            <span>PCP OS · Planilha de Montagens</span>
+            <span>Linha cinza = produção começa em até 2 dias ou já devia ter começado · Prioridade: 1° urgente, 2° alta, 3° média, 4° baixa</span>
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );

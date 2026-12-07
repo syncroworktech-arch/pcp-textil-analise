@@ -14,6 +14,27 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarUI } from "@/components/ui/calendar";
 import { DateRange } from "react-day-picker";
+import { calcularIndicadores, diaDoBanco } from "@/lib/indicadoresDashboard";
+
+/**
+ * Datas "de calendário" (entrada, saída, entrega) são gravadas como meia-noite
+ * em UTC. Convertidas direto para o horário do Brasil elas voltam um dia
+ * (16/12 aparecia como 15/12). Estas funções tratam só o dia, sem fuso.
+ */
+function diaLocal(valor: unknown): Date | undefined {
+  const dia = diaDoBanco(valor);
+  if (!dia) return undefined;
+  const [ano, mes, d] = dia.split('-').map(Number);
+  return new Date(ano, mes - 1, d);
+}
+function formatarDia(valor: unknown): string {
+  const dia = diaDoBanco(valor);
+  return dia ? dia.split('-').reverse().join('/') : '-';
+}
+function formatarDuracao(segundos: number): string {
+  const s = Math.max(0, Math.floor(segundos));
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(n => String(n).padStart(2, '0')).join(':');
+}
 
 export default function Dashboard() {
   const [periodoRaw, setPeriodoRaw] = useState<string>("ano");
@@ -63,9 +84,11 @@ export default function Dashboard() {
       label = "Volume no Ano Corrente";
     }
 
+    // Envia o instante exato (início e fim do dia no horário local). Mandar só
+    // a data fazia o servidor cortar o período em UTC, 3 horas fora do dia real.
     return {
-      inicio: format(dtInicio, 'yyyy-MM-dd'),
-      fim: format(dtFim, 'yyyy-MM-dd'),
+      inicio: dtInicio.toISOString(),
+      fim: dtFim.toISOString(),
       labelAcumulado: label
     };
   }, [periodoRaw, dateRange]);
@@ -77,8 +100,8 @@ export default function Dashboard() {
     { staleTime: 30000 }
   );
 
+  const { data: paradasDb = [] } = trpc.paradas.listar.useQuery(undefined, { refetchInterval: 15000 });
   const { data: todasMontagensDb = [] } = trpc.montagemOperadores.getTodasMontagens.useQuery(undefined, { refetchInterval: 5000 });
-  const { data: ordensMontagemDb = [] } = trpc.montagens.listar.useQuery(undefined, { refetchInterval: 5000 });
   const { data: ordensMontagemHistoricoDb = [] } = (trpc.montagens as any).listarTodas.useQuery(undefined, { refetchInterval: 10000 });
   
   const utils = trpc.useContext();
@@ -104,54 +127,12 @@ export default function Dashboard() {
       historicoFiltrado = historicoFiltrado.filter(o => o.maquinaId === maquinaId);
     }
 
-    // Ordens ativas que NÃO são concluídas (estado atual das máquinas)
-    const ordensAtivasNaoConcluidas = ordensAtivas.filter(o => o.status !== 'CONCLUÍDO' && o.status !== 'FINALIZADO');
-
-    // KPIs de STATUS (sempre refletem o estado ATUAL independente do período)
-    const emProducao = ordensAtivas.filter(o => o.status === 'EM PRODUÇÃO').length;
-    const aguardando = ordensAtivas.filter(o => o.status === 'AGUARDANDO').length;
-
-    // KPIs de HISTÓRICO (refletem o período selecionado)
-    const OPsConcluidas = historicoFiltrado.length;
-    const canceladas = historicoFiltrado.filter(o => o.status === 'CANCELADA').length;
-    const OPsProgramadas = ordensAtivasNaoConcluidas.length + OPsConcluidas;
-
-    // METROS: ativos (atuais) + concluídos (do período)
-    const totalMetrosAtivos = ordensAtivasNaoConcluidas.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
-    const totalMetrosConcluidos = historicoFiltrado.reduce((sum, o) => sum + (Number(o.metros) || 0), 0);
-    const totalMetros = totalMetrosAtivos + totalMetrosConcluidos;
-
-    // PONTUALIDADE (calcula sobre histórico do período)
-    const OPsConcluidasNoPrazo = historicoFiltrado.filter(o => {
-      if (!o.dataEntrega) return false;
-      const dataConclusao = startOfDay(new Date(o.updatedAt || o.createdAt));
-      const prazo = startOfDay(new Date(o.dataEntrega));
-      return dataConclusao <= prazo;
-    }).length;
-
-    const OPsConcluidasAtrasadas = historicoFiltrado.filter(o => {
-      if (!o.dataEntrega) return false;
-      const dataConclusao = startOfDay(new Date(o.updatedAt || o.createdAt));
-      const prazo = startOfDay(new Date(o.dataEntrega));
-      return dataConclusao > prazo;
-    }).length;
-
-    const taxaPontualidade = OPsConcluidas > 0 ? Math.round((OPsConcluidasNoPrazo / OPsConcluidas) * 100) : 0;
-    const taxaEntrega = OPsProgramadas > 0 ? Math.round((OPsConcluidas / OPsProgramadas) * 100) : 0;
-
-    return { 
-      total: OPsProgramadas, 
-      concluidas: OPsConcluidas, 
-      emProducao, 
-      aguardando, 
-      canceladas,
-      totalMetros, 
-      taxaEntrega, 
-      taxaPontualidade, 
-      concluidasNoPrazo: OPsConcluidasNoPrazo,
-      concluidasAtrasadas: OPsConcluidasAtrasadas,
+    // A conta fica em lib/indicadoresDashboard.ts (coberta por testes)
+    const indicadores = calcularIndicadores(ordensAtivas, historicoFiltrado);
+    return {
+      ...indicadores,
       historicoFiltrado,
-      ativasFiltradas: ordensAtivasNaoConcluidas,
+      ativasFiltradas: indicadores.emAndamento as typeof ordensAtivas,
       ordensAtivas
     };
   }, [ordens, historicoConcluidas, maquinaFiltro]);
@@ -180,39 +161,66 @@ export default function Dashboard() {
   }, [ordens, historicoConcluidas, teares]);
 
   const machineStatus = useMemo(() => {
+    const PARADA_AUTOMATICA = 'Aguardando OP / Setup';
+    const ordemDeExibicao: Record<string, number> = { 'PARADO': 0, 'PRODUÇÃO': 1, 'PAUSADO': 2, 'AGUARDANDO': 3, 'OCIOSO': 4 };
+
     return teares.map(tear => {
       const ordensDoTear = ordens.filter(o => o.maquinaId === tear.id);
-      const ordemAtual = ordensDoTear.find(o => o.status === 'EM PRODUÇÃO');
-      const emProducao = ordensDoTear.filter(o => o.status === 'EM PRODUÇÃO').length;
-      const pausadas = ordensDoTear.filter(o => o.status === 'PAUSADO').length;
-      const fila = ordensDoTear.filter(o => o.status === 'AGUARDANDO').length;
-      
+      const produzindo = ordensDoTear.filter(o => o.status === 'EM PRODUÇÃO');
+      const pausadas = ordensDoTear.filter(o => o.status === 'PAUSADO');
+      const fila = ordensDoTear.filter(o => o.status === 'AGUARDANDO');
+      const ativas = [...produzindo, ...pausadas, ...fila];
+      const ordemAtual = produzindo[0];
+
+      // Parada registrada de verdade (quebra, falta de fio...). A parada automática
+      // "Aguardando OP / Setup" só quer dizer que o tear está sem produção.
+      const parada = (paradasDb as any[]).find(p => p.maquinaId === tear.id && !p.fim && p.motivo !== PARADA_AUTOMATICA);
+
+      // Progresso pela janela de datas da ordem (do dia de entrada ao fim do dia de saída)
       let progressoAtual = 0;
       if (ordemAtual && ordemAtual.dataEntrada && ordemAtual.dataSaida) {
-          const inicioOp = new Date(ordemAtual.dataEntrada).getTime();
-          const fimOp = new Date(ordemAtual.dataSaida).getTime();
-          const agora = new Date().getTime();
-          if (agora >= fimOp) progressoAtual = 100;
-          else if (agora > inicioOp) progressoAtual = Math.round(((agora - inicioOp) / (fimOp - inicioOp)) * 100);
+        const inicioOp = diaLocal(ordemAtual.dataEntrada)?.getTime();
+        const fimDia = diaLocal(ordemAtual.dataSaida);
+        const fimOp = fimDia ? endOfDay(fimDia).getTime() : undefined;
+        const agora = Date.now();
+        if (inicioOp !== undefined && fimOp !== undefined && fimOp > inicioOp) {
+          progressoAtual = Math.max(0, Math.min(100, Math.round(((agora - inicioOp) / (fimOp - inicioOp)) * 100)));
+        }
       }
 
-      let statusRaw = 'INATIVO';
-      if (emProducao > 0) statusRaw = 'PRODUÇÃO';
-      else if (pausadas > 0) statusRaw = 'MANUTENÇÃO';
-      else if (fila > 0) statusRaw = 'AGUARDANDO';
+      let status = 'OCIOSO';
+      if (parada) status = 'PARADO';
+      else if (produzindo.length > 0) status = 'PRODUÇÃO';
+      else if (pausadas.length > 0) status = 'PAUSADO';
+      else if (fila.length > 0) status = 'AGUARDANDO';
 
+      const referenciasProduzindo = Array.from(new Set(produzindo.map(o => o.referencia).filter(Boolean)));
+      const proximaDaFila = [...fila].sort((a, b) => (a.sequencia || 0) - (b.sequencia || 0))[0];
+      let descricao = 'Sem ordens';
+      if (parada) descricao = parada.motivo;
+      else if (produzindo.length > 0) descricao = referenciasProduzindo.join(', ');
+      else if (pausadas.length > 0) descricao = `${pausadas[0].referencia} (pausada)`;
+      else if (proximaDaFila) descricao = `Próxima: ${proximaDaFila.referencia}`;
+
+      const bocasTotais = tear.bocas || 0;
       return {
         id: tear.id,
         nome: tear.nome || `MÁQUINA ${String(tear.id).padStart(2, '0')}`,
-        status: statusRaw,
-        product: ordemAtual ? `${ordemAtual.referencia}` : (ordensDoTear[0] ? 'Próximo da fila' : 'Ociosa'),
-        progress: progressoAtual,
-        op: ordemAtual ? ordemAtual.op : '',
+        status,
+        rotuloDaDescricao: parada ? 'Motivo da parada' : produzindo.length > 0 ? 'Produzindo agora' : 'Situação',
+        product: descricao,
+        progress: status === 'PRODUÇÃO' ? progressoAtual : 0,
+        op: ordemAtual ? ordemAtual.op : (pausadas[0]?.op || proximaDaFila?.op || ''),
         cliente: ordemAtual ? ordemAtual.cliente : '',
-        bocas: tear.bocas || 0,
+        bocas: bocasTotais,
+        bocasOcupadas: new Set(ativas.map(o => o.numeroBoca).filter(Boolean)).size,
+        metrosNaFila: ativas.reduce((soma, o) => soma + (Number(o.metros) || 0), 0),
       };
-    }).sort((a,b) => (a.status === 'PRODUÇÃO' ? -1 : 1));
-  }, [ordens, teares]);
+    }).sort((a, b) =>
+      (ordemDeExibicao[a.status] - ordemDeExibicao[b.status])
+      || a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })
+    );
+  }, [ordens, teares, paradasDb]);
 
   // Agrupamento para ABA ORDENS
   const ordensDetalhes = useMemo(() => {
@@ -246,6 +254,7 @@ export default function Dashboard() {
     const todasAtivas = stats.ordensAtivas;
     const listEmProducao = agruparPorOp(todasAtivas.filter(o => o.status === 'EM PRODUÇÃO'));
     const listAguardando = agruparPorOp(todasAtivas.filter(o => o.status === 'AGUARDANDO'));
+    const listPausadas = agruparPorOp(todasAtivas.filter(o => o.status === 'PAUSADO'));
 
     // Juntar ordens ativas e concluidas
     const todasOrdens = [...stats.ordensAtivas, ...stats.historicoFiltrado];
@@ -259,6 +268,7 @@ export default function Dashboard() {
     return {
       emProducao: listEmProducao,
       aguardando: listAguardando,
+      pausadas: listPausadas,
       concluidas: listConcluidas,
       canceladas: listCanceladas
     };
@@ -279,6 +289,7 @@ export default function Dashboard() {
     return {
       emProducao: ordensDetalhes.emProducao.filter(matchSearch),
       aguardando: ordensDetalhes.aguardando.filter(matchSearch),
+      pausadas: ordensDetalhes.pausadas.filter(matchSearch),
       concluidas: ordensDetalhes.concluidas.filter(matchSearch),
       canceladas: ordensDetalhes.canceladas.filter(matchSearch),
     };
@@ -319,58 +330,9 @@ export default function Dashboard() {
     return Array.from(nomes).sort();
   }, [todasMontagensDb]);
 
-  const rankingMontadores = useMemo(() => {
-    const map = new Map<string, { totalSegundos: number, totalBocas: number, qtdManutencao: number }>();
-    
-    const hd = ordensMontagemHistoricoDb;
-
-    todasMontagensDb.filter(m => m.status === 'CONCLUIDO').forEach(reg => {
-      if(!reg.operadorNome) return;
-      
-      const regEnd = reg.dataConclusao ? new Date(reg.dataConclusao).getTime() : 0;
-      const bocas = hd.filter((om: any) => {
-         if (Number(om.maquinaId) !== Number(reg.maquinaId)) return false;
-         
-         const targetStatuses = ['FINALIZADO', 'CONCLUÍDO', 'CONCLUIDO', 'EM MONTAGEM'];
-         const isTargetStatus = typeof om.status === 'string' && targetStatuses.includes(om.status.toUpperCase());
-         if (!isTargetStatus) return false;
-
-         if (regEnd) {
-           const omUpd = om.updatedAt ? new Date(om.updatedAt).getTime() : 0;
-           const omDel = om.deletedAt ? new Date(om.deletedAt).getTime() : (om.ativo === false ? omUpd : 0);
-           // Strict check: Only mouths updated at the exact moment the session was concluded
-           if (Math.abs(omUpd - regEnd) <= 5000 || Math.abs(omDel - regEnd) <= 5000) return true;
-           return false;
-         }
-         return true;
-      });
-      const numBocas = bocas.length > 0 ? bocas.length : 1;
-      
-      const current = map.get(reg.operadorNome) || { totalSegundos: 0, totalBocas: 0, qtdManutencao: 0 };
-      current.totalSegundos += (reg.tempoDecorridoSegundos || 0);
-      current.totalBocas += numBocas;
-      current.qtdManutencao += 1;
-      map.set(reg.operadorNome, current);
-    });
-
-    const arr = Array.from(map.entries()).map(([nome, val]) => {
-      const mediaSec = Math.floor(val.totalSegundos / val.totalBocas);
-      return { nome, mediaSec, totais: val.qtdManutencao, bocas: val.totalBocas };
-    });
-
-    return arr.sort((a, b) => a.mediaSec - b.mediaSec);
-  }, [todasMontagensDb, ordensMontagemHistoricoDb]);
-
   const ordensMontagemHistoricoDbFinal = ordensMontagemHistoricoDb;
 
-  const fmtData = (dt: any) => {
-    if (!dt) return '-';
-    try {
-      const d = new Date(dt);
-      if (isNaN(d.getTime())) return dt;
-      return format(d, 'dd/MM/yyyy');
-    } catch { return dt; }
-  };
+  const fmtData = (dt: any) => formatarDia(dt);
 
   return (
     <DashboardLayout>
@@ -474,12 +436,17 @@ export default function Dashboard() {
                     </span>
                     <span className="text-xl font-medium text-zinc-500">m</span>
                   </div>
+                  <p className="-mt-5 mb-8 text-[13px] text-zinc-400">
+                    <span className="font-semibold text-zinc-200 tabular-nums">{Math.round(stats.metrosConcluidos).toLocaleString('pt-BR')} m</span> concluídos no período
+                    {' · '}
+                    <span className="font-semibold text-zinc-200 tabular-nums">{Math.round(stats.metrosNaFila).toLocaleString('pt-BR')} m</span> na fila agora
+                  </p>
 
                   <div className="space-y-6">
                     <div className="flex justify-between items-end border-b border-zinc-800 pb-3">
                        <div>
                          <p className="text-[12px] font-semibold text-zinc-400 uppercase tracking-wider">Ordens finalizadas</p>
-                         <p className="text-xl font-bold text-zinc-100 mt-1">{stats.concluidas} <span className="text-sm font-medium text-zinc-500">/ {stats.total} total</span></p>
+                         <p className="text-xl font-bold text-zinc-100 mt-1">{stats.concluidas} <span className="text-sm font-medium text-zinc-500">de {stats.total} {stats.total === 1 ? 'ordem' : 'ordens'}</span></p>
                        </div>
                        <div className="text-right">
                          <span className={`text-base font-bold px-3 py-1 rounded-lg tabular-nums ${stats.total === 0 ? 'text-zinc-400 bg-zinc-800/60' : stats.taxaEntrega >= 80 ? 'text-emerald-500 bg-emerald-500/10' : stats.taxaEntrega >= 50 ? 'text-amber-500 bg-amber-500/10' : 'text-red-500 bg-red-500/10'}`}>{stats.taxaEntrega}%</span>
@@ -493,23 +460,32 @@ export default function Dashboard() {
                          <p className={`text-[12px] font-medium mt-1 ${stats.concluidasAtrasadas > 0 ? 'text-rose-400' : 'text-zinc-500'}`}>{stats.concluidasAtrasadas} com atraso</p>
                        </div>
                        <div className="text-right">
-                         <span className={`text-base font-bold px-3 py-1 rounded-lg tabular-nums ${stats.concluidas === 0 ? 'text-zinc-400 bg-zinc-800/60' : stats.taxaPontualidade >= 80 ? 'text-emerald-500 bg-emerald-500/10' : stats.taxaPontualidade >= 50 ? 'text-amber-500 bg-amber-500/10' : 'text-red-500 bg-red-500/10'}`}>{stats.taxaPontualidade}%</span>
+                         <span className={`text-base font-bold px-3 py-1 rounded-lg tabular-nums ${stats.comPrazo === 0 ? 'text-zinc-400 bg-zinc-800/60' : stats.taxaPontualidade >= 80 ? 'text-emerald-500 bg-emerald-500/10' : stats.taxaPontualidade >= 50 ? 'text-amber-500 bg-amber-500/10' : 'text-red-500 bg-red-500/10'}`}>{stats.comPrazo === 0 ? '-' : `${stats.taxaPontualidade}%`}</span>
                        </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3 mt-8">
+                  <p className="mt-8 mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Ordens agora</p>
+                  <div className="grid grid-cols-2 gap-3">
                      <div className="bg-emerald-500/5 p-3 rounded-lg border border-emerald-500/20">
                         <p className="text-[11px] font-semibold text-emerald-400 mb-1.5 leading-tight">Em produção</p>
                         <p className="text-2xl font-bold text-emerald-400 tabular-nums">{stats.emProducao}</p>
+                        <p className="text-[11px] text-zinc-500 tabular-nums">{stats.bocasEmProducao} {stats.bocasEmProducao === 1 ? 'boca' : 'bocas'}</p>
                      </div>
                      <div className="bg-blue-500/5 p-3 rounded-lg border border-blue-500/20">
                         <p className="text-[11px] font-semibold text-blue-400 mb-1.5 leading-tight">Aguardando</p>
                         <p className="text-2xl font-bold text-blue-400 tabular-nums">{stats.aguardando}</p>
+                        <p className="text-[11px] text-zinc-500 tabular-nums">{stats.bocasAguardando} {stats.bocasAguardando === 1 ? 'boca' : 'bocas'}</p>
+                     </div>
+                     <div className="bg-amber-500/5 p-3 rounded-lg border border-amber-500/20">
+                        <p className="text-[11px] font-semibold text-amber-400 mb-1.5 leading-tight">Pausadas</p>
+                        <p className="text-2xl font-bold text-amber-400 tabular-nums">{stats.pausadas}</p>
+                        <p className="text-[11px] text-zinc-500 tabular-nums">{stats.bocasPausadas} {stats.bocasPausadas === 1 ? 'boca' : 'bocas'}</p>
                      </div>
                      <div className="bg-red-500/5 p-3 rounded-lg border border-red-500/20">
                         <p className="text-[11px] font-semibold text-rose-400 mb-1.5 leading-tight">Canceladas</p>
                         <p className="text-2xl font-bold text-rose-400 tabular-nums">{stats.canceladas}</p>
+                        <p className="text-[11px] text-zinc-500">no sistema</p>
                      </div>
                   </div>
                 </CardContent>
@@ -542,7 +518,7 @@ export default function Dashboard() {
             <div className="lg:col-span-8">
               <div className="flex justify-between items-end mb-5 px-1">
                 <h3 className="text-[15px] font-semibold text-white">Teares</h3>
-                <span className="text-xs font-medium text-zinc-500">{teares.length} cadastrados</span>
+                <span className="text-xs font-medium text-zinc-500">{maquinasDb === undefined ? 'Carregando...' : `${teares.length} cadastrados`}</span>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[780px] overflow-y-auto pr-1 custom-scrollbar content-start">
@@ -552,21 +528,21 @@ export default function Dashboard() {
                       <div>
                         <h4 className="font-bold text-base text-zinc-100 tracking-tight">{m.nome}</h4>
                         <div className="flex items-center gap-2 mt-1.5">
-                          <span className={`w-2 h-2 rounded-full ${m.status === 'PRODUÇÃO' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : m.status === 'MANUTENÇÃO' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : m.status === 'AGUARDANDO' ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]' : 'bg-zinc-600'}`}></span>
-                          <span className={`text-xs font-bold tracking-wider uppercase ${m.status === 'PRODUÇÃO' ? 'text-emerald-500' : m.status === 'MANUTENÇÃO' ? 'text-red-500' : m.status === 'AGUARDANDO' ? 'text-blue-500' : 'text-zinc-500'}`}>{m.status}</span>
+                          <span className={`w-2 h-2 rounded-full ${m.status === 'PRODUÇÃO' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : m.status === 'PARADO' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : m.status === 'PAUSADO' ? 'bg-amber-500' : m.status === 'AGUARDANDO' ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]' : 'bg-zinc-600'}`}></span>
+                          <span className={`text-xs font-bold tracking-wider uppercase ${m.status === 'PRODUÇÃO' ? 'text-emerald-500' : m.status === 'PARADO' ? 'text-red-500' : m.status === 'PAUSADO' ? 'text-amber-500' : m.status === 'AGUARDANDO' ? 'text-blue-500' : 'text-zinc-500'}`}>{m.status === 'PRODUÇÃO' ? 'Em produção' : m.status === 'AGUARDANDO' ? 'Aguardando início' : m.status === 'OCIOSO' ? 'Ocioso' : m.status === 'PARADO' ? 'Parado' : 'Pausado'}</span>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">Progresso</p>
-                        <p className="text-base font-bold text-zinc-200 tabular-nums">{m.progress}%</p>
+                        <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">Bocas</p>
+                        <p className="text-base font-bold text-zinc-200 tabular-nums">{m.bocasOcupadas}<span className="text-sm font-medium text-zinc-500"> / {m.bocas}</span></p>
                       </div>
                     </div>
 
                     <div className="bg-[#09090b] p-4 border border-zinc-800/50 rounded-lg mb-5 min-h-[76px] flex flex-col justify-center">
                       <div className="flex justify-between items-start">
                         <div className="mr-3">
-                           <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">Produzindo agora</p>
-                           <p className="text-sm font-semibold text-zinc-300 truncate max-w-[180px]">{m.product}</p>
+                           <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1.5">{m.rotuloDaDescricao}</p>
+                           <p className={`text-sm font-semibold truncate max-w-[180px] ${m.status === 'PARADO' ? 'text-red-300' : 'text-zinc-300'}`} title={m.product}>{m.product}</p>
                         </div>
                         {m.op && (
                           <div className="text-right shrink-0">
@@ -577,8 +553,12 @@ export default function Dashboard() {
                       </div>
                     </div>
 
-                    <div className="h-1.5 bg-zinc-900 rounded-lg overflow-hidden w-full">
-                      <div className={`h-full ${m.status === 'PRODUÇÃO' ? 'bg-emerald-500' : m.status === 'MANUTENÇÃO' ? 'bg-red-500' : m.status === 'AGUARDANDO' ? 'bg-blue-500' : 'bg-zinc-700'}`} style={{ width: `${m.progress}%`, transition: 'width 1s ease-in-out' }}></div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500 mb-1.5">
+                      <span>{m.status === 'PRODUÇÃO' ? `Andamento pelo prazo: ${m.progress}%` : ' '}</span>
+                      <span className="tabular-nums">{m.metrosNaFila > 0 ? `${m.metrosNaFila.toLocaleString('pt-BR')} m na fila` : 'Fila vazia'}</span>
+                    </div>
+                    <div className="h-1.5 bg-zinc-900 rounded-lg overflow-hidden w-full" role="progressbar" aria-valuenow={m.progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Andamento do ${m.nome}`}>
+                      <div className={`h-full ${m.status === 'PRODUÇÃO' ? 'bg-emerald-500' : 'bg-zinc-700'}`} style={{ width: `${m.progress}%`, transition: 'width 1s ease-in-out' }}></div>
                     </div>
                   </div>
                 ))}
@@ -591,7 +571,7 @@ export default function Dashboard() {
             ABA ORDENS (LOTE) - Executive Styling
         ========================================= */}
         {activeTab === 'ordens' && (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-4">
+          <div className={`grid grid-cols-1 gap-6 mt-4 ${ordensFiltradasPesquisa.pausadas.length > 0 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
             
             {/* COLUNA: EM PRODUÇÃO */}
             <div className="bg-zinc-950/60 rounded-lg border border-zinc-800/80 p-5 flex flex-col h-[750px]">
@@ -657,6 +637,39 @@ export default function Dashboard() {
                 {ordensFiltradasPesquisa.aguardando.length === 0 && <p className="text-zinc-600 text-sm py-4 text-center">Nenhuma Ordem</p>}
               </div>
             </div>
+
+            {/* COLUNA: PAUSADAS (só aparece quando existe alguma) */}
+            {ordensFiltradasPesquisa.pausadas.length > 0 && (
+            <div className="bg-zinc-950/60 rounded-lg border border-zinc-800/80 p-5 flex flex-col h-[750px]">
+              <div className="flex justify-between items-center mb-5 border-b border-amber-500/20 pb-3">
+                <h3 className="text-amber-400 font-semibold text-sm uppercase tracking-wide flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                  Pausadas
+                </h3>
+                <span className="bg-amber-500/10 px-2.5 py-1 rounded-lg text-xs font-bold text-amber-400">{ordensFiltradasPesquisa.pausadas.length}</span>
+              </div>
+              <div className="flex-1 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
+                {ordensFiltradasPesquisa.pausadas.map(grupo => (
+                  <Dialog key={`pausa-${grupo.op}`}>
+                    <DialogTrigger asChild>
+                      <div className="bg-amber-500/5 border border-amber-500/20 rounded-lg p-4 hover:border-amber-500/50 transition-colors cursor-pointer flex flex-col gap-2">
+                        <div className="flex justify-between items-center">
+                          <span className="font-bold text-sm text-zinc-100 truncate w-2/3" title={grupo.cliente}>{grupo.cliente || 'Sem Cliente'}</span>
+                          <span className="font-semibold text-xs text-zinc-500 bg-zinc-900 px-1.5 py-0.5 rounded-lg">{grupo.op}</span>
+                        </div>
+                        <div className="text-xs text-zinc-400 truncate mt-1">Ref: {grupo.referencia}</div>
+                        <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-900/50">
+                           <span className="text-[11px] font-medium text-zinc-500 uppercase">Teares: {grupo.tearesAlocados.size}</span>
+                           <span className="text-[11px] font-medium text-amber-500/80 uppercase">Bocas: {grupo.bocasUtilizadas.size}</span>
+                        </div>
+                      </div>
+                    </DialogTrigger>
+                    <OrderDialogTemplate grupo={grupo} teares={teares} status="PAUSADO" />
+                  </Dialog>
+                ))}
+              </div>
+            </div>
+            )}
 
             {/* COLUNA: CONCLUÍDAS */}
             <div className="bg-zinc-950/60 rounded-lg border border-zinc-800/80 p-5 flex flex-col h-[750px] opacity-90">
@@ -730,8 +743,8 @@ export default function Dashboard() {
             {/* Filtros da Montagem */}
             <div className="bg-zinc-950/40 border border-zinc-800/80 rounded-lg p-5 flex flex-wrap justify-between items-center gap-4">
               <div className="flex flex-col">
-                 <h2 className="text-lg font-semibold text-zinc-100 tracking-tight">Gestão Setorial (Montagem)</h2>
-                 <p className="text-sm text-zinc-500 mt-1">{registrosConcluidos.length} sessões de maquinário registradas</p>
+                 <h2 className="text-lg font-semibold text-zinc-100 tracking-tight">Montagens concluídas</h2>
+                 <p className="text-sm text-zinc-500 mt-1">{registrosConcluidos.length} {registrosConcluidos.length === 1 ? 'montagem cronometrada' : 'montagens cronometradas'} neste filtro</p>
               </div>
 
               <div className="flex items-center gap-3">
@@ -767,7 +780,7 @@ export default function Dashboard() {
                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                  {registrosConcluidos.map((reg, idx) => {
                     const segundos = reg.tempoDecorridoSegundos || 0;
-                    const displayTotal = `${Math.floor(segundos / 3600).toString().padStart(2, '0')}:${Math.floor((segundos % 3600) / 60).toString().padStart(2, '0')}:${(segundos % 60).toString().padStart(2, '0')}`;
+                    const displayTotal = formatarDuracao(segundos);
                     
                     const regEnd = reg.dataConclusao ? new Date(reg.dataConclusao).getTime() : 0;
                     const bocasMontadas = ordensMontagemHistoricoDbFinal.filter((om: any) => {
@@ -788,9 +801,8 @@ export default function Dashboard() {
                        }
                        return true;
                     });
-                    const totalBocas = bocasMontadas.length || 1;
-                    const secsBoca = Math.floor(segundos / totalBocas);
-                    const mediaBoca = `${Math.floor(secsBoca / 3600).toString().padStart(2, '0')}:${Math.floor((secsBoca % 3600) / 60).toString().padStart(2, '0')}:${(secsBoca % 60).toString().padStart(2, '0')}`;
+                    // Sem bocas identificadas não dá para calcular média: mostra traço em vez de um número enganoso
+                    const mediaBoca = bocasMontadas.length > 0 ? formatarDuracao(segundos / bocasMontadas.length) : '-';
 
                     return (
                       <div key={idx} className="bg-zinc-950 border border-zinc-800/60 rounded-lg p-1.5 hover:border-zinc-700 hover:shadow-xl hover:shadow-black transition-all flex flex-col group relative overflow-hidden">
@@ -827,7 +839,7 @@ export default function Dashboard() {
                              <div className="w-[1px] bg-zinc-800/50 my-2"></div>
                              <div className="flex-1 bg-zinc-950 p-3 rounded-lg flex flex-col items-center justify-center">
                                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">Média p/ Boca</p>
-                               <p className="text-[22px] font-mono font-bold text-emerald-400">{mediaBoca}</p>
+                               <p className={`text-[22px] font-mono font-bold ${bocasMontadas.length > 0 ? 'text-emerald-400' : 'text-zinc-600'}`}>{mediaBoca}</p>
                              </div>
                            </div>
 
@@ -852,7 +864,7 @@ export default function Dashboard() {
                                {bocasMontadas.length === 0 ? (
                                  <div className="flex flex-col items-center justify-center py-6 text-zinc-600">
                                     <Box className="w-6 h-6 mb-2 opacity-30" />
-                                    <p className="text-[10px] font-medium uppercase tracking-widest text-center">Nenhuma boca <br/>registrada nesta sessão</p>
+                                    <p className="text-[10px] font-medium uppercase tracking-widest text-center">Não foi possível identificar <br/>as bocas desta montagem</p>
                                  </div>
                                ) : (
                                  <div className="flex flex-col gap-1">
@@ -892,7 +904,7 @@ export default function Dashboard() {
 
 // Subcomponente de uso interno para as modais da aba Ordens
 function OrderDialogTemplate({ grupo, teares, status }: { grupo: any, teares: any[], status: string }) {
-  const fmt = (dt: any) => dt ? format(new Date(dt), 'dd/MM/yyyy') : '-';
+  const fmt = (dt: any) => formatarDia(dt);
   
   return (
     <DialogContent className="sm:max-w-[600px] bg-[#0A0A0B] border-zinc-800 rounded-lg font-sans p-0 overflow-hidden">
@@ -936,16 +948,16 @@ function OrderDialogTemplate({ grupo, teares, status }: { grupo: any, teares: an
         </div>
 
         <div className="mt-8 border-t border-zinc-800 pt-6">
-          <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-4">Mapeamento de Produção ({grupo.ordensIndividuais.length} sessões ativas no lote)</p>
+          <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-4">Onde está sendo produzida ({grupo.ordensIndividuais.length} {grupo.ordensIndividuais.length === 1 ? 'boca' : 'bocas'})</p>
           <div className="max-h-[250px] overflow-y-auto space-y-3 pr-2 custom-scrollbar">
             {grupo.ordensIndividuais.map((o: any) => (
               <div key={o.id} className="bg-[#09090b] border border-zinc-800 rounded-lg p-4 flex justify-between items-center group hover:border-zinc-600 transition-colors">
                  <div>
                    <p className="text-sm font-bold text-zinc-200 group-hover:text-white transition-colors">{teares.find(t => t.id === o.maquinaId)?.nome || `Máquina ${o.maquinaId}`}</p>
-                   <p className="text-xs font-semibold text-zinc-500 mt-1 uppercase">Boca de Lançamento: {o.numeroBoca || o.boca || '?'}</p>
+                   <p className="text-xs font-semibold text-zinc-500 mt-1 uppercase">Boca {o.numeroBoca || o.boca || '?'}</p>
                  </div>
                  <div className="text-right">
-                   <p className="text-sm font-bold text-emerald-400/80">{o.metros} mts</p>
+                   <p className="text-sm font-bold text-emerald-400/80">{o.metros} m</p>
                    <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest mt-1 bg-zinc-900 px-1.5 py-0.5 rounded-lg inline-block">{o.status}</p>
                  </div>
               </div>

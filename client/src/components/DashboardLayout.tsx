@@ -5,6 +5,8 @@ import { Activity, BarChart3, Calendar, FileSpreadsheet, Home, LayoutDashboard, 
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { NotificacoesBadge } from "./Notificacoes";
+import { useTheme } from "@/contexts/ThemeContext";
+import { Sun, Moon } from "lucide-react";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -13,6 +15,7 @@ interface DashboardLayoutProps {
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [location] = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   const navItems = [
     { icon: Home, label: "Início", href: "/app" },
@@ -73,7 +76,21 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </nav>
         </ScrollArea>
 
-        <div className="p-5 border-t border-zinc-900 bg-[#0a0a0b]">
+        <div className="p-5 border-t border-zinc-900 bg-[#0a0a0b] space-y-4">
+          {toggleTheme && (
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Mudar para o tema claro" : "Mudar para o tema escuro"}
+              className="flex w-full items-center justify-between gap-3 rounded-sm border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200"
+            >
+              <span className="flex items-center gap-2">
+                {theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                Tema {theme === "dark" ? "escuro" : "claro"}
+              </span>
+              <span className="text-zinc-500">Mudar para {theme === "dark" ? "claro" : "escuro"}</span>
+            </button>
+          )}
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-sm bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
               <span className="font-sans font-bold text-sm tracking-tight">AD</span>
@@ -95,7 +112,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           }}
         />
 
-        <div className="absolute top-4 right-4 md:top-8 md:right-8 z-50 print:hidden">
+        <div className="absolute top-4 right-4 md:top-8 md:right-8 z-50 print:hidden flex items-center gap-2">
           <NotificacoesBadge />
         </div>
 

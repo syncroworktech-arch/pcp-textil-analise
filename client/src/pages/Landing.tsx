@@ -1,429 +1,474 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { CheckCircle2, Factory, Bot, LayoutDashboard, Settings2, Cpu, Activity, CalendarDays, ChevronRight, Timer, BarChart3, TrendingDown, ArrowRight, ShieldCheck, Zap, Instagram, MapPin, Mail, Phone, Shield } from "lucide-react";
+import {
+    ArrowRight, BarChart3, Camera, CalendarDays, Check, CheckCircle2, ClipboardList, GraduationCap, Instagram,
+    Mail, MapPin, Menu, MessageSquare, PauseCircle, Phone, ScanLine, Search, ShieldAlert, Sparkles, X, Zap,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
+// Contatos (os mesmos que já estavam na página)
+const WHATSAPP_CONSULTOR = "https://wa.me/5554994811771";
+const WHATSAPP_EXECUTIVO = "https://wa.me/5554996011522";
+
+const NAVEGACAO = [
+    { rotulo: "Como funciona", alvo: "#como-funciona" },
+    { rotulo: "Recursos", alvo: "#recursos" },
+    { rotulo: "Assistente de IA", alvo: "#assistente" },
+    { rotulo: "Implantação", alvo: "#implantacao" },
+];
+
+const PASSOS = [
+    {
+        icone: Camera,
+        titulo: "Envie a ordem",
+        texto: "Tire uma foto da OP, envie o PDF ou digite. O sistema lê OP, cliente, referência, largura, cor, metros e datas e preenche tudo sozinho.",
+    },
+    {
+        icone: Zap,
+        titulo: "Receba a programação",
+        texto: "O PCP OS indica o tear e as bocas, divide os metros e mostra o motivo de cada escolha. Reposição só entra em tear que já está com o produto.",
+    },
+    {
+        icone: CheckCircle2,
+        titulo: "Confira e confirme",
+        texto: "Você ajusta o que quiser e confirma. A ordem vai para a programação diária, e o histórico guarda o que foi feito e o que mudou depois.",
+    },
+];
+
+const RECURSOS = [
+    {
+        icone: ScanLine,
+        titulo: "Nova ordem por foto ou PDF",
+        texto: "Leitura automática da ordem de produção, com conferência de datas, quantidades e referência antes de preencher. O que estiver duvidoso é sinalizado.",
+    },
+    {
+        icone: Zap,
+        titulo: "Sugestão de tear e bocas",
+        texto: "Calcula quantas bocas usar para a produção ficar entre 3 e 6 horas e respeita a data de entrega. Explica o porquê de cada sugestão.",
+    },
+    {
+        icone: CalendarDays,
+        titulo: "Programação diária",
+        texto: "A fila de cada tear, boca por boca, com status, datas e reordenação. O que está atrasado aparece em destaque.",
+    },
+    {
+        icone: ClipboardList,
+        titulo: "Montagens e prioridades",
+        texto: "Planilha de montagens com cronômetro por operador e quadro de prioridades do dia para o chão de fábrica.",
+    },
+    {
+        icone: PauseCircle,
+        titulo: "Controle de paradas",
+        texto: "Registre quando um tear para e quando volta, com o motivo. Veja o tempo parado por tear e por causa.",
+    },
+    {
+        icone: BarChart3,
+        titulo: "Dashboard PCP",
+        texto: "Metros na fila e concluídos, ordens no prazo e em atraso, ocupação de bocas e a situação de cada tear em tempo real.",
+    },
+];
+
+const DUVIDAS = [
+    {
+        pergunta: "Preciso instalar alguma coisa?",
+        resposta: "Não. O PCP OS roda no navegador, no computador e no celular. Os dados ficam na nuvem e todos veem a mesma programação.",
+    },
+    {
+        pergunta: "O sistema decide sozinho?",
+        resposta: "Não. Ele sugere e explica; quem confirma é o PCP. Remoções e alterações em massa feitas pelo assistente também pedem confirmação antes de executar.",
+    },
+    {
+        pergunta: "Serve para a minha fábrica?",
+        resposta: "O PCP OS foi feito para tecelagens de elásticos e fitas, com teares de várias bocas. Na conversa inicial avaliamos se o seu processo se encaixa.",
+    },
+    {
+        pergunta: "Como começo a usar?",
+        resposta: "A implantação é acompanhada: cadastramos teares e produtos com você, treinamos o PCP e ajustamos as regras ao seu jeito de programar.",
+    },
+];
+
+/** Prévia ilustrativa de uma conversa com o assistente (desenhada em código). */
+function PreviaAssistente() {
+    return (
+        <div className="rounded-xl border border-zinc-800 bg-[#0b0c0f] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] overflow-hidden" aria-hidden="true">
+            <div className="flex items-center gap-3 border-b border-zinc-800 bg-[#0d0e11] px-4 py-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-sky-600 text-white">
+                    <Sparkles className="h-4 w-4" />
+                </span>
+                <div>
+                    <p className="text-[13px] font-bold text-white leading-tight">PCP OS</p>
+                    <p className="text-[11px] text-zinc-500">Busca dados e executa ações no sistema</p>
+                </div>
+            </div>
+            <div className="space-y-3 p-4 text-[13px]">
+                <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-sky-600 px-3.5 py-2 text-white">Quantos metros cada cliente tem na fila?</div>
+                <p className="flex items-center gap-2 pl-1 text-[12px] text-zinc-500"><Search className="h-3.5 w-3.5" /> Consultou as ordens: 14 registros, por cliente</p>
+                <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-zinc-800 bg-zinc-900/60 p-3">
+                    <table className="w-full text-left text-[12px]">
+                        <thead>
+                            <tr className="text-zinc-400"><th className="pb-1.5 font-semibold">Cliente</th><th className="pb-1.5 font-semibold text-right">Metros</th></tr>
+                        </thead>
+                        <tbody className="text-zinc-200">
+                            {[["Calçados Sul", "1.840 m"], ["Malharia Norte", "960 m"], ["Confecções Vale", "420 m"]].map(([cliente, metros]) => (
+                                <tr key={cliente} className="border-t border-zinc-800"><td className="py-1.5">{cliente}</td><td className="py-1.5 text-right tabular-nums">{metros}</td></tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-sky-600 px-3.5 py-2 text-white">Passa a produção do tear 3 para o tear 5</div>
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/[0.07] p-3">
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-amber-300" />
+                    <span className="mr-auto text-[12px] text-amber-100">Vai mover 6 ordens. Nada foi alterado ainda.</span>
+                    <span className="rounded-md border border-zinc-700 px-2.5 py-1 text-[11px] font-semibold text-zinc-300">Cancelar</span>
+                    <span className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-black">Confirmar</span>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function Landing() {
-    const [scrolled, setScrolled] = useState(false);
+    const [rolou, setRolou] = useState(false);
+    const [menuAberto, setMenuAberto] = useState(false);
 
     useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 50);
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
+        const aoRolar = () => setRolou(window.scrollY > 24);
+        aoRolar();
+        window.addEventListener("scroll", aoRolar, { passive: true });
+        return () => window.removeEventListener("scroll", aoRolar);
     }, []);
 
     return (
-        <div className="min-h-screen bg-[#050505] text-zinc-200 font-sans selection:bg-zinc-700/50 overflow-x-hidden">
-            {/* Background Video & Overlay */}
-            <div className="fixed inset-0 overflow-hidden pointer-events-none">
-                <video
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="absolute min-w-full min-h-full object-cover opacity-60"
-                >
-                    <source src="/hero-bg.mp4" type="video/mp4" />
-                </video>
-            </div>
-            <div className="fixed inset-0 bg-gradient-to-b from-[#050505]/40 via-[#050505]/80 to-[#050505] pointer-events-none" />
+        <div className="min-h-screen bg-[#050505] text-zinc-200 font-sans selection:bg-sky-500/30 overflow-x-hidden scroll-smooth">
+            <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-zinc-900">
+                Pular para o conteúdo
+            </a>
 
-            {/* Header / Navbar */}
-            <header className={`fixed top-0 w-full z-50 transition-all duration-300 border-b ${scrolled ? 'bg-[#050505]/95 backdrop-blur-md border-zinc-800/80 shadow-md' : 'bg-transparent border-transparent'}`}>
-                <div className="max-w-7xl mx-auto px-6 h-28 flex items-center justify-between">
-                    <div className="flex items-center gap-5">
-                        <div className="flex items-center h-20">
-                            <img src="/logo-syncrowork.png" alt="Sincrowork" className="h-full w-auto object-contain drop-shadow-md" />
-                        </div>
-                        <div className="h-8 w-px bg-zinc-600/60 hidden md:block" />
-                        <div className="hidden md:flex items-center h-20 gap-3">
-                            <span style={{ transform: 'translateY(10px)' }} className="text-2xl sm:text-3xl font-black tracking-tighter text-white leading-none inline-block">PCP OS</span>
-                        </div>
-                    </div>
-                    <div className="flex z-10 items-center gap-4">
+            {/* Cabeçalho */}
+            <header className={`fixed top-0 w-full z-50 transition-colors duration-300 border-b ${rolou || menuAberto ? "bg-[#050505]/95 backdrop-blur-md border-zinc-800" : "bg-transparent border-transparent"}`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-4">
+                    <a href="#topo" className="flex items-center gap-3 shrink-0" aria-label="PCP OS, da Sincrowork: início">
+                        <img src="/logo-syncrowork.png" alt="Sincrowork" className="h-11 w-auto object-contain" />
+                        <span className="hidden sm:block h-6 w-px bg-zinc-700" />
+                        <span className="hidden sm:block text-xl font-black tracking-tight text-white">PCP OS</span>
+                    </a>
+
+                    <nav className="hidden lg:flex items-center gap-7" aria-label="Seções da página">
+                        {NAVEGACAO.map(item => (
+                            <a key={item.alvo} href={item.alvo} className="text-[14px] font-medium text-zinc-400 transition-colors hover:text-white">{item.rotulo}</a>
+                        ))}
+                    </nav>
+
+                    <div className="flex items-center gap-2 sm:gap-3">
                         <Link href="/login">
-                            <Button variant="ghost" className="text-zinc-400 hover:text-white hover:bg-zinc-800/50 hidden sm:flex font-medium transition-colors">
-                                Acessar Plataforma
-                            </Button>
+                            <Button variant="ghost" className="hidden sm:flex text-zinc-300 hover:text-white hover:bg-zinc-800/60 font-medium">Entrar</Button>
                         </Link>
-                        <a href="https://wa.me/5554996011522" target="_blank" rel="noopener noreferrer">
-                            <Button className="bg-white hover:bg-zinc-200 text-zinc-900 shadow-sm font-semibold px-6 border-0 transition-colors">
-                                Falar com Executivo
-                            </Button>
+                        <a href={WHATSAPP_EXECUTIVO} target="_blank" rel="noopener noreferrer" className="hidden sm:block">
+                            <Button className="bg-white hover:bg-zinc-200 text-zinc-900 font-semibold px-5 rounded-md">Falar com consultor</Button>
                         </a>
+                        <button
+                            type="button"
+                            className="lg:hidden flex h-10 w-10 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800/60"
+                            aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
+                            aria-expanded={menuAberto}
+                            onClick={() => setMenuAberto(v => !v)}
+                        >
+                            {menuAberto ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                        </button>
                     </div>
                 </div>
+
+                {menuAberto && (
+                    <nav className="lg:hidden border-t border-zinc-800 bg-[#050505] px-4 py-3" aria-label="Seções da página">
+                        {NAVEGACAO.map(item => (
+                            <a key={item.alvo} href={item.alvo} onClick={() => setMenuAberto(false)} className="block rounded-md px-3 py-3 text-[15px] font-medium text-zinc-300 hover:bg-zinc-900 hover:text-white">{item.rotulo}</a>
+                        ))}
+                        <Link href="/login" className="block rounded-md px-3 py-3 text-[15px] font-medium text-sky-300 hover:bg-zinc-900">Entrar no sistema</Link>
+                        <a href={WHATSAPP_EXECUTIVO} target="_blank" rel="noopener noreferrer" className="sm:hidden mt-2 flex h-11 items-center justify-center rounded-md bg-white text-[15px] font-semibold text-zinc-900">Falar com consultor</a>
+                    </nav>
+                )}
             </header>
 
-            {/* Hero Section */}
-            <section className="relative pt-40 pb-24 px-6">
-                <div className="max-w-5xl mx-auto text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 fill-mode-both">
-                    <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-zinc-900/80 border border-zinc-700 text-zinc-300 text-[13px] tracking-wide font-medium mb-10 shadow-sm backdrop-blur-md relative overflow-hidden">
-                        <span className="flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] animate-pulse"></span>
-                        Gestão Industrial de Alta Performance
-                    </div>
-                    <h1 className="text-5xl md:text-7xl font-semibold text-white tracking-tight mb-8 leading-[1.15]">
-                        Arquitetura tecnológica para <br className="hidden md:block" />
-                        <span className="text-white border-b-4 border-sky-600 pb-1">controle operacional.</span>
-                    </h1>
-                    <p className="text-lg md:text-xl text-zinc-400 max-w-3xl mx-auto mb-14 font-normal leading-relaxed">
-                        Um sistema desenvolvido com foco absoluto em ganhos marginais. O PCP OS rastreia ineficiências em tempo real, mitigando desperdícios operacionais e garantindo controle corporativo profundo sobre o chão de fábrica.
-                    </p>
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <a href="https://wa.me/5554994811771" target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
-                            <Button size="lg" className="w-full h-14 px-8 bg-sky-600 hover:bg-sky-500 text-white text-[15px] font-semibold border-0 transition-all rounded-sm group">
-                                Falar com um Consultor
-                                <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover:translate-x-1" />
-                            </Button>
-                        </a>
-                        <Link href="/login">
-                            <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 border-zinc-600 bg-zinc-900/50 backdrop-blur-sm text-zinc-200 hover:text-white hover:bg-zinc-800 hover:border-zinc-400 text-[15px] transition-all rounded-sm">
-                                Acesso Restrito
-                            </Button>
-                        </Link>
+            <main id="conteudo">
+                {/* Abertura */}
+                <section id="topo" className="relative pt-[130px] sm:pt-[180px] pb-20 px-4 sm:px-6 overflow-hidden">
+                    <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+                        <video autoPlay loop muted playsInline className="absolute inset-0 h-full w-full object-cover opacity-70 motion-reduce:hidden">
+                            <source src="/hero-bg.mp4" type="video/mp4" />
+                        </video>
+                        {/* Escurece só o necessário: o lado do texto para a leitura e a base para emendar com a página */}
+                        <div className="absolute inset-0 bg-gradient-to-r from-[#050505]/75 via-[#050505]/35 to-transparent" />
+                        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-b from-transparent to-[#050505]" />
+                        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#050505]/70 to-transparent" />
                     </div>
 
-                    {/* Executive High-Level Metrics */}
-                    <div className="mt-28 py-10 border-y border-zinc-800/80 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-5xl mx-auto bg-[#030303]/60 backdrop-blur-md px-6">
-                        <div className="flex flex-col items-center justify-center border-r border-zinc-800/50 last:border-0 md:[&:nth-child(4)]:border-0">
-                            <span className="text-4xl md:text-5xl font-semibold text-white mb-3">OEE</span>
-                            <span className="text-[11px] md:text-xs text-zinc-400 font-bold uppercase tracking-widest text-center">Visibilidade Instantânea</span>
-                        </div>
-                        <div className="flex flex-col items-center justify-center border-r border-zinc-800/50 md:[&:nth-child(2)]:border-r last:border-0">
-                            <span className="text-4xl md:text-5xl font-semibold text-white mb-3">+40%</span>
-                            <span className="text-[11px] md:text-xs text-zinc-400 font-bold uppercase tracking-widest text-center">Aumento de Eficiência</span>
-                        </div>
-                        <div className="flex flex-col items-center justify-center border-r border-zinc-800/50 last:border-0 md:[&:nth-child(4)]:border-0">
-                            <span className="text-4xl md:text-5xl font-semibold text-white mb-3">-25%</span>
-                            <span className="text-[11px] md:text-xs text-zinc-400 font-bold uppercase tracking-widest text-center">Redução de Setup</span>
-                        </div>
-                        <div className="flex flex-col items-center justify-center border-transparent">
-                            <span className="text-4xl md:text-5xl font-semibold text-white mb-3">100%</span>
-                            <span className="text-[11px] md:text-xs text-zinc-400 font-bold uppercase tracking-widest text-center">Governança na Nuvem</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Corporate Manifesto / Vision */}
-            <section className="py-24 px-6 relative border-t border-zinc-800/40 bg-[#080808]">
-                <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16">
-                    <div className="flex-1 space-y-8 animate-in fade-in slide-in-from-left-8 duration-1000 fill-mode-both">
-                        <div>
-                            <span className="text-sky-500 text-[11px] font-bold tracking-[0.2em] uppercase mb-4 block">Posicionamento Executivo</span>
-                            <h2 className="text-3xl md:text-5xl font-semibold text-white tracking-tight leading-tight">Tecnologia cirúrgica para resultados reais.</h2>
-                        </div>
-                        <div className="space-y-6 text-zinc-400 text-lg font-light leading-relaxed">
-                            <p>
-                                A Sincrowork é especializada em fornecer inteligência sistêmica corporativa. O PCP OS é nossa arquitetura desenvolvida estritamente para não ser uma "ferramenta visual" e sim um algoritmo processual focado em redução drástica de ociosidade.
+                    <div className="relative max-w-7xl mx-auto">
+                        <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-6 duration-700 fill-mode-both">
+                            <p className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
+                                <span className="h-px w-8 bg-zinc-600" />
+                                PCP para tecelagens de elásticos e fitas
                             </p>
-                            <p>
-                                Substituímos empirismo por monitoramento rigoroso. A meta é previsibilidade incontestável de prazos, cortes absolutos de ociosidade nas máquinas e auditoria completa de paradas, garantindo OEE sem margem a erros humanos.
+                            <h1 className="mt-6 text-[38px] leading-[1.1] sm:text-[60px] sm:leading-[1.05] lg:text-[68px] font-semibold tracking-[-0.02em] text-white">
+                                Programe seus teares <br className="hidden sm:block" />em minutos,
+                                <span className="block text-zinc-400">não em planilhas.</span>
+                            </h1>
+                            <p className="mt-7 max-w-xl text-[18px] leading-relaxed text-zinc-200">
+                                O PCP OS lê a ordem de produção, indica o tear e as bocas, mostra o porquê e acompanha a fila de cada máquina. Você confere e confirma.
                             </p>
-                            <div className="pl-6 border-l-2 border-sky-600 pt-1 pb-1">
-                                <p className="text-white font-medium">
-                                    "Aprimorar sua matriz operacional não exige mais pessoas; exige visão processual impecável e decisões exatas no momento exato."
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex-1 w-full bg-[#030303] border border-zinc-800 p-10 md:p-12 relative shadow-lg">
-                        <div className="absolute top-0 right-0 w-2 h-full bg-sky-600"></div>
-                        <h3 className="text-xl text-white font-semibold mb-8 uppercase tracking-wide">Padrão de Excelência</h3>
-                        <ul className="space-y-8">
-                            <li className="flex gap-5">
-                                <div className="mt-1"><ShieldCheck size={24} className="text-sky-500" /></div>
-                                <div>
-                                    <h4 className="text-white font-medium text-lg">Modelagem de Processos Ágeis</h4>
-                                    <p className="text-sm text-zinc-400 mt-2 leading-relaxed">Engenharia estruturada de fluxo de ordens (OPs). Mitigue tempos mortos pela antecipação de programações na fila de montagens.</p>
-                                </div>
-                            </li>
-                            <li className="flex gap-5">
-                                <div className="mt-1"><Bot size={24} className="text-sky-500" /></div>
-                                <div>
-                                    <h4 className="text-white font-medium text-lg">Automação Assistida (PCP OS)</h4>
-                                    <p className="text-sm text-zinc-400 mt-2 leading-relaxed">Diagnósticos automáticos monitorando entregas e transferências de paradas, exigindo o mínimo de intervenção gerencial.</p>
-                                </div>
-                            </li>
-                            <li className="flex gap-5">
-                                <div className="mt-1"><Activity size={24} className="text-sky-500" /></div>
-                                <div>
-                                    <h4 className="text-white font-medium text-lg">Diagnóstico de Qualidade</h4>
-                                    <p className="text-sm text-zinc-400 mt-2 leading-relaxed">Apontamento estrito de refugos, quedas e gargalos de suprimento para relatórios de causas raízes consistentes.</p>
-                                </div>
-                            </li>
-                            <li className="flex gap-5">
-                                <div className="mt-1"><LayoutDashboard size={24} className="text-sky-500" /></div>
-                                <div>
-                                    <h4 className="text-white font-medium text-lg">Métricas Auditáveis (Dashboard C-Level)</h4>
-                                    <p className="text-sm text-zinc-400 mt-2 leading-relaxed">Visão executiva em tempo real com compilação de Disponibilidade, Performance e Qualidade para tomadores de decisão.</p>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            {/* Architecture / Modules Grid (Clean Corporate Style) */}
-            <section className="py-24 px-6 relative border-t border-zinc-800/40 bg-[#050505]">
-                <div className="max-w-7xl mx-auto">
-                    <div className="mb-16 animate-in fade-in slide-in-from-bottom-4 duration-1000 fill-mode-both border-b border-zinc-800/60 pb-8 flex flex-col md:flex-row justify-between items-end gap-6">
-                        <div className="max-w-2xl">
-                            <span className="text-zinc-500 text-[11px] font-bold tracking-[0.2em] uppercase mb-4 block">Módulos Essenciais</span>
-                            <h2 className="text-3xl md:text-5xl font-semibold text-white tracking-tight">Capacidade Operacional</h2>
-                        </div>
-                        <p className="text-zinc-400 text-base max-w-lg md:text-right">
-                            Ferramentas estratégicas para controle fabril unificado, do planejamento à execução.
-                        </p>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
-                        {[
-                            {
-                                icon: <LayoutDashboard size={24} />,
-                                title: "Dashboard Executivo Diferenciado",
-                                desc: "Reunimos todas as métricas críticas da fábrica em uma interface única. Acompanhe OEE e volume diário com gráficos precisos e design minimalista."
-                            },
-                            {
-                                icon: <Cpu size={24} />,
-                                title: "Planilha Direta de Produção",
-                                desc: "Interface otimizada para realocação instantânea de Ordens de Produção. Arraste, reordene e deixe o sistema cuidar dos cálculos de entrega e volume."
-                            },
-                            {
-                                icon: <Settings2 size={24} />,
-                                title: "Estratégia de Fila e Setup",
-                                desc: "Preveja tempos ociosos e sequencie a produção da máquina antes mesmo dela parar."
-                            },
-                            {
-                                icon: <CalendarDays size={24} />,
-                                title: "Gerenciamento de Entregas",
-                                desc: "Rastreabilidade completa de metas de fim do dia garantindo cumprimento fiel de target."
-                            },
-                            {
-                                icon: <Timer size={24} />,
-                                title: "Controle Estrito de Paradas",
-                                desc: "Identifique rapidamente a causa de ociosidade, catalogue os motivos exatos de parada (abastecimento, manutenção, mecânica) e exporte para autoria."
-                            },
-                            {
-                                icon: <Factory size={24} />,
-                                title: "Topologia de Planta Fabril",
-                                desc: "Defina infraestrutura técnica de teares, números de bocas e larguras com documentação em nuvem inalterável."
-                            }
-                        ].map((feat, i) => (
-                            <div key={i} className="group cursor-default">
-                                <div className="text-zinc-400 mb-5 w-12 h-12 bg-zinc-900 border border-zinc-800 flex items-center justify-center transition-colors group-hover:bg-sky-900/20 group-hover:border-sky-500/30 group-hover:text-sky-400 rounded-sm shadow-sm">
-                                    {feat.icon}
-                                </div>
-                                <h3 className="text-[19px] font-semibold text-white mb-2 tracking-tight group-hover:text-sky-100 transition-colors">{feat.title}</h3>
-                                <p className="text-zinc-400 text-[14.5px] leading-relaxed font-light">
-                                    {feat.desc}
-                                </p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* Open Source Announcement */}
-            <section className="py-32 px-6 relative border-t border-zinc-800/40 bg-[#080808] overflow-hidden">
-                {/* Decorative background glow */}
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] sm:w-[800px] h-[400px] bg-sky-900/20 blur-[120px] rounded-full pointer-events-none"></div>
-                
-                <div className="max-w-6xl mx-auto relative z-10">
-                    <div className="text-center mb-20 animate-in fade-in slide-in-from-bottom-6 duration-1000">
-                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-[11px] tracking-widest font-bold uppercase mb-6 shadow-[0_0_20px_rgba(2,132,199,0.15)] backdrop-blur-md">
-                            <span className="flex h-2 w-2 rounded-full bg-sky-400 animate-pulse shadow-[0_0_8px_#38bdf8]"></span>
-                            Implantação Dirigida — Fale com um Consultor
-                        </div>
-                        <h2 className="text-4xl md:text-6xl font-semibold text-white mb-6 tracking-tight leading-[1.15]">Controle de OEE Integrado <br className="hidden md:block"/> <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-sky-200">com Implantação Assistida.</span></h2>
-                        <p className="text-lg md:text-xl text-zinc-400 font-light max-w-3xl mx-auto leading-relaxed">O PCP OS é uma solução corporativa de alta performance. Para iniciar o uso e garantir a otimização dos seus teares, sua empresa passará por uma análise operacional conduzida por nossos consultores parceiros.</p>
-                    </div>
-
-                    <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-                        {[
-                            {
-                                icon: <Bot size={28} />,
-                                title: "Full Access IA",
-                                text: "Todas as ferramentas inteligentes de análise e predição ativadas no seu servidor."
-                            },
-                            {
-                                icon: <Settings2 size={28} />,
-                                title: "Estudo de Viabilidade",
-                                text: "Análise detalhada de gargalos e mapeamento de teares com nosso consultor."
-                            },
-                            {
-                                icon: <ShieldCheck size={28} />,
-                                title: "Acompanhamento Técnico",
-                                text: "Suporte operacional e consultoria dedicada para maximizar o seu OEE."
-                            }
-                        ].map((item, i) => (
-                            <div key={i} style={{ animationDelay: `${i * 150}ms` }} className={`bg-[#050505] border border-zinc-800 p-8 flex flex-col items-center text-center relative transition-all duration-500 hover:-translate-y-2 hover:border-sky-500/50 hover:shadow-[0_10px_40px_-15px_rgba(56,189,248,0.2)] rounded-sm group animate-in fade-in slide-in-from-bottom-8 fill-mode-both`}>
-                                <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-sky-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                                <div className="mb-6 relative">
-                                    <div className="absolute inset-0 bg-sky-500/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                                    <div className="w-16 h-16 bg-zinc-900 border border-zinc-800 rounded-full flex items-center justify-center text-zinc-400 group-hover:text-sky-400 group-hover:bg-sky-900/30 group-hover:border-sky-500/40 transition-all duration-500 relative z-10 shadow-sm">
-                                        {item.icon}
-                                    </div>
-                                </div>
-                                <h3 className="text-xl font-bold text-white mb-3 group-hover:text-sky-50 transition-colors">{item.title}</h3>
-                                <p className="text-zinc-500 text-[14px] leading-relaxed font-light group-hover:text-zinc-300 transition-colors">{item.text}</p>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="mt-20 text-center animate-in fade-in slide-in-from-bottom-8 duration-1000" style={{ animationDelay: '500ms' }}>
-                        <div className="max-w-3xl mx-auto relative group">
-                            {/* Animated outer blur border */}
-                            <div className="absolute -inset-1 bg-gradient-to-r from-sky-600 via-sky-400 to-sky-600 rounded-lg blur-md opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
-                            
-                            <div className="bg-gradient-to-r from-[#030303] via-[#0a0a0a] to-[#030303] border border-zinc-700/80 p-6 md:p-8 relative flex flex-col md:flex-row items-center justify-between gap-6 rounded-md">
-                                <div className="flex items-center gap-6 text-left">
-                                    <div className="hidden sm:flex w-12 h-12 bg-sky-900/30 border border-sky-500/30 rounded-full items-center justify-center text-sky-400 shadow-[0_0_15px_rgba(56,189,248,0.2)]">
-                                        <Timer size={24} className="animate-pulse" />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-2xl font-bold text-white mb-1 tracking-tight">Agendar Diagnóstico Operacional</h4>
-                                        <p className="text-[15px] text-zinc-400 font-light">Entre em contato para avaliar a viabilidade técnica e implantar o PCP OS na sua fábrica.</p>
-                                    </div>
-                                </div>
-                                <a href="https://wa.me/5554994811771" target="_blank" rel="noopener noreferrer" className="w-full md:w-auto shrink-0 relative">
-                                    <div className="absolute inset-0 bg-sky-500 rounded-sm blur transition-all duration-300 opacity-40 group-hover:opacity-70 group-hover:scale-105"></div>
-                                    <Button className="w-full relative bg-sky-600 hover:bg-sky-500 px-8 text-white font-semibold h-14 text-[15px] transition-all rounded-sm">
-                                        Falar com um Consultor no WhatsApp
-                                        <ArrowRight className="w-4 h-4 ml-2" />
+                            <div className="mt-9 flex flex-col sm:flex-row gap-3">
+                                <a href={WHATSAPP_CONSULTOR} target="_blank" rel="noopener noreferrer">
+                                    <Button size="lg" className="group w-full sm:w-auto h-12 px-6 bg-white hover:bg-zinc-200 text-zinc-950 text-[15px] font-semibold rounded-md">
+                                        Falar com um consultor
+                                        <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                                    </Button>
+                                </a>
+                                <a href="#como-funciona">
+                                    <Button size="lg" variant="outline" className="w-full sm:w-auto h-12 px-6 border-white/30 bg-black/30 text-white hover:bg-white/10 hover:border-white/50 text-[15px] font-medium rounded-md backdrop-blur-sm">
+                                        Ver como funciona
                                     </Button>
                                 </a>
                             </div>
+                            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-5 text-[13px] text-zinc-300">
+                                {["Roda no navegador", "Dados na nuvem", "Implantação acompanhada"].map(item => (
+                                    <li key={item} className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-zinc-400" />{item}</li>
+                                ))}
+                            </ul>
+                            <p className="mt-4 text-[13px] text-zinc-400">
+                                Já é cliente? <Link href="/login" className="font-medium text-zinc-300 underline decoration-zinc-600 underline-offset-4 hover:text-white">Entrar no sistema</Link>
+                            </p>
                         </div>
+
                     </div>
-                </div>
-            </section>
 
-            {/* Call to Action Final */}
-            <section className="py-24 px-6 relative border-t border-zinc-800/40 bg-[#030303]">
-                <div className="max-w-4xl mx-auto text-center animate-in fade-in slide-in-from-bottom-8 duration-1000 fill-mode-both">
-                    <h2 className="text-4xl md:text-5xl font-semibold text-white tracking-tight mb-8">
-                        Centralize sua Operação Hoje.
-                    </h2>
-                    <p className="text-lg md:text-xl text-zinc-400 mb-12 max-w-2xl mx-auto font-light leading-relaxed">
-                        Abandone metodologias antigas e o viés humano de controle via papel e planilhas obsoletas. Comece o projeto da sua indústria interligada por algoritmos de altíssima eficácia operacional.
-                    </p>
-                    <a href="https://wa.me/5554996011522" target="_blank" rel="noopener noreferrer">
-                        <Button size="lg" className="h-16 px-10 bg-sky-600 hover:bg-sky-500 text-white text-[16px] font-semibold transition-all rounded-sm border-0 group">
-                            Falar com um de nossos Engenheiros
-                            <ArrowRight className="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1" />
-                        </Button>
-                    </a>
-                </div>
-            </section>
+                    {/* O que o sistema faz, em quatro fatos */}
+                    <div className="relative max-w-7xl mx-auto mt-20 sm:mt-24 grid grid-cols-2 lg:grid-cols-4 border border-zinc-800 bg-[#08090b]/80 backdrop-blur rounded-xl divide-x divide-y lg:divide-y-0 divide-zinc-800 overflow-hidden">
+                        {[
+                            ["Foto da OP", "vira ordem preenchida, sem digitar"],
+                            ["3 a 6 horas", "é a meta de produção por programação"],
+                            ["Tear certo", "reposição só onde o produto já está"],
+                            ["Histórico", "do que foi programado e do que mudou"],
+                        ].map(([destaque, texto]) => (
+                            <div key={destaque} className="px-5 py-6">
+                                <p className="text-xl sm:text-2xl font-bold tracking-tight text-white">{destaque}</p>
+                                <p className="mt-1 text-[13px] leading-snug text-zinc-400">{texto}</p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
 
-            {/* Footer Corporativo */}
-            <footer className="relative z-10 border-t border-zinc-800/60 pt-16 pb-8 px-6 bg-[#050505]">
-                <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 text-zinc-500 text-sm mb-12 border-b border-zinc-800/60 pb-12">
-                    {/* Brand Section */}
-                    <div className="flex flex-col gap-4 items-start">
-                        <div className="flex items-center mb-2">
-                            <img src="/logo-syncrowork.png" alt="Sincrowork" className="h-14 object-contain grayscale-[20%] opacity-90" />
+                {/* Como funciona */}
+                <section id="como-funciona" className="scroll-mt-24 border-t border-zinc-900 bg-[#070708] py-20 sm:py-24 px-4 sm:px-6">
+                    <div className="max-w-7xl mx-auto">
+                        <div className="max-w-2xl">
+                            <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-sky-400">Como funciona</p>
+                            <h2 className="mt-3 text-3xl sm:text-[42px] sm:leading-[1.1] font-bold tracking-tight text-white">Da ordem no papel ao tear programado, em três passos.</h2>
                         </div>
-                        <span className="font-semibold text-zinc-300 text-[15px]">Sincrowork Processos Industriais</span>
-                        <p className="text-xs max-w-[280px] mt-1 leading-relaxed">
-                            Infraestrutura tecnológica provendo controle total, precisão de manufatura e monitoramento de ativos físicos e OEE para indústrias estritas.
-                        </p>
-                        <div className="mt-4">
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-zinc-800 bg-zinc-900 rounded-sm text-zinc-400 text-[10px] font-bold uppercase tracking-widest">
-                                <Shield size={12} /> SSL Secured
+                        <ol className="mt-12 grid gap-6 md:grid-cols-3">
+                            {PASSOS.map((passo, i) => {
+                                const Icone = passo.icone;
+                                return (
+                                    <li key={passo.titulo} className="relative rounded-xl border border-zinc-800 bg-[#0b0c0f] p-7">
+                                        <div className="flex items-center justify-between">
+                                            <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400">
+                                                <Icone className="h-5 w-5" />
+                                            </span>
+                                            <span className="text-[44px] font-black leading-none text-zinc-800 tabular-nums">{i + 1}</span>
+                                        </div>
+                                        <h3 className="mt-5 text-xl font-semibold tracking-tight text-white">{passo.titulo}</h3>
+                                        <p className="mt-2 text-[15px] leading-relaxed text-zinc-400">{passo.texto}</p>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </div>
+                </section>
+
+                {/* Recursos */}
+                <section id="recursos" className="scroll-mt-24 border-t border-zinc-900 bg-[#050505] py-20 sm:py-24 px-4 sm:px-6">
+                    <div className="max-w-7xl mx-auto">
+                        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                            <div className="max-w-2xl">
+                                <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-sky-400">Recursos</p>
+                                <h2 className="mt-3 text-3xl sm:text-[42px] sm:leading-[1.1] font-bold tracking-tight text-white">Tudo o que o PCP usa no dia, em um lugar só.</h2>
+                            </div>
+                            <p className="max-w-md text-[15px] leading-relaxed text-zinc-400">Do recebimento da ordem ao acompanhamento do tear, sem planilha paralela.</p>
+                        </div>
+                        <div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-zinc-800 bg-zinc-800 sm:grid-cols-2 lg:grid-cols-3">
+                            {RECURSOS.map(recurso => {
+                                const Icone = recurso.icone;
+                                return (
+                                    <div key={recurso.titulo} className="group bg-[#0b0c0f] p-7 transition-colors hover:bg-[#0e1014]">
+                                        <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition-colors group-hover:border-sky-500/40 group-hover:text-sky-400">
+                                            <Icone className="h-5 w-5" />
+                                        </span>
+                                        <h3 className="mt-5 text-[18px] font-semibold tracking-tight text-white">{recurso.titulo}</h3>
+                                        <p className="mt-2 text-[14.5px] leading-relaxed text-zinc-400">{recurso.texto}</p>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Aprendizado */}
+                        <div className="mt-6 flex flex-col gap-5 rounded-xl border border-zinc-800 bg-[#0b0c0f] p-7 md:flex-row md:items-center">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400">
+                                <GraduationCap className="h-6 w-6" />
+                            </span>
+                            <div>
+                                <h3 className="text-[18px] font-semibold tracking-tight text-white">Aprende com o seu PCP</h3>
+                                <p className="mt-1.5 max-w-3xl text-[14.5px] leading-relaxed text-zinc-400">
+                                    A cada programação, o sistema compara o que sugeriu com o que foi feito. Com o tempo, passa a indicar o tear que você costuma usar para cada referência e o ritmo de horas da sua fábrica, e mostra na tela o que aprendeu.
+                                </p>
                             </div>
                         </div>
                     </div>
+                </section>
 
-                    {/* Módulos do Sistema */}
-                    <div className="flex flex-col gap-4">
-                        <span className="text-white font-semibold text-sm uppercase tracking-wider mb-2">Módulos do Sistema</span>
-                        <ul className="space-y-3">
-                            <li><Link href="/login" className="flex items-center gap-2 hover:text-white transition-colors"><LayoutDashboard size={14} className="text-zinc-600"/> Dashboard C-Level (OEE)</Link></li>
-                            <li><Link href="/login" className="flex items-center gap-2 hover:text-white transition-colors"><Cpu size={14} className="text-zinc-600"/> Planilha Interativa de OPs</Link></li>
-                            <li><Link href="/login" className="flex items-center gap-2 hover:text-white transition-colors"><Settings2 size={14} className="text-zinc-600"/> Fila de Montagens e Setup</Link></li>
-                            <li><Link href="/login" className="flex items-center gap-2 hover:text-white transition-colors"><CalendarDays size={14} className="text-zinc-600"/> Programação de Entregas</Link></li>
-                            <li><Link href="/login" className="flex items-center gap-2 hover:text-white transition-colors"><Timer size={14} className="text-zinc-600"/> Controle Fino de Paradas</Link></li>
-                            <li><Link href="/login" className="flex items-center gap-2 hover:text-white transition-colors"><Factory size={14} className="text-zinc-600"/> Mapa Topológico Têxtil</Link></li>
-                        </ul>
+                {/* Assistente */}
+                <section id="assistente" className="scroll-mt-24 border-t border-zinc-900 bg-[#070708] py-20 sm:py-24 px-4 sm:px-6">
+                    <div className="max-w-7xl mx-auto grid items-center gap-12 lg:grid-cols-2">
+                        <div>
+                            <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-sky-400">Assistente de IA</p>
+                            <h2 className="mt-3 text-3xl sm:text-[42px] sm:leading-[1.1] font-bold tracking-tight text-white">Pergunte ou peça. O PCP OS busca e faz.</h2>
+                            <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-zinc-400">
+                                Um assistente dentro do sistema que entende o que você escreve ou fala. Ele consulta os dados reais da fábrica e executa as ações que você pedir.
+                            </p>
+                            <ul className="mt-8 space-y-5">
+                                {[
+                                    [Search, "Busca e organiza qualquer dado", "Ordens atrasadas, metros por cliente, tempo parado por tear, histórico de programações. Em tabela, na hora."],
+                                    [Zap, "Executa no sistema", "Programa uma ordem, muda status, move produção de um tear para outro, registra parada."],
+                                    [ShieldAlert, "Pede confirmação no que é arriscado", "Antes de apagar ou alterar vários registros, mostra o que vai mudar e espera o seu sim."],
+                                ].map(([Icone, titulo, texto]: any) => (
+                                    <li key={titulo} className="flex gap-4">
+                                        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-sky-400">
+                                            <Icone className="h-[18px] w-[18px]" />
+                                        </span>
+                                        <div>
+                                            <h3 className="text-[16px] font-semibold text-white">{titulo}</h3>
+                                            <p className="mt-1 text-[14.5px] leading-relaxed text-zinc-400">{texto}</p>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <div>
+                            <PreviaAssistente />
+                            <p className="mt-3 text-center text-[12px] text-zinc-600">Ilustração de uma conversa, com dados de exemplo.</p>
+                        </div>
                     </div>
+                </section>
 
-                    {/* Agente PCP OS */}
-                    <div className="flex flex-col gap-4">
-                        <span className="text-white font-semibold text-sm uppercase tracking-wider mb-2">Agente PCP OS IA</span>
-                        <p className="text-xs leading-relaxed mb-2 text-zinc-400">
-                            A tecnologia autônoma estruturada para alocação direta de ordens de produção sem cliques excessivos.
-                        </p>
-                        <ul className="space-y-4 pt-1">
-                            <li className="flex items-start gap-3">
-                                <Bot size={16} className="text-sky-500 shrink-0 mt-0.5"/> 
-                                <div className="flex flex-col">
-                                    <span className="text-zinc-300 font-medium text-xs">Diagnósticos Imediatos</span>
-                                    <span className="text-[11px] mt-0.5 leading-snug">Consulte status de teares pelo chat do agente.</span>
+                {/* Implantação */}
+                <section id="implantacao" className="scroll-mt-24 border-t border-zinc-900 bg-[#050505] py-20 sm:py-24 px-4 sm:px-6">
+                    <div className="max-w-7xl mx-auto">
+                        <div className="max-w-2xl">
+                            <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-sky-400">Implantação</p>
+                            <h2 className="mt-3 text-3xl sm:text-[42px] sm:leading-[1.1] font-bold tracking-tight text-white">Implantação acompanhada pela Sincrowork.</h2>
+                            <p className="mt-5 text-[16px] leading-relaxed text-zinc-400">Não entregamos um login e saímos. O sistema é configurado com os seus teares, os seus produtos e o seu jeito de programar.</p>
+                        </div>
+                        <div className="mt-12 grid gap-6 md:grid-cols-3">
+                            {[
+                                ["Diagnóstico", "Conversamos sobre o seu parque de teares, os produtos e como o PCP trabalha hoje."],
+                                ["Configuração", "Cadastramos teares, bocas, produtos e metros por hora, e ajustamos as regras de programação."],
+                                ["Acompanhamento", "Treinamos a equipe e seguimos junto nas primeiras semanas de uso."],
+                            ].map(([titulo, texto], i) => (
+                                <div key={titulo} className="border-t-2 border-sky-500/60 pt-5">
+                                    <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-zinc-500">Etapa {i + 1}</p>
+                                    <h3 className="mt-2 text-xl font-semibold tracking-tight text-white">{titulo}</h3>
+                                    <p className="mt-2 text-[15px] leading-relaxed text-zinc-400">{texto}</p>
                                 </div>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <Activity size={16} className="text-sky-500 shrink-0 mt-0.5"/> 
-                                <div className="flex flex-col">
-                                    <span className="text-zinc-300 font-medium text-xs">Ajustes Automáticos</span>
-                                    <span className="text-[11px] mt-0.5 leading-snug">Transferências de OPs de forma imperativa.</span>
-                                </div>
-                            </li>
-                            <li className="flex items-start gap-3">
-                                <Zap size={16} className="text-sky-500 shrink-0 mt-0.5"/> 
-                                <div className="flex flex-col">
-                                    <span className="text-zinc-300 font-medium text-xs">Aviso de Gargalos</span>
-                                    <span className="text-[11px] mt-0.5 leading-snug">Alertas de setup atrasado ou ociosidade.</span>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
+                            ))}
+                        </div>
 
-                    {/* Contact Info */}
-                    <div className="flex flex-col gap-4">
-                        <span className="text-white font-semibold text-sm uppercase tracking-wider mb-2">Atendimento Corporativo</span>
-                        <div className="flex flex-col gap-5">
-                            <a href="tel:54994811771" className="flex items-center gap-3 hover:text-white transition-colors">
-                                <div className="w-10 h-10 bg-zinc-900 border border-zinc-800 rounded-sm flex items-center justify-center shrink-0">
-                                    <Phone size={16} className="text-zinc-500" />
-                                </div>
-                                <div className="flex flex-col gap-0.5">
-                                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wide">Telefone Direto</span>
-                                    <span className="text-sm font-medium">(54) 99481-1771</span>
-                                </div>
-                            </a>
-
-                            <a href="mailto:syncroworktech@gmail.com" className="flex items-center gap-3 hover:text-white transition-colors">
-                                <div className="w-10 h-10 bg-zinc-900 border border-zinc-800 rounded-sm flex items-center justify-center shrink-0">
-                                    <Mail size={16} className="text-zinc-500" />
-                                </div>
-                                <div className="flex flex-col gap-0.5">
-                                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wide">Suporte B2B</span>
-                                    <span className="text-sm font-medium text-zinc-300">syncroworktech@gmail.com</span>
-                                </div>
-                            </a>
-
-                            <div className="flex items-center gap-3 mt-2">
-                                <div className="w-8 h-8 rounded-sm flex items-center justify-center shrink-0">
-                                    <MapPin size={16} className="text-zinc-500" />
-                                </div>
-                                <span>Caxias do Sul - RS</span>
+                        {/* Dúvidas */}
+                        <div className="mt-20 grid gap-10 lg:grid-cols-12">
+                            <div className="lg:col-span-4">
+                                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Dúvidas comuns</h2>
+                                <p className="mt-3 text-[15px] leading-relaxed text-zinc-400">Não achou a sua? Fale com a gente pelo WhatsApp.</p>
                             </div>
+                            <div className="lg:col-span-8 divide-y divide-zinc-800 border-y border-zinc-800">
+                                {DUVIDAS.map(duvida => (
+                                    <details key={duvida.pergunta} className="group py-5">
+                                        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-white [&::-webkit-details-marker]:hidden">
+                                            {duvida.pergunta}
+                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-zinc-400 transition-transform group-open:rotate-45">+</span>
+                                        </summary>
+                                        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-400">{duvida.resposta}</p>
+                                    </details>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
-                            <a href="https://www.instagram.com/sincrowork.tech/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:text-white transition-colors">
-                                <div className="w-8 h-8 rounded-sm flex items-center justify-center shrink-0">
-                                    <Instagram size={16} className="text-zinc-500" />
-                                </div>
-                                <span className="font-medium text-zinc-400">@sincrowork.tech</span>
+                {/* Chamada final */}
+                <section className="border-t border-zinc-900 bg-[#070708] py-20 px-4 sm:px-6">
+                    <div className="max-w-5xl mx-auto rounded-2xl border border-zinc-800 bg-gradient-to-b from-[#0e1116] to-[#0a0b0e] px-6 py-12 sm:px-12 sm:py-16 text-center">
+                        <MessageSquare className="mx-auto h-8 w-8 text-sky-400" aria-hidden="true" />
+                        <h2 className="mt-5 text-3xl sm:text-[42px] sm:leading-[1.1] font-bold tracking-tight text-white">Veja o PCP OS com as suas ordens.</h2>
+                        <p className="mx-auto mt-4 max-w-2xl text-[16px] leading-relaxed text-zinc-400">
+                            Em uma conversa mostramos o sistema programando ordens da sua fábrica e avaliamos juntos se ele se encaixa no seu processo.
+                        </p>
+                        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+                            <a href={WHATSAPP_CONSULTOR} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
+                                <Button size="lg" className="group w-full h-[52px] px-8 bg-sky-500 hover:bg-sky-400 text-white text-[15px] font-semibold rounded-md">
+                                    Falar no WhatsApp
+                                    <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                                </Button>
+                            </a>
+                            <a href="tel:+5554994811771" className="w-full sm:w-auto">
+                                <Button size="lg" variant="outline" className="w-full h-[52px] px-8 border-zinc-600 bg-transparent text-zinc-100 hover:text-white hover:bg-zinc-800 hover:border-zinc-400 text-[15px] rounded-md">
+                                    <Phone className="mr-2 h-4 w-4" /> (54) 99481-1771
+                                </Button>
                             </a>
                         </div>
                     </div>
+                </section>
+            </main>
+
+            {/* Rodapé */}
+            <footer className="border-t border-zinc-900 bg-[#050505] px-4 sm:px-6 pt-14 pb-8">
+                <div className="max-w-7xl mx-auto grid gap-10 md:grid-cols-2 lg:grid-cols-4 border-b border-zinc-900 pb-12 text-sm">
+                    <div>
+                        <img src="/logo-syncrowork.png" alt="Sincrowork" className="h-12 w-auto object-contain" />
+                        <p className="mt-4 font-semibold text-zinc-200">PCP OS</p>
+                        <p className="mt-1 max-w-[280px] text-[13px] leading-relaxed text-zinc-500">Planejamento e controle da produção para tecelagens de elásticos e fitas. Um sistema da Sincrowork.</p>
+                    </div>
+
+                    <div>
+                        <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-300">Nesta página</p>
+                        <ul className="mt-4 space-y-3">
+                            {NAVEGACAO.map(item => (
+                                <li key={item.alvo}><a href={item.alvo} className="text-zinc-400 transition-colors hover:text-white">{item.rotulo}</a></li>
+                            ))}
+                        </ul>
+                    </div>
+
+                    <div>
+                        <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-300">No sistema</p>
+                        <ul className="mt-4 space-y-3 text-zinc-400">
+                            <li>Nova ordem por foto ou PDF</li>
+                            <li>Programação diária</li>
+                            <li>Montagens e prioridades</li>
+                            <li>Controle de paradas</li>
+                            <li>Dashboard PCP</li>
+                            <li><Link href="/login" className="font-medium text-sky-300 hover:text-sky-200">Entrar no sistema</Link></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-300">Contato</p>
+                        <ul className="mt-4 space-y-3.5 text-zinc-400">
+                            <li><a href="tel:+5554994811771" className="flex items-center gap-3 transition-colors hover:text-white"><Phone className="h-4 w-4 text-zinc-500" /> (54) 99481-1771</a></li>
+                            <li><a href="mailto:syncroworktech@gmail.com" className="flex items-center gap-3 transition-colors hover:text-white break-all"><Mail className="h-4 w-4 shrink-0 text-zinc-500" /> syncroworktech@gmail.com</a></li>
+                            <li><a href="https://www.instagram.com/sincrowork.tech/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 transition-colors hover:text-white"><Instagram className="h-4 w-4 text-zinc-500" /> @sincrowork.tech</a></li>
+                            <li className="flex items-center gap-3"><MapPin className="h-4 w-4 text-zinc-500" /> Caxias do Sul, RS</li>
+                        </ul>
+                    </div>
                 </div>
 
-                <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-600 gap-4">
-                    <span>&copy; {new Date().getFullYear()} Sincrowork Technology & Data. Todos os direitos reservados.</span>
-                    <span>Gestão por <strong className="text-zinc-400 font-medium tracking-wide">Sincrowork Gestão</strong></span>
+                <div className="max-w-7xl mx-auto mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-600">
+                    <span>&copy; {new Date().getFullYear()} Sincrowork. Todos os direitos reservados.</span>
+                    <span>PCP OS é um produto Sincrowork.</span>
                 </div>
             </footer>
         </div>
